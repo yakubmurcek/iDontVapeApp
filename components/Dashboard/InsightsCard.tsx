@@ -16,6 +16,7 @@ import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
 import { useLogsStore } from '@/store/logsStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { generateInsights, partitionInsights } from '@/utils/insights'
 import { usePlacement } from 'expo-superwall'
 import { Lock, Sparkles, TrendingUp } from 'lucide-react-native'
@@ -49,12 +50,18 @@ export function InsightsCard() {
     // don't gate it behind `canShowPaywallToday` — a user tapping the lock
     // is an explicit conversion intent. We still record the show so other
     // auto-triggers respect the daily cap.
+    const params = {
+      locked_insight_count: locked.length,
+      days_clean: getDaysSinceQuit(),
+    }
     registerPlacement({
       placement: PAYWALL_PLACEMENTS.insightsUnlock,
-      params: {
-        locked_insight_count: locked.length,
-        days_clean: getDaysSinceQuit(),
-      },
+      params,
+    })
+    track(ANALYTICS_EVENTS.paywallShown, {
+      placement: PAYWALL_PLACEMENTS.insightsUnlock,
+      trigger: 'insights_lock_tap',
+      ...params,
     })
     if (canShowPaywallToday()) {
       recordPaywallShown()

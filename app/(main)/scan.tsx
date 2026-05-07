@@ -8,6 +8,7 @@ import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
 import { ScanMetrics, ScanResult, useScanStore } from '@/store/scanStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { scheduleInactivityWarning, scheduleStreakAtRiskAlert } from '@/utils/notifications'
 import { refreshWidget } from '@/utils/widgetData'
 import { usePlacement } from 'expo-superwall'
@@ -139,6 +140,13 @@ export default function ScanScreen() {
       setScanResult(result)
       setPhase('results')
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      track(ANALYTICS_EVENTS.scanCompleted, {
+        is_first_scan: result.isFirstScan,
+        streak: result.streak,
+        freeze_consumed: result.freezeConsumed,
+        days_clean: getDaysSinceQuit(),
+        system_integrity: Math.round(metrics.systemIntegrity * 1000) / 10,
+      })
       // Scan completion is the highest-value moment to refresh the widget.
       refreshWidget()
       if (notificationsEnabled) {
@@ -156,13 +164,19 @@ export default function ScanScreen() {
       // to show a paywall that emphasizes the freeze entitlement. Still respects
       // the daily cap since this auto-triggers without explicit intent.
       if (result.freezeConsumed && canShowPaywallToday()) {
+        const params = {
+          streak: result.streak,
+          days_clean: getDaysSinceQuit(),
+          remaining_freezes: streakFreezes - 1,
+        }
         registerPlacement({
           placement: PAYWALL_PLACEMENTS.streakSaved,
-          params: {
-            streak: result.streak,
-            days_clean: getDaysSinceQuit(),
-            remaining_freezes: streakFreezes - 1,
-          },
+          params,
+        })
+        track(ANALYTICS_EVENTS.paywallShown, {
+          placement: PAYWALL_PLACEMENTS.streakSaved,
+          trigger: 'streak_freeze_consumed',
+          ...params,
         })
         recordPaywallShown()
       }

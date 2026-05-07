@@ -15,6 +15,7 @@ import {
 } from '@/store/logsStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Href, useRouter } from 'expo-router'
 import { usePlacement } from 'expo-superwall'
@@ -210,17 +211,30 @@ export default function SOSView() {
       halt: halt.length > 0 ? halt : undefined,
     })
 
+    track(ANALYTICS_EVENTS.cravingResisted, {
+      trigger: trigger ?? null,
+      halt_count: halt.length,
+      resist_count: cravingResistCount + 1,
+      days_clean: getDaysSinceQuit(),
+    })
+
     // Smart paywall: trigger after 3rd craving resisted (user relies on the app).
     // Pass personalized params so Superwall can interpolate them into paywall
     // copy ("You've resisted 3 cravings and saved $X").
     if (cravingResistCount + 1 === 3) {
+      const params = {
+        resist_count: cravingResistCount + 1,
+        days_clean: getDaysSinceQuit(),
+        money_saved: Math.round(getMoneySaved() * 100) / 100,
+      }
       registerPlacement({
         placement: PAYWALL_PLACEMENTS.resistMilestone,
-        params: {
-          resist_count: cravingResistCount + 1,
-          days_clean: getDaysSinceQuit(),
-          money_saved: Math.round(getMoneySaved() * 100) / 100,
-        },
+        params,
+      })
+      track(ANALYTICS_EVENTS.paywallShown, {
+        placement: PAYWALL_PLACEMENTS.resistMilestone,
+        trigger: 'third_resist',
+        ...params,
       })
       recordPaywallShown()
     }

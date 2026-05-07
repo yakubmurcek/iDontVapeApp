@@ -17,6 +17,7 @@ import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
 import { useScanStore } from '@/store/scanStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { resetAppData } from '@/utils/appReset'
 import { refreshWidget } from '@/utils/widgetData'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -131,13 +132,19 @@ export default function Dashboard() {
     if (daysSinceQuit >= 3 && canShowPaywallToday()) {
       recordPaywallShown()
       const timer = setTimeout(() => {
+        const params = {
+          days_clean: daysSinceQuit,
+          money_saved: Math.round(getMoneySaved() * 100) / 100,
+          streak: scanStreak,
+        }
         registerPlacement({
           placement: PAYWALL_PLACEMENTS.campaignTrigger,
-          params: {
-            days_clean: daysSinceQuit,
-            money_saved: Math.round(getMoneySaved() * 100) / 100,
-            streak: scanStreak,
-          },
+          params,
+        })
+        track(ANALYTICS_EVENTS.paywallShown, {
+          placement: PAYWALL_PLACEMENTS.campaignTrigger,
+          trigger: 'dashboard_day3',
+          ...params,
         })
       }, 3000)
       return () => clearTimeout(timer)
@@ -153,6 +160,15 @@ export default function Dashboard() {
     if (newMilestones.length > 0) {
       setPendingCelebrations(newMilestones)
       setCelebratingMilestone(newMilestones[0])
+      // Fire one milestone_reached per newly-unlocked milestone in the batch
+      // (back-to-back milestones can stack on first scan after time jump).
+      for (const m of newMilestones) {
+        track(ANALYTICS_EVENTS.milestoneReached, {
+          milestone_id: m.id,
+          related_organ: m.relatedOrgan,
+          hours_required: m.hoursRequired,
+        })
+      }
     }
   }, [tick, celebratingMilestone, getNewlyAchievedMilestones])
 
@@ -168,6 +184,11 @@ export default function Dashboard() {
 
       // Show paywall after milestone celebration (always allowed, even if already shown today)
       registerPlacement({ placement: PAYWALL_PLACEMENTS.campaignTrigger })
+      track(ANALYTICS_EVENTS.paywallShown, {
+        placement: PAYWALL_PLACEMENTS.campaignTrigger,
+        trigger: 'milestone_dismiss',
+        milestone_id: celebratingMilestone.id,
+      })
       recordPaywallShown()
     }
 

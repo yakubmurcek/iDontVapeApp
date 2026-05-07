@@ -10,6 +10,7 @@ import { Colors } from '@/constants/Colors'
 import { RecoveryMilestone } from '@/constants/milestones'
 import { useScanStore } from '@/store/scanStore'
 import { useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { captureAndShare } from '@/utils/shareCard'
 import * as Haptics from 'expo-haptics'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -126,6 +127,10 @@ export function MilestoneCelebration({ milestone, onDismiss }: MilestoneCelebrat
     const result = await captureAndShare(shareCardRef)
     if (result.shared) {
       incrementShareCount()
+      track(ANALYTICS_EVENTS.milestoneShared, {
+        milestone_id: milestone.id,
+        related_organ: milestone.relatedOrgan,
+      })
     } else if (__DEV__) {
       console.warn('[shareCard] capture/share failed:', result.error)
     }

@@ -15,6 +15,7 @@ import {
   getCurrentMilestoneProgress,
   MilestoneProgress,
 } from '@/utils/recoveryCalculator'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { rescheduleAfterRelapse } from '@/utils/notifications'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
 import { useScanStore } from '@/store/scanStore'
@@ -134,6 +135,13 @@ export const useUserStore = create<UserState>()(
           celebratedMilestoneIds: [],
         })
 
+        track(ANALYTICS_EVENTS.onboardingCompleted, {
+          vaping_duration_months: data.vapingDurationMonths,
+          nicotine_strength: data.nicotineStrength,
+          puffs_per_day: data.puffsPerDay,
+          initial_damage_score: damageScore,
+        })
+
         // Defer scheduling to bootstrap so it honors the user's notification setting
         // and requests permissions first. No-op when notifications are disabled.
         const settings = useSettingsStore.getState()
@@ -150,6 +158,11 @@ export const useUserStore = create<UserState>()(
           lastVapeDate: now.toISOString(),
           celebratedMilestoneIds: [],
           lastRelapseContext: context ?? null,
+        })
+
+        track(ANALYTICS_EVENTS.relapseLogged, {
+          trigger: context?.trigger ?? null,
+          has_journal: Boolean(context?.journal && context.journal.length > 0),
         })
 
         // The next scan anchors a new baseline against the reset recovery clock.

@@ -5,6 +5,7 @@
 import { Colors } from '@/constants/Colors'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
 import { cancelAllNotifications } from '@/utils/notifications'
 import * as Notifications from 'expo-notifications'
@@ -12,7 +13,7 @@ import { Href, Stack, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SuperwallProvider } from 'expo-superwall'
 import { useEffect, useRef } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { AppState, AppStateStatus, StyleSheet, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import 'react-native-reanimated'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -27,6 +28,19 @@ if (!IOS_SUPERWALL_KEY && __DEV__) {
 export default function RootLayout() {
   const router = useRouter()
   const responseListener = useRef<Notifications.EventSubscription | null>(null)
+
+  // Fire app_opened on cold start and on every foreground transition. The
+  // distinction between cold/warm starts isn't tracked separately — PostHog
+  // sessions handle that aggregation downstream.
+  useEffect(() => {
+    track(ANALYTICS_EVENTS.appOpened, { source: 'mount' })
+    const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
+      if (state === 'active') {
+        track(ANALYTICS_EVENTS.appOpened, { source: 'foreground' })
+      }
+    })
+    return () => sub.remove()
+  }, [])
 
   useEffect(() => {
     // Use lastVapeDate (post-relapse recovery start) when present, otherwise the

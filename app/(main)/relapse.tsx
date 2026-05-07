@@ -16,6 +16,7 @@ import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
 import { CravingTrigger, CRAVING_TRIGGERS, useLogsStore } from '@/store/logsStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { useRouter } from 'expo-router'
 import { usePlacement } from 'expo-superwall'
 import { ArrowLeft, Heart, RefreshCw, X } from 'lucide-react-native'
@@ -84,12 +85,18 @@ export default function RelapseFlow() {
     // the user likely wants help breaking.
     if (previousRelapseCount >= 1 && canShowPaywallToday()) {
       recordPaywallShown()
+      const params = {
+        relapse_count: previousRelapseCount + 1,
+        last_trigger: context.trigger ?? 'unknown',
+      }
       registerPlacement({
         placement: PAYWALL_PLACEMENTS.relapseCycle,
-        params: {
-          relapse_count: previousRelapseCount + 1,
-          last_trigger: context.trigger ?? 'unknown',
-        },
+        params,
+      })
+      track(ANALYTICS_EVENTS.paywallShown, {
+        placement: PAYWALL_PLACEMENTS.relapseCycle,
+        trigger: 'second_relapse',
+        ...params,
       })
     }
 
