@@ -16,7 +16,7 @@ import {
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useRouter } from 'expo-router'
+import { Href, useRouter } from 'expo-router'
 import { usePlacement } from 'expo-superwall'
 import {
   Candy,
@@ -395,6 +395,18 @@ export default function SOSView() {
             fullWidth
           />
         </View>
+
+        {/* Slip path — discreet on purpose. A user mid-craving who's about
+            to vape (or just did) needs a non-judgmental exit that isn't
+            "give up". This link reads as recovery, not failure. */}
+        <TouchableOpacity
+          onPress={() => router.push('/(main)/relapse' as Href)}
+          style={styles.slipLink}
+          accessibilityRole="button"
+          accessibilityLabel="I already vaped — restart recovery"
+        >
+          <Text style={styles.slipLinkText}>Already vaped? You can still recover →</Text>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   )
@@ -551,6 +563,17 @@ const styles = StyleSheet.create({
   },
   resistedContainer: {
     marginTop: 32,
+  },
+  slipLink: {
+    marginTop: 16,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  slipLinkText: {
+    fontSize: 12,
+    color: Colors.subtleText,
+    textDecorationLine: 'underline',
+    fontWeight: '500',
   },
   haltSection: {
     marginTop: 24,

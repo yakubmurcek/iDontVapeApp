@@ -61,6 +61,13 @@ interface UserState {
   celebratedMilestoneIds: string[]
   quitFundGoal: QuitFundGoal | null
   lastRelapseContext: RelapseContext | null
+  /**
+   * Total number of milestone share attempts (not necessarily successful
+   * delivery — the OS share sheet doesn't tell us which target was chosen).
+   * This is the "share rate" metric called out as verification target #2 in
+   * docs/POSITIONING_AND_MARKETING.md §10.
+   */
+  shareCount: number
 
   // Actions
   completeOnboarding: (data: OnboardingData) => void
@@ -69,6 +76,7 @@ interface UserState {
   clearData: () => void
   markMilestoneCelebrated: (milestoneId: string) => void
   setQuitFundGoal: (goal: QuitFundGoal | null) => void
+  incrementShareCount: () => void
 
   // Computed (called as functions since Zustand doesn't have native getters)
   getRecoveryStartDate: () => Date
@@ -103,6 +111,7 @@ export const useUserStore = create<UserState>()(
       celebratedMilestoneIds: [],
       quitFundGoal: null,
       lastRelapseContext: null,
+      shareCount: 0,
 
       // Actions
       completeOnboarding: (data: OnboardingData) => {
@@ -182,6 +191,7 @@ export const useUserStore = create<UserState>()(
           celebratedMilestoneIds: [],
           quitFundGoal: null,
           lastRelapseContext: null,
+          shareCount: 0,
         })
       },
 
@@ -194,6 +204,10 @@ export const useUserStore = create<UserState>()(
 
       setQuitFundGoal: (goal) => {
         set({ quitFundGoal: goal })
+      },
+
+      incrementShareCount: () => {
+        set((state) => ({ shareCount: state.shareCount + 1 }))
       },
 
       // Computed

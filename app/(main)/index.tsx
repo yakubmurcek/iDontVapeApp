@@ -86,6 +86,7 @@ export default function Dashboard() {
   const getNeuralReset = useUserStore((state) => state.getNeuralReset)
   const getNewlyAchievedMilestones = useUserStore((state) => state.getNewlyAchievedMilestones)
   const markMilestoneCelebrated = useUserStore((state) => state.markMilestoneCelebrated)
+  const lastVapeDate = useUserStore((state) => state.lastVapeDate)
 
   // Scan store
   const hasScanAvailableToday = useScanStore((state) => state.hasScanAvailableToday)
@@ -199,6 +200,13 @@ export default function Dashboard() {
   const toxinClearance = getToxinClearance()
   const neuralReset = getNeuralReset()
 
+  // Read by tick so the damage wash decays as time passes without us
+  // explicitly re-subscribing. Null when no relapse has been recorded.
+  void tick
+  const relapseHoursAgo = lastVapeDate
+    ? (Date.now() - new Date(lastVapeDate).getTime()) / (1000 * 60 * 60)
+    : null
+
   const handleOrganPress = useCallback(
     (organ: 'lungs' | 'heart' | 'bloodVessels') => {
       router.push(`/(main)/organ/${organ}` as Href)
@@ -253,6 +261,24 @@ export default function Dashboard() {
     )
   }
 
+  // Hidden gesture: long-pressing the days-clean number opens the slip path.
+  // Surfacing it prominently teaches users the path of least resistance, but
+  // a user who needs it knows where to find it. Behavioral research strongly
+  // favors graceful relapse handling over punishing streak resets.
+  const handleTimeLongPress = useCallback(() => {
+    Alert.alert(
+      'Did something happen?',
+      'Slipping is part of quitting. Logging it keeps your insights honest and turns a setback into data.',
+      [
+        { text: 'Not now', style: 'cancel' },
+        {
+          text: 'I had a slip',
+          onPress: () => router.push('/(main)/relapse' as Href),
+        },
+      ],
+    )
+  }, [router])
+
   const scanAvailable = hasScanAvailableToday()
 
   // Parallax scroll tracking
@@ -299,14 +325,20 @@ export default function Dashboard() {
           <View style={styles.header}>
             <GlowText size="sm">PULMONARY SYSTEM RECOVERY</GlowText>
 
-            {/* Time since quit */}
-            <View style={styles.timeContainer}>
+            {/* Time since quit — long-press opens the slip path. */}
+            <TouchableOpacity
+              onLongPress={handleTimeLongPress}
+              delayLongPress={600}
+              style={styles.timeContainer}
+              accessibilityRole="button"
+              accessibilityLabel="Time since quit. Long-press to log a slip."
+            >
               <Clock
                 size={16}
                 color={Colors.dataBlue}
               />
               <Text style={styles.timeText}>{formattedTime}</Text>
-            </View>
+            </TouchableOpacity>
           </View>
 
           {/* Bio-Twin Scene */}
@@ -318,6 +350,7 @@ export default function Dashboard() {
               visualMode="hologram"
               showFrame={false}
               animateFrame={false}
+              relapseHoursAgo={relapseHoursAgo}
             />
 
             {/* Lung Recovery Annotation */}
@@ -383,6 +416,7 @@ export default function Dashboard() {
                     color={Colors.neonCyan}
                   />
                 }
+                citationKey="oxygenEfficiency"
               />
 
               <HealthMetricCard
@@ -401,6 +435,7 @@ export default function Dashboard() {
                     color={Colors.damageOrange}
                   />
                 }
+                citationKey="toxinClearance"
               />
 
               <HealthMetricCard
@@ -415,6 +450,7 @@ export default function Dashboard() {
                     color={Colors.dataBlue}
                   />
                 }
+                citationKey="neuralReset"
               />
             </View>
           </View>

@@ -3,12 +3,18 @@
  * Shows a dramatic "repair sequence" animation when a milestone is reached
  */
 
+import { MilestoneShareCard } from '@/components/Celebration/MilestoneShareCard'
+import { CitationButton } from '@/components/ui/CitationButton'
 import { GlowText } from '@/components/ui/GlowText'
 import { Colors } from '@/constants/Colors'
 import { RecoveryMilestone } from '@/constants/milestones'
+import { useScanStore } from '@/store/scanStore'
+import { useUserStore } from '@/store/userStore'
+import { captureAndShare } from '@/utils/shareCard'
 import * as Haptics from 'expo-haptics'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useCallback, useEffect, useState } from 'react'
+import { Share2 } from 'lucide-react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import Animated, {
   Easing,
@@ -35,6 +41,20 @@ const ORGAN_LABELS: Record<string, string> = {
 
 export function MilestoneCelebration({ milestone, onDismiss }: MilestoneCelebrationProps) {
   const [phase, setPhase] = useState<'scanning' | 'repairing' | 'complete'>('scanning')
+  const [sharing, setSharing] = useState(false)
+
+  // Stats sourced for the share card. Read once per render — these change
+  // slowly relative to the modal lifetime, no need to subscribe per-tick.
+  const getDaysSinceQuit = useUserStore((state) => state.getDaysSinceQuit)
+  const getSystemIntegrity = useUserStore((state) => state.getSystemIntegrity)
+  const getMoneySaved = useUserStore((state) => state.getMoneySaved)
+  const incrementShareCount = useUserStore((state) => state.incrementShareCount)
+  const scanStreak = useScanStore((state) => state.scanStreak)
+
+  // Ref points at the off-screen MilestoneShareCard. captureAndShare reads
+  // from this ref to produce the PNG. Untyped deliberately — `forwardRef<View>`
+  // is what MilestoneShareCard exposes.
+  const shareCardRef = useRef<View>(null)
 
   // Animated values
   const scanLineY = useSharedValue(0)
@@ -99,9 +119,29 @@ export function MilestoneCelebration({ milestone, onDismiss }: MilestoneCelebrat
     transform: [{ scale: 1 + glowIntensity.value * 0.1 }],
   }))
 
+  const handleShare = useCallback(async () => {
+    if (sharing || !milestone) return
+    setSharing(true)
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    const result = await captureAndShare(shareCardRef)
+    if (result.shared) {
+      incrementShareCount()
+    } else if (__DEV__) {
+      console.warn('[shareCard] capture/share failed:', result.error)
+    }
+    setSharing(false)
+  }, [sharing, milestone, incrementShareCount])
+
   if (!milestone) return null
 
   const organLabel = ORGAN_LABELS[milestone.relatedOrgan] || 'SYSTEM'
+
+  // Snapshot stats for the share card. Done outside the off-screen render
+  // call so the same numbers are used whether the user shares early or late
+  // in the celebration phase.
+  const daysClean = getDaysSinceQuit()
+  const systemIntegrity = getSystemIntegrity()
+  const moneySaved = getMoneySaved()
 
   return (
     <Modal
@@ -174,28 +214,80 @@ export function MilestoneCelebration({ milestone, onDismiss }: MilestoneCelebrat
               >
                 <Text style={styles.milestoneName}>{milestone.displayName}</Text>
                 <Text style={styles.milestoneDescription}>{milestone.description}</Text>
+                <View style={styles.citationRow}>
+                  <Text style={styles.citationLabel}>Why this number?</Text>
+                  <CitationButton
+                    citationKey={milestone.id}
+                    claimLabel={milestone.displayName}
+                    size={14}
+                    color={Colors.neonCyan}
+                  />
+                </View>
               </Animated.View>
             )}
 
-            {/* Dismiss button */}
+            {/* Action buttons — Share first because every shared milestone
+                is a free acquisition channel. Continue is the secondary
+                action so it doesn't compete visually. */}
             {phase === 'complete' && (
-              <Animated.View entering={FadeIn.delay(600).duration(400)}>
+              <Animated.View
+                entering={FadeIn.delay(600).duration(400)}
+                style={styles.actionStack}
+              >
                 <TouchableOpacity
-                  style={styles.dismissButton}
-                  onPress={onDismiss}
+                  style={styles.shareButton}
+                  onPress={handleShare}
+                  disabled={sharing}
+                  accessibilityRole="button"
+                  accessibilityLabel="Share this milestone"
+                  accessibilityState={{ disabled: sharing }}
                 >
                   <LinearGradient
                     colors={[Colors.neonCyan, Colors.healthGreen]}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
-                    style={styles.dismissGradient}
+                    style={styles.shareGradient}
                   >
-                    <Text style={styles.dismissText}>CONTINUE</Text>
+                    <Share2
+                      size={18}
+                      color="#000"
+                      strokeWidth={2.5}
+                    />
+                    <Text style={styles.shareButtonText}>
+                      {sharing ? 'PREPARING…' : 'SHARE MILESTONE'}
+                    </Text>
                   </LinearGradient>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.continueButton}
+                  onPress={onDismiss}
+                  accessibilityRole="button"
+                  accessibilityLabel="Continue"
+                >
+                  <Text style={styles.continueButtonText}>Continue</Text>
                 </TouchableOpacity>
               </Animated.View>
             )}
           </View>
+        </View>
+
+        {/* Off-screen share card — laid out far left so it's in the React
+            tree (and the ref is reachable by view-shot) without being
+            visible. Positioned absolutely so it doesn't affect the modal's
+            layout. */}
+        <View
+          pointerEvents="none"
+          style={styles.offscreen}
+        >
+          <MilestoneShareCard
+            ref={shareCardRef}
+            milestone={milestone}
+            daysClean={daysClean}
+            systemIntegrity={systemIntegrity}
+            moneySaved={moneySaved}
+            streak={scanStreak}
+          />
         </View>
       </View>
     </Modal>
@@ -298,18 +390,56 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 22,
   },
-  dismissButton: {
-    marginTop: 32,
+  citationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    marginTop: 12,
   },
-  dismissGradient: {
-    paddingHorizontal: 48,
-    paddingVertical: 16,
+  citationLabel: {
+    fontSize: 11,
+    color: Colors.neonCyan,
+    fontWeight: '600',
+    letterSpacing: 0.5,
+    textDecorationLine: 'underline',
+  },
+  actionStack: {
+    marginTop: 32,
+    alignItems: 'center',
+    gap: 12,
+  },
+  shareButton: {
+    minWidth: 240,
+  },
+  shareGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 32,
+    paddingVertical: 14,
     borderRadius: 28,
   },
-  dismissText: {
-    fontSize: 16,
+  shareButtonText: {
+    fontSize: 14,
     fontWeight: '700',
     color: '#000',
     letterSpacing: 2,
+  },
+  continueButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+  },
+  continueButtonText: {
+    fontSize: 13,
+    color: Colors.subtleText,
+    fontWeight: '500',
+    letterSpacing: 0.5,
+  },
+  offscreen: {
+    position: 'absolute',
+    left: -10000,
+    top: 0,
   },
 })

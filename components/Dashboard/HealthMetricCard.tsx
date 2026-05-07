@@ -3,6 +3,7 @@
  */
 
 import { Card } from '@/components/ui/Card'
+import { CitationButton } from '@/components/ui/CitationButton'
 import { Colors } from '@/constants/Colors'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Check } from 'lucide-react-native'
@@ -18,6 +19,9 @@ interface HealthMetricCardProps {
   progress: number // 0-1
   type: VisualizationType
   icon: React.ReactNode
+  /** Optional key into constants/citations.ts. When provided, an info button
+   *  appears next to the label and opens the source modal. */
+  citationKey?: string
 }
 
 export function HealthMetricCard({
@@ -27,6 +31,7 @@ export function HealthMetricCard({
   progress,
   type,
   icon,
+  citationKey,
 }: HealthMetricCardProps) {
   const isComplete = progress >= 1
 
@@ -38,7 +43,16 @@ export function HealthMetricCard({
       <View style={styles.header}>
         <View style={styles.iconContainer}>{icon}</View>
         <View style={styles.headerText}>
-          <Text style={styles.label}>{label}</Text>
+          <View style={styles.labelRow}>
+            <Text style={styles.label}>{label}</Text>
+            {citationKey ? (
+              <CitationButton
+                citationKey={citationKey}
+                claimLabel={label}
+                size={12}
+              />
+            ) : null}
+          </View>
           <Text style={[styles.value, isComplete && styles.completedValue]}>
             {isComplete ? 'OPTIMIZED' : value}
           </Text>
@@ -139,12 +153,17 @@ const styles = StyleSheet.create({
   headerText: {
     flex: 1,
   },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    marginBottom: 2,
+  },
   label: {
     fontSize: 10,
     color: Colors.subtleText,
     letterSpacing: 1,
     fontWeight: '600',
-    marginBottom: 2,
     textTransform: 'uppercase',
   },
   value: {
