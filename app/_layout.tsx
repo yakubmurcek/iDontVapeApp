@@ -53,10 +53,12 @@ export default function RootLayout() {
     }
 
     const settings = useSettingsStore.getState()
+    const { riskWindow } = useUserStore.getState()
     initializeNotificationBootstrap({
       notificationsEnabled: settings.notificationsEnabled,
       dailyReminderTime: settings.dailyReminderTime,
       quitDate: readQuitDate(),
+      riskWindow,
     }).catch(() => {})
 
     // Re-bootstrap when the user toggles notifications on; cancel everything when they toggle off.
@@ -73,6 +75,7 @@ export default function RootLayout() {
           notificationsEnabled: state.notificationsEnabled,
           dailyReminderTime: state.dailyReminderTime,
           quitDate: readQuitDate(),
+          riskWindow: useUserStore.getState().riskWindow,
         }).catch(() => {})
       }
     })

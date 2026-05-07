@@ -3,6 +3,8 @@
  */
 
 import { OrganType, MILESTONES, isMilestoneAchieved } from '@/constants/milestones'
+import { CravingTrigger } from '@/store/logsStore'
+import { RiskWindow } from '@/store/onboardingStore'
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
 import {
   calculateInitialDamage,
@@ -27,6 +29,11 @@ export interface OnboardingData {
   vapingDurationMonths: number
   nicotineStrength: number
   puffsPerDay: number
+  /** Optional personalization — triggers, motivation, risk window. Each
+   *  falls back to a benign default if the user skipped that screen. */
+  triggers?: CravingTrigger[]
+  motivation?: string
+  riskWindow?: RiskWindow | null
 }
 
 /**
@@ -69,6 +76,15 @@ interface UserState {
    * docs/POSITIONING_AND_MARKETING.md §10.
    */
   shareCount: number
+
+  /**
+   * Personalization captured during onboarding v2. Powers SOS context, the
+   * future AI coach, and proactive notifications. Empty/null when the user
+   * skipped those onboarding steps.
+   */
+  triggers: CravingTrigger[]
+  motivation: string
+  riskWindow: RiskWindow | null
 
   // Actions
   completeOnboarding: (data: OnboardingData) => void
@@ -113,6 +129,9 @@ export const useUserStore = create<UserState>()(
       quitFundGoal: null,
       lastRelapseContext: null,
       shareCount: 0,
+      triggers: [],
+      motivation: '',
+      riskWindow: null,
 
       // Actions
       completeOnboarding: (data: OnboardingData) => {
@@ -123,6 +142,9 @@ export const useUserStore = create<UserState>()(
         )
 
         const quitDate = new Date()
+        const triggers = data.triggers ?? []
+        const motivation = data.motivation ?? ''
+        const riskWindow = data.riskWindow ?? null
 
         set({
           vapingDurationMonths: data.vapingDurationMonths,
@@ -133,6 +155,9 @@ export const useUserStore = create<UserState>()(
           initialDamageScore: damageScore,
           hasCompletedOnboarding: true,
           celebratedMilestoneIds: [],
+          triggers,
+          motivation,
+          riskWindow,
         })
 
         track(ANALYTICS_EVENTS.onboardingCompleted, {
@@ -140,15 +165,21 @@ export const useUserStore = create<UserState>()(
           nicotine_strength: data.nicotineStrength,
           puffs_per_day: data.puffsPerDay,
           initial_damage_score: damageScore,
+          trigger_count: triggers.length,
+          has_motivation: motivation.length > 0,
+          risk_window: riskWindow?.label ?? null,
         })
 
         // Defer scheduling to bootstrap so it honors the user's notification setting
         // and requests permissions first. No-op when notifications are disabled.
+        // Bootstrap also schedules the risk-window nudge when riskWindow is
+        // non-null, so onboarding-time and app-restart paths stay consistent.
         const settings = useSettingsStore.getState()
         initializeNotificationBootstrap({
           notificationsEnabled: settings.notificationsEnabled,
           dailyReminderTime: settings.dailyReminderTime,
           quitDate,
+          riskWindow,
         }).catch(() => {})
       },
 
@@ -205,6 +236,9 @@ export const useUserStore = create<UserState>()(
           quitFundGoal: null,
           lastRelapseContext: null,
           shareCount: 0,
+          triggers: [],
+          motivation: '',
+          riskWindow: null,
         })
       },
 

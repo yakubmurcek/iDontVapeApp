@@ -3,6 +3,7 @@
  */
 
 import { RecoveryMilestone, MILESTONES, isMilestoneAchieved } from '@/constants/milestones'
+import type { RiskWindow } from '@/store/onboardingStore'
 import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 
@@ -171,6 +172,52 @@ export async function scheduleStreakAtRiskAlert(streakCount: number): Promise<vo
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: tomorrow8pm,
+    },
+  })
+}
+
+/**
+ * Earliest hour we'll fire a risk-window nudge. Even if the user picks the
+ * Morning bucket (which starts at 5am, so the natural -30min nudge would be
+ * 4:30am), floor to 6am — earlier than that is hostile, not helpful.
+ */
+const RISK_WINDOW_NUDGE_FLOOR_HOUR = 6
+
+/**
+ * Schedule a daily nudge ~30 minutes before the user's stated high-risk
+ * window. Cancels any prior risk-window nudge first. Pass `null` to remove
+ * the nudge without scheduling a new one.
+ *
+ * Notification copy intentionally avoids language like "you're about to
+ * fail" — frames the window as something to walk into prepared, not afraid.
+ */
+export async function scheduleRiskWindowNudge(window: RiskWindow | null): Promise<void> {
+  await cancelNotificationsByType('riskWindow')
+  if (!window) return
+
+  // 30 minutes before the window opens, floored at the early-morning cutoff.
+  const targetTotalMin = window.start * 60 - 30
+  const flooredTotalMin = Math.max(targetTotalMin, RISK_WINDOW_NUDGE_FLOOR_HOUR * 60)
+  const hour = Math.floor(flooredTotalMin / 60)
+  const minute = flooredTotalMin % 60
+
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: `Your ${window.label.toLowerCase()} window is coming up`,
+      body: 'Open the app first. Two minutes of breathing beats one slip.',
+      data: {
+        type: 'riskWindow',
+        screen: 'sos',
+        windowLabel: window.label,
+        windowStart: window.start,
+        windowEnd: window.end,
+      },
+      sound: 'default',
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour,
+      minute,
     },
   })
 }
