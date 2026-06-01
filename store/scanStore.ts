@@ -2,6 +2,7 @@
  * Scan Store - Daily diagnostic scan state and streak tracking
  */
 
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
 import {
   clampFutureDateKey,
@@ -113,6 +114,12 @@ export const useScanStore = create<ScanState>()(
             ? Math.max(0, state.streakFreezes - 1)
             : state.streakFreezes,
         })
+
+        // Churn signal: a scan that reset the streak to 1 (2+ missed days, no
+        // freeze available) — distinct from a relapse-driven reset.
+        if (!freezeConsumed && newStreak === 1 && state.scanStreak > 1) {
+          track(ANALYTICS_EVENTS.streakBroken, { previous_streak: state.scanStreak })
+        }
 
         return { deltas, isFirstScan, streak: newStreak, freezeConsumed }
       },

@@ -15,9 +15,10 @@ import {
 } from '@/store/logsStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useRouter } from 'expo-router'
-import { usePlacement } from 'expo-superwall'
+import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
+import { Href, useRouter } from 'expo-router'
 import {
   Candy,
   Droplet,
@@ -93,7 +94,7 @@ export default function SOSView() {
   const recordPaywallShown = useSettingsStore((state) => state.recordPaywallShown)
   const getDaysSinceQuit = useUserStore((state) => state.getDaysSinceQuit)
   const getMoneySaved = useUserStore((state) => state.getMoneySaved)
-  const { registerPlacement } = usePlacement({})
+  const { registerPlacement } = useTrackedPlacement()
 
   const [remainingMs, setRemainingMs] = useState(CRAVING_DURATION_MS)
   const [isBreathing, setIsBreathing] = useState(false)
@@ -113,6 +114,9 @@ export default function SOSView() {
   // Timestamp-based countdown: derive remaining from wall-clock, so the timer
   // stays correct while the app is backgrounded and tick rates throttle.
   const startedAtRef = useRef(Date.now())
+  // When breathing is active, holds the start timestamp so we can report how
+  // long the user breathed when they stop. null = not currently breathing.
+  const breathingStartedAtRef = useRef<number | null>(null)
 
   useEffect(() => {
     startedAtRef.current = Date.now()
@@ -199,15 +203,45 @@ export default function SOSView() {
       setIsBreathing(false)
       setBreathPhase('Breathe In')
       breatheScale.value = withTiming(1, { duration: 300 })
+      if (breathingStartedAtRef.current != null) {
+        track(ANALYTICS_EVENTS.breathingCompleted, {
+          duration_seconds: Math.round((Date.now() - breathingStartedAtRef.current) / 1000),
+          ended_via: 'manual_stop',
+        })
+        breathingStartedAtRef.current = null
+      }
     } else {
+      breathingStartedAtRef.current = Date.now()
+      track(ANALYTICS_EVENTS.breathingStarted)
       setIsBreathing(true)
     }
   }
+
+  // Safeguard: if the user leaves the SOS screen while still breathing, report
+  // the session as completed (via exit) so the engagement signal isn't lost.
+  useEffect(() => {
+    return () => {
+      if (breathingStartedAtRef.current != null) {
+        track(ANALYTICS_EVENTS.breathingCompleted, {
+          duration_seconds: Math.round((Date.now() - breathingStartedAtRef.current) / 1000),
+          ended_via: 'exit',
+        })
+        breathingStartedAtRef.current = null
+      }
+    }
+  }, [])
 
   const handleResisted = () => {
     addLog('cravingResisted', {
       trigger: trigger ?? undefined,
       halt: halt.length > 0 ? halt : undefined,
+    })
+
+    track(ANALYTICS_EVENTS.cravingResisted, {
+      trigger: trigger ?? null,
+      halt_count: halt.length,
+      resist_count: cravingResistCount + 1,
+      days_clean: getDaysSinceQuit(),
     })
 
     // Smart paywall: trigger after 3rd craving resisted (user relies on the app).
@@ -221,6 +255,7 @@ export default function SOSView() {
           days_clean: getDaysSinceQuit(),
           money_saved: Math.round(getMoneySaved() * 100) / 100,
         },
+        trigger: 'third_resist',
       })
       recordPaywallShown()
     }
@@ -397,6 +432,18 @@ export default function SOSView() {
             fullWidth
           />
         </View>
+
+        {/* Slip path — discreet on purpose. A user mid-craving who's about
+            to vape (or just did) needs a non-judgmental exit that isn't
+            "give up". This link reads as recovery, not failure. */}
+        <TouchableOpacity
+          onPress={() => router.push('/(main)/relapse' as Href)}
+          style={styles.slipLink}
+          accessibilityRole="button"
+          accessibilityLabel="I already vaped — restart recovery"
+        >
+          <Text style={styles.slipLinkText}>Already vaped? You can still recover →</Text>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   )
@@ -553,6 +600,17 @@ const styles = StyleSheet.create({
   },
   resistedContainer: {
     marginTop: 32,
+  },
+  slipLink: {
+    marginTop: 16,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  slipLinkText: {
+    fontSize: 12,
+    color: Colors.subtleText,
+    textDecorationLine: 'underline',
+    fontWeight: '500',
   },
   haltSection: {
     marginTop: 24,

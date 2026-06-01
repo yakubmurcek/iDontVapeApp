@@ -16,8 +16,8 @@ import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
 import { useLogsStore } from '@/store/logsStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
+import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
 import { generateInsights, partitionInsights } from '@/utils/insights'
-import { usePlacement } from 'expo-superwall'
 import { Lock, Sparkles, TrendingUp } from 'lucide-react-native'
 import React, { useMemo } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
@@ -29,7 +29,7 @@ export function InsightsCard() {
   const canShowPaywallToday = useSettingsStore((state) => state.canShowPaywallToday)
   const recordPaywallShown = useSettingsStore((state) => state.recordPaywallShown)
   const getDaysSinceQuit = useUserStore((state) => state.getDaysSinceQuit)
-  const { registerPlacement } = usePlacement({})
+  const { registerPlacement } = useTrackedPlacement()
 
   const { headline, locked, taggedCount } = useMemo(() => {
     const insights = generateInsights(logs)
@@ -55,6 +55,7 @@ export function InsightsCard() {
         locked_insight_count: locked.length,
         days_clean: getDaysSinceQuit(),
       },
+      trigger: 'insights_lock_tap',
     })
     if (canShowPaywallToday()) {
       recordPaywallShown()

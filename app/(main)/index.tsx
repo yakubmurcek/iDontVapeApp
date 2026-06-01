@@ -12,22 +12,23 @@ import { SystemAnnotation } from '@/components/Dashboard/SystemAnnotation'
 import { Button } from '@/components/ui/Button'
 import { GlowText } from '@/components/ui/GlowText'
 import { Colors } from '@/constants/Colors'
+import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
 import { RecoveryMilestone } from '@/constants/milestones'
 import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
 import { useScanStore } from '@/store/scanStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
-import { resetAppData } from '@/utils/appReset'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { refreshWidget } from '@/utils/widgetData'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Href, useRouter } from 'expo-router'
-import { usePlacement } from 'expo-superwall'
 import {
   Activity,
   AlertTriangle,
   Brain,
   Clock,
   List,
+  Settings,
   Share2,
   ShieldAlert,
   Snowflake,
@@ -61,7 +62,7 @@ export default function Dashboard() {
   const router = useRouter()
 
   // Superwall paywall placement
-  const { registerPlacement } = usePlacement({
+  const { registerPlacement } = useTrackedPlacement({
     onError: (err) => {
       if (__DEV__) console.error('Paywall Error:', err)
     },
@@ -86,6 +87,7 @@ export default function Dashboard() {
   const getNeuralReset = useUserStore((state) => state.getNeuralReset)
   const getNewlyAchievedMilestones = useUserStore((state) => state.getNewlyAchievedMilestones)
   const markMilestoneCelebrated = useUserStore((state) => state.markMilestoneCelebrated)
+  const lastVapeDate = useUserStore((state) => state.lastVapeDate)
 
   // Scan store
   const hasScanAvailableToday = useScanStore((state) => state.hasScanAvailableToday)
@@ -140,6 +142,7 @@ export default function Dashboard() {
             money_saved: Math.round(getMoneySaved() * 100) / 100,
             streak: scanStreak,
           },
+          trigger: 'dashboard_day3',
         })
       }, 3000)
       return () => clearTimeout(timer)
@@ -155,6 +158,15 @@ export default function Dashboard() {
     if (newMilestones.length > 0) {
       setPendingCelebrations(newMilestones)
       setCelebratingMilestone(newMilestones[0])
+      // Fire one milestone_reached per newly-unlocked milestone in the batch
+      // (back-to-back milestones can stack on first scan after time jump).
+      for (const m of newMilestones) {
+        track(ANALYTICS_EVENTS.milestoneReached, {
+          milestone_id: m.id,
+          related_organ: m.relatedOrgan,
+          hours_required: m.hoursRequired,
+        })
+      }
     }
   }, [tick, celebratingMilestone, getNewlyAchievedMilestones])
 
@@ -181,7 +193,11 @@ export default function Dashboard() {
       // Firing on every dismissal would stack N paywalls on a binge-open user
       // (e.g. someone who returns after a long absence with several milestones
       // earned at once) — that lands as upsell-spam during a vulnerable moment.
-      void registerPlacement({ placement: PAYWALL_PLACEMENTS.campaignTrigger })
+      void registerPlacement({
+        placement: PAYWALL_PLACEMENTS.campaignTrigger,
+        params: celebratingMilestone ? { milestone_id: celebratingMilestone.id } : undefined,
+        trigger: 'milestone_dismiss',
+      })
       recordPaywallShown()
     }
   }, [
@@ -204,6 +220,13 @@ export default function Dashboard() {
   const toxinClearance = getToxinClearance()
   const neuralReset = getNeuralReset()
 
+  // Read by tick so the damage wash decays as time passes without us
+  // explicitly re-subscribing. Null when no relapse has been recorded.
+  void tick
+  const relapseHoursAgo = lastVapeDate
+    ? (Date.now() - new Date(lastVapeDate).getTime()) / (1000 * 60 * 60)
+    : null
+
   const handleOrganPress = useCallback(
     (organ: 'lungs' | 'heart' | 'bloodVessels') => {
       router.push(`/(main)/organ/${organ}` as Href)
@@ -220,6 +243,12 @@ export default function Dashboard() {
     const days = getDaysSinceQuit()
     const money = Math.round(getMoneySaved())
     const streak = scanStreak
+
+    track(ANALYTICS_EVENTS.shareProgressTapped, {
+      days_clean: days,
+      money_saved: money,
+      streak,
+    })
 
     const parts: string[] = []
     if (days >= 1) {
@@ -240,23 +269,23 @@ export default function Dashboard() {
     }
   }, [getDaysSinceQuit, getMoneySaved, scanStreak])
 
-  const handleReset = () => {
+  // Hidden gesture: long-pressing the days-clean number opens the slip path.
+  // Surfacing it prominently teaches users the path of least resistance, but
+  // a user who needs it knows where to find it. Behavioral research strongly
+  // favors graceful relapse handling over punishing streak resets.
+  const handleTimeLongPress = useCallback(() => {
     Alert.alert(
-      'Erase all data and start over?',
-      'This permanently deletes your quit date, recovery progress, logs, scans, and settings. You will be returned to onboarding. This cannot be undone.',
+      'Did something happen?',
+      'Slipping is part of quitting. Logging it keeps your insights honest and turns a setback into data.',
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: 'Not now', style: 'cancel' },
         {
-          text: 'Erase Everything',
-          style: 'destructive',
-          onPress: async () => {
-            await resetAppData()
-            router.replace('/')
-          },
+          text: 'I had a slip',
+          onPress: () => router.push('/(main)/relapse' as Href),
         },
       ],
     )
-  }
+  }, [router])
 
   const scanAvailable = hasScanAvailableToday()
 
@@ -302,16 +331,35 @@ export default function Dashboard() {
         <Animated.View style={organParallaxStyle}>
           {/* Header */}
           <View style={styles.header}>
+            <TouchableOpacity
+              onPress={() => router.push('/(main)/settings' as Href)}
+              style={styles.settingsButton}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              hitSlop={8}
+            >
+              <Settings
+                size={20}
+                color={Colors.subtleText}
+              />
+            </TouchableOpacity>
+
             <GlowText size="sm">PULMONARY SYSTEM RECOVERY</GlowText>
 
-            {/* Time since quit */}
-            <View style={styles.timeContainer}>
+            {/* Time since quit — long-press opens the slip path. */}
+            <TouchableOpacity
+              onLongPress={handleTimeLongPress}
+              delayLongPress={600}
+              style={styles.timeContainer}
+              accessibilityRole="button"
+              accessibilityLabel="Time since quit. Long-press to log a slip."
+            >
               <Clock
                 size={16}
                 color={Colors.dataBlue}
               />
               <Text style={styles.timeText}>{formattedTime}</Text>
-            </View>
+            </TouchableOpacity>
           </View>
 
           {/* Bio-Twin Scene */}
@@ -323,6 +371,7 @@ export default function Dashboard() {
               visualMode="hologram"
               showFrame={false}
               animateFrame={false}
+              relapseHoursAgo={relapseHoursAgo}
             />
 
             {/* Lung Recovery Annotation */}
@@ -388,6 +437,7 @@ export default function Dashboard() {
                     color={Colors.neonCyan}
                   />
                 }
+                citationKey="oxygenEfficiency"
               />
 
               <HealthMetricCard
@@ -406,6 +456,7 @@ export default function Dashboard() {
                     color={Colors.damageOrange}
                   />
                 }
+                citationKey="toxinClearance"
               />
 
               <HealthMetricCard
@@ -420,6 +471,7 @@ export default function Dashboard() {
                     color={Colors.dataBlue}
                   />
                 }
+                citationKey="neuralReset"
               />
             </View>
           </View>
@@ -529,16 +581,6 @@ export default function Dashboard() {
               />
               <Text style={styles.shareButtonText}>Share my progress</Text>
             </TouchableOpacity>
-          </View>
-
-          {/* Reset Button */}
-          <View style={styles.resetContainer}>
-            <Button
-              title="Reset Bio-Twin System"
-              onPress={handleReset}
-              variant="ghost"
-              textStyle={{ color: Colors.subtleText, fontSize: 10, letterSpacing: 1 }}
-            />
           </View>
         </View>
       </Animated.ScrollView>
@@ -651,6 +693,13 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingHorizontal: 20,
   },
+  settingsButton: {
+    position: 'absolute',
+    right: 16,
+    top: 12,
+    padding: 8,
+    zIndex: 5,
+  },
   timeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -753,11 +802,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.subtleText,
     fontWeight: '500',
-  },
-  resetContainer: {
-    marginTop: 12,
-    marginBottom: 20,
-    alignItems: 'center',
-    opacity: 0.5,
   },
 })

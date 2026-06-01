@@ -6,8 +6,8 @@ import { SliderInput } from '@/components/Onboarding/SliderInput'
 import { Button } from '@/components/ui/Button'
 import { Colors } from '@/constants/Colors'
 import { useOnboardingStore } from '@/store/onboardingStore'
-import { useRouter } from 'expo-router'
-import { ChevronLeft, Zap } from 'lucide-react-native'
+import { Href, useRouter } from 'expo-router'
+import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 import React, { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -26,9 +26,9 @@ export default function PuffsStep() {
     router.back()
   }
 
-  const handleBeginScan = () => {
+  const handleNext = () => {
     setPuffsPerDay(puffs)
-    router.push('/onboarding/calibration')
+    router.push('/onboarding/triggers' as Href)
   }
 
   // Calculate device equivalent
@@ -124,10 +124,10 @@ export default function PuffsStep() {
             }
           />
           <Button
-            title="Begin Scan"
-            onPress={handleBeginScan}
+            title="Next"
+            onPress={handleNext}
             icon={
-              <Zap
+              <ChevronRight
                 size={20}
                 color="#000"
               />

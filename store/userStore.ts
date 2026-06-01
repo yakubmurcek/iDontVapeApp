@@ -3,6 +3,8 @@
  */
 
 import { OrganType, MILESTONES, isMilestoneAchieved } from '@/constants/milestones'
+import { CravingTrigger } from '@/store/logsStore'
+import { RiskWindow } from '@/store/onboardingStore'
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
 import {
   calculateInitialDamage,
@@ -15,6 +17,7 @@ import {
   getCurrentMilestoneProgress,
   MilestoneProgress,
 } from '@/utils/recoveryCalculator'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { calculateMoneySaved } from '@/utils/money'
 import { rescheduleAfterRelapse } from '@/utils/notifications'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
@@ -27,6 +30,11 @@ export interface OnboardingData {
   vapingDurationMonths: number
   nicotineStrength: number
   puffsPerDay: number
+  /** Optional personalization — triggers, motivation, risk window. Each
+   *  falls back to a benign default if the user skipped that screen. */
+  triggers?: CravingTrigger[]
+  motivation?: string
+  riskWindow?: RiskWindow | null
 }
 
 /**
@@ -62,6 +70,22 @@ interface UserState {
   celebratedMilestoneIds: string[]
   quitFundGoal: QuitFundGoal | null
   lastRelapseContext: RelapseContext | null
+  /**
+   * Total number of milestone share attempts (not necessarily successful
+   * delivery — the OS share sheet doesn't tell us which target was chosen).
+   * This is the "share rate" metric called out as verification target #2 in
+   * docs/POSITIONING_AND_MARKETING.md §10.
+   */
+  shareCount: number
+
+  /**
+   * Personalization captured during onboarding v2. Powers SOS context, the
+   * future AI coach, and proactive notifications. Empty/null when the user
+   * skipped those onboarding steps.
+   */
+  triggers: CravingTrigger[]
+  motivation: string
+  riskWindow: RiskWindow | null
 
   // Actions
   completeOnboarding: (data: OnboardingData) => void
@@ -70,6 +94,7 @@ interface UserState {
   clearData: () => void
   markMilestoneCelebrated: (milestoneId: string) => void
   setQuitFundGoal: (goal: QuitFundGoal | null) => void
+  incrementShareCount: () => void
 
   // Computed (called as functions since Zustand doesn't have native getters)
   getRecoveryStartDate: () => Date
@@ -104,6 +129,10 @@ export const useUserStore = create<UserState>()(
       celebratedMilestoneIds: [],
       quitFundGoal: null,
       lastRelapseContext: null,
+      shareCount: 0,
+      triggers: [],
+      motivation: '',
+      riskWindow: null,
 
       // Actions
       completeOnboarding: (data: OnboardingData) => {
@@ -114,6 +143,9 @@ export const useUserStore = create<UserState>()(
         )
 
         const quitDate = new Date()
+        const triggers = data.triggers ?? []
+        const motivation = data.motivation ?? ''
+        const riskWindow = data.riskWindow ?? null
 
         set({
           vapingDurationMonths: data.vapingDurationMonths,
@@ -124,15 +156,31 @@ export const useUserStore = create<UserState>()(
           initialDamageScore: damageScore,
           hasCompletedOnboarding: true,
           celebratedMilestoneIds: [],
+          triggers,
+          motivation,
+          riskWindow,
+        })
+
+        track(ANALYTICS_EVENTS.onboardingCompleted, {
+          vaping_duration_months: data.vapingDurationMonths,
+          nicotine_strength: data.nicotineStrength,
+          puffs_per_day: data.puffsPerDay,
+          initial_damage_score: damageScore,
+          trigger_count: triggers.length,
+          has_motivation: motivation.length > 0,
+          risk_window: riskWindow?.label ?? null,
         })
 
         // Defer scheduling to bootstrap so it honors the user's notification setting
         // and requests permissions first. No-op when notifications are disabled.
+        // Bootstrap also schedules the risk-window nudge when riskWindow is
+        // non-null, so onboarding-time and app-restart paths stay consistent.
         const settings = useSettingsStore.getState()
         initializeNotificationBootstrap({
           notificationsEnabled: settings.notificationsEnabled,
           dailyReminderTime: settings.dailyReminderTime,
           quitDate,
+          riskWindow,
         }).catch(() => {})
       },
 
@@ -142,6 +190,11 @@ export const useUserStore = create<UserState>()(
           lastVapeDate: now.toISOString(),
           celebratedMilestoneIds: [],
           lastRelapseContext: context ?? null,
+        })
+
+        track(ANALYTICS_EVENTS.relapseLogged, {
+          trigger: context?.trigger ?? null,
+          has_journal: Boolean(context?.journal && context.journal.length > 0),
         })
 
         // The next scan anchors a new baseline against the reset recovery clock.
@@ -183,6 +236,10 @@ export const useUserStore = create<UserState>()(
           celebratedMilestoneIds: [],
           quitFundGoal: null,
           lastRelapseContext: null,
+          shareCount: 0,
+          triggers: [],
+          motivation: '',
+          riskWindow: null,
         })
       },
 
@@ -195,6 +252,10 @@ export const useUserStore = create<UserState>()(
 
       setQuitFundGoal: (goal) => {
         set({ quitFundGoal: goal })
+      },
+
+      incrementShareCount: () => {
+        set((state) => ({ shareCount: state.shareCount + 1 }))
       },
 
       // Computed

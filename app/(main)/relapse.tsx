@@ -16,8 +16,8 @@ import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
 import { CravingTrigger, CRAVING_TRIGGERS, useLogsStore } from '@/store/logsStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
+import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
 import { useRouter } from 'expo-router'
-import { usePlacement } from 'expo-superwall'
 import { ArrowLeft, Heart, RefreshCw, X } from 'lucide-react-native'
 import React, { useState } from 'react'
 import {
@@ -44,7 +44,7 @@ export default function RelapseFlow() {
   const getRelapseCount = useLogsStore((state) => state.getRelapseCount)
   const canShowPaywallToday = useSettingsStore((state) => state.canShowPaywallToday)
   const recordPaywallShown = useSettingsStore((state) => state.recordPaywallShown)
-  const { registerPlacement } = usePlacement({})
+  const { registerPlacement } = useTrackedPlacement()
 
   const [step, setStep] = useState<Step>('trigger')
   const [trigger, setTrigger] = useState<CravingTrigger | null>(null)
@@ -90,6 +90,7 @@ export default function RelapseFlow() {
           relapse_count: previousRelapseCount + 1,
           last_trigger: context.trigger ?? 'unknown',
         },
+        trigger: 'second_relapse',
       })
     }
 

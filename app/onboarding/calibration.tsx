@@ -20,6 +20,9 @@ export default function CalibrationStep() {
     vapingDurationMonths,
     nicotineStrength,
     puffsPerDay,
+    triggers,
+    motivation,
+    riskWindow,
     reset: resetOnboarding,
   } = useOnboardingStore()
 
@@ -27,11 +30,15 @@ export default function CalibrationStep() {
   const damageScore = calculateInitialDamage(vapingDurationMonths, nicotineStrength, puffsPerDay)
 
   const handleComplete = () => {
-    // Save to store
+    // Save to store — forward all collected onboarding data including
+    // the v2 personalization fields. Empty/null defaults are benign.
     completeOnboarding({
       vapingDurationMonths,
       nicotineStrength,
       puffsPerDay,
+      triggers,
+      motivation,
+      riskWindow,
     })
 
     // Add initial log

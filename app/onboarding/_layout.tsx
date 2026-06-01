@@ -12,11 +12,15 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 export default function OnboardingLayout() {
   const pathname = usePathname()
 
-  // Map routes to step indices
+  // Map routes to step indices. Total 6 — last 3 are personalization
+  // (skippable but counted in the dots so progress reads honestly).
   const stepMap: Record<string, number> = {
     '/onboarding/duration': 0,
     '/onboarding/nicotine': 1,
     '/onboarding/puffs': 2,
+    '/onboarding/triggers': 3,
+    '/onboarding/motivation': 4,
+    '/onboarding/risk-window': 5,
   }
 
   const currentStep = stepMap[pathname]
@@ -33,7 +37,7 @@ export default function OnboardingLayout() {
             </View>
             <View style={styles.dotsContainer}>
               <ProgressDots
-                totalSteps={3}
+                totalSteps={6}
                 currentStep={currentStep}
               />
             </View>
@@ -54,6 +58,9 @@ export default function OnboardingLayout() {
           <Stack.Screen name="duration" />
           <Stack.Screen name="nicotine" />
           <Stack.Screen name="puffs" />
+          <Stack.Screen name="triggers" />
+          <Stack.Screen name="motivation" />
+          <Stack.Screen name="risk-window" />
           <Stack.Screen
             name="calibration"
             options={{

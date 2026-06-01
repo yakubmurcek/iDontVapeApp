@@ -1,0 +1,75 @@
+# App Store privacy labels — fill-in guide
+
+This maps **I Don't Vape**'s actual data practices to Apple's App Privacy
+("nutrition label") questionnaire in **App Store Connect → App Privacy**. Use it
+to answer the questionnaire accurately. It mirrors `PRIVACY_POLICY.md`; keep the
+two in sync.
+
+> _Not legal advice. Apple's definitions change — verify against the current
+> questionnaire wording before submitting._
+
+## Key principle: only declare data that **leaves the device**
+
+Apple requires you to declare data your app (or its third-party SDKs)
+**collects**, meaning **transmitted off the device**. Data that is **only stored
+on the device and never sent anywhere is NOT "collected"** and must **not** be
+declared.
+
+This is decisive for us: all the sensitive stuff — vaping history, quit/relapse
+dates, craving & relapse logs, **journal notes**, motivation, settings — lives
+**only in on-device storage** and is never transmitted. So **Health & Fitness
+data is NOT declared.**
+
+What actually leaves the device is limited to: anonymous analytics (PostHog),
+and purchase/subscription handling (Superwall + Apple).
+
+## Answers to the questionnaire
+
+**"Do you or your third-party partners collect data from this app?" → Yes**
+(because of analytics + purchases).
+
+### Data types to declare
+
+| Apple data type                      | Declare? | Linked to identity? | Used for tracking? | Purposes                     | Source                                                               |
+| ------------------------------------ | -------- | ------------------- | ------------------ | ---------------------------- | -------------------------------------------------------------------- |
+| **Usage Data → Product Interaction** | **Yes**  | **Not Linked**      | **No**             | Analytics, App Functionality | PostHog (screens viewed, features used, paywall/subscription events) |
+| **Purchases → Purchase History**     | **Yes**  | **Not Linked**      | **No**             | App Functionality, Analytics | Superwall / Apple (subscription status)                              |
+| **Identifiers → Device ID**          | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Superwall (device identifier for managing entitlements)              |
+
+### Data types to **NOT** declare (and why)
+
+- **Health & Fitness** — vaping/nicotine history and recovery data: **on-device
+  only**, never transmitted.
+- **User Content** (journal/notes/logs): **on-device only**, never transmitted.
+- **Contact Info** (name, email, phone): not collected — the app has no accounts.
+- **Location**: not collected. We explicitly disable PostHog IP geolocation
+  (`$geoip_disable`), so no coarse/precise location or region is gathered.
+- **Diagnostics** (crash/performance): we do not capture crash or performance
+  data via PostHog in the app. _If you later enable exception/performance
+  capture, add **Diagnostics → Crash Data / Performance Data** here._
+
+### "Data used to track you" → **None**
+
+We do not use data to track you across other companies' apps or websites, do not
+use advertising identifiers, and do not share data with data brokers. Answer
+**"No"** to tracking for every declared type.
+
+## Why "Not Linked to You"
+
+Apple defines "linked" as tied to a user's identity (account, name, etc.).
+Our analytics uses a **random, app-generated identifier** with **no account and
+no `identify()` call tying it to a real person**, so all declared data is
+**Not Linked to You**.
+
+## Consent note
+
+For EEA/UK users, analytics is **opt-in** (in-app prompt); elsewhere it is
+**opt-out** (Settings → Privacy). This consent model is implemented in the app
+and described in `PRIVACY_POLICY.md`.
+
+## Cross-references
+
+- Canonical policy text: `PRIVACY_POLICY.md` (paste into the public Notion page).
+- Live policy URL: <https://www.notion.so/maxumstudio/I-Don-t-Vape-30009476efc080018063ff9ead5cc761>
+- In-app link constant: `constants/links.ts` → `PRIVACY_POLICY_URL` (shown in
+  Settings → Privacy and the analytics consent prompt).

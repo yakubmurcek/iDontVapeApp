@@ -8,9 +8,10 @@ import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
 import { ScanMetrics, ScanResult, useScanStore } from '@/store/scanStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { scheduleInactivityWarning, scheduleStreakAtRiskAlert } from '@/utils/notifications'
 import { refreshWidget } from '@/utils/widgetData'
-import { usePlacement } from 'expo-superwall'
+import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
 import * as Haptics from 'expo-haptics'
 import { Href, useRouter } from 'expo-router'
 import { Snowflake, X } from 'lucide-react-native'
@@ -96,7 +97,7 @@ export default function ScanScreen() {
   const getToxinClearance = useUserStore((state) => state.getToxinClearance)
   const getNeuralReset = useUserStore((state) => state.getNeuralReset)
 
-  const { registerPlacement } = usePlacement({})
+  const { registerPlacement } = useTrackedPlacement()
 
   // Scan animation
   const scanProgress = useSharedValue(0)
@@ -139,6 +140,13 @@ export default function ScanScreen() {
       setScanResult(result)
       setPhase('results')
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      track(ANALYTICS_EVENTS.scanCompleted, {
+        is_first_scan: result.isFirstScan,
+        streak: result.streak,
+        freeze_consumed: result.freezeConsumed,
+        days_clean: getDaysSinceQuit(),
+        system_integrity: Math.round(metrics.systemIntegrity * 1000) / 10,
+      })
       // Scan completion is the highest-value moment to refresh the widget.
       void refreshWidget()
       if (notificationsEnabled) {
@@ -163,6 +171,7 @@ export default function ScanScreen() {
             days_clean: getDaysSinceQuit(),
             remaining_freezes: streakFreezes - 1,
           },
+          trigger: 'streak_freeze_consumed',
         })
         recordPaywallShown()
       }

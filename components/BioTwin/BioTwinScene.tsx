@@ -3,6 +3,7 @@
  * Organs are touchable to navigate to deep-dive screens
  */
 
+import { Colors } from '@/constants/Colors'
 import { OrganType } from '@/constants/milestones'
 import React from 'react'
 import { Dimensions, StyleSheet, TouchableOpacity, View } from 'react-native'
@@ -11,6 +12,8 @@ import { Heart } from './Heart'
 import { HologramFrame } from './HologramFrame'
 import { Lungs } from './Lungs'
 
+const RELAPSE_DECAY_HOURS = 24
+
 interface BioTwinSceneProps {
   recoveryProgress: number // 0-1
   height?: number
@@ -18,6 +21,13 @@ interface BioTwinSceneProps {
   visualMode?: 'classic' | 'hologram'
   showFrame?: boolean
   animateFrame?: boolean
+  /**
+   * Hours since the user's most recent slip. When supplied and ≤
+   * RELAPSE_DECAY_HOURS, a damage-red wash overlays the wireframe and decays
+   * to zero — the visual telling the truth is part of the brand promise.
+   * Undefined / null means no overlay (no recent relapse).
+   */
+  relapseHoursAgo?: number | null
 }
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window')
@@ -29,9 +39,18 @@ export function BioTwinScene({
   visualMode = 'hologram',
   showFrame = true,
   animateFrame = true,
+  relapseHoursAgo,
 }: BioTwinSceneProps) {
   const isHologram = visualMode === 'hologram'
   const lightweightHologram = isHologram && !animateFrame
+
+  // Damage wash opacity: peaks at 0.35 immediately post-relapse, decays
+  // linearly to 0 over RELAPSE_DECAY_HOURS. Capped so the wireframe stays
+  // legible — we want the user to see the wound AND the recovery.
+  const damageOpacity =
+    relapseHoursAgo != null && relapseHoursAgo >= 0 && relapseHoursAgo < RELAPSE_DECAY_HOURS
+      ? 0.35 * (1 - relapseHoursAgo / RELAPSE_DECAY_HOURS)
+      : 0
 
   return (
     <View style={[styles.container, { height }]}>
@@ -94,6 +113,16 @@ export function BioTwinScene({
           />
         </View>
       )}
+
+      {damageOpacity > 0 && (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.damageWash,
+            { backgroundColor: Colors.damageOrange, opacity: damageOpacity },
+          ]}
+        />
+      )}
     </View>
   )
 }
@@ -136,5 +165,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     opacity: 0.78,
+  },
+  damageWash: {
+    ...StyleSheet.absoluteFillObject,
   },
 })
