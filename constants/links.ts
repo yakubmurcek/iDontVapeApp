@@ -1,11 +1,10 @@
 /**
  * External links.
  *
- * PRIVACY_POLICY_URL must point at the single canonical hosted policy. The
- * project is consolidating its (currently three) policy copies into one source
- * of truth hosted on a public Notion page — see tasks P5.
- *
- * TODO(privacy): replace the placeholder below with the live public Notion URL
- * before shipping. Surfaced in Settings + the analytics consent prompt.
+ * PRIVACY_POLICY_URL points at the single canonical hosted policy — the public
+ * Notion page, whose content is kept in sync with PRIVACY_POLICY.md (the
+ * paste-ready source of truth). Surfaced in Settings + the analytics consent
+ * prompt.
  */
-export const PRIVACY_POLICY_URL = 'https://idontvape.app/privacy'
+export const PRIVACY_POLICY_URL =
+  'https://www.notion.so/maxumstudio/I-Don-t-Vape-30009476efc080018063ff9ead5cc761'
