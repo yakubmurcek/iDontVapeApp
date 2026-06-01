@@ -11,6 +11,7 @@
 import { Card } from '@/components/ui/Card'
 import { Colors } from '@/constants/Colors'
 import { QuitFundGoal, useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { DollarSign, Pencil, Target } from 'lucide-react-native'
 import React, { useState } from 'react'
 import {
@@ -109,6 +110,12 @@ export function QuitFundCard({ moneySaved }: { moneySaved: number }) {
         onClose={() => setModalVisible(false)}
         onSave={(goal) => {
           setQuitFundGoal(goal)
+          if (goal) {
+            track(ANALYTICS_EVENTS.quitFundGoalSet, {
+              amount_cents: goal.amountCents,
+              is_preset: PRESET_GOALS.some((p) => p.label === goal.label),
+            })
+          }
           setModalVisible(false)
         }}
       />

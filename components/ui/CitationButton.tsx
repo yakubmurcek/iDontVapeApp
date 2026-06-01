@@ -14,6 +14,7 @@
 import { CitationModal } from '@/components/ui/CitationModal'
 import { Colors } from '@/constants/Colors'
 import { getCitations, hasCitations } from '@/constants/citations'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { Info } from 'lucide-react-native'
 import React, { useState } from 'react'
 import { StyleSheet, TouchableOpacity, ViewStyle } from 'react-native'
@@ -43,7 +44,10 @@ export function CitationButton({
   return (
     <>
       <TouchableOpacity
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          track(ANALYTICS_EVENTS.citationOpened, { citation_key: citationKey })
+          setOpen(true)
+        }}
         style={[styles.button, style]}
         hitSlop={10}
         accessibilityRole="button"

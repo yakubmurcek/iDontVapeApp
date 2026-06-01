@@ -245,6 +245,12 @@ export default function Dashboard() {
     const money = Math.round(getMoneySaved())
     const streak = scanStreak
 
+    track(ANALYTICS_EVENTS.shareProgressTapped, {
+      days_clean: days,
+      money_saved: money,
+      streak,
+    })
+
     const parts: string[] = []
     if (days >= 1) {
       parts.push(`${days} day${days === 1 ? '' : 's'} without vaping.`)
