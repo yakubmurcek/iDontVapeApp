@@ -57,6 +57,10 @@ export function MilestoneCelebration({ milestone, onDismiss }: MilestoneCelebrat
   // is what MilestoneShareCard exposes.
   const shareCardRef = useRef<View>(null)
 
+  // Tracks whether the user shared this celebration, so the dismiss event can
+  // report whether the share CTA converted. Reset per milestone below.
+  const sharedRef = useRef(false)
+
   // Animated values
   const scanLineY = useSharedValue(0)
   const repairProgress = useSharedValue(0)
@@ -77,6 +81,12 @@ export function MilestoneCelebration({ milestone, onDismiss }: MilestoneCelebrat
     damageOpacity.value = 1
     repairProgress.value = 0
     glowIntensity.value = 0
+    sharedRef.current = false
+
+    track(ANALYTICS_EVENTS.milestoneCelebrationViewed, {
+      milestone_id: milestone.id,
+      related_organ: milestone.relatedOrgan,
+    })
 
     // Phase 1: Scanning (0-2s)
     scanLineY.value = withTiming(1, { duration: 2000, easing: Easing.linear })
@@ -126,6 +136,7 @@ export function MilestoneCelebration({ milestone, onDismiss }: MilestoneCelebrat
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     const result = await captureAndShare(shareCardRef)
     if (result.shared) {
+      sharedRef.current = true
       incrementShareCount()
       track(ANALYTICS_EVENTS.milestoneShared, {
         milestone_id: milestone.id,
@@ -136,6 +147,20 @@ export function MilestoneCelebration({ milestone, onDismiss }: MilestoneCelebrat
     }
     setSharing(false)
   }, [sharing, milestone, incrementShareCount])
+
+  const handleDismiss = useCallback(() => {
+    if (milestone) {
+      track(ANALYTICS_EVENTS.milestoneCelebrationDismissed, {
+        milestone_id: milestone.id,
+        related_organ: milestone.relatedOrgan,
+        shared: sharedRef.current,
+        // Phase at dismissal: 'complete' = saw the full sequence; otherwise the
+        // user backed out of the animation early.
+        phase,
+      })
+    }
+    onDismiss()
+  }, [milestone, phase, onDismiss])
 
   if (!milestone) return null
 
@@ -154,7 +179,7 @@ export function MilestoneCelebration({ milestone, onDismiss }: MilestoneCelebrat
       animationType="fade"
       transparent
       statusBarTranslucent
-      onRequestClose={onDismiss}
+      onRequestClose={handleDismiss}
     >
       <View style={styles.overlay}>
         <View style={styles.container}>
@@ -266,7 +291,7 @@ export function MilestoneCelebration({ milestone, onDismiss }: MilestoneCelebrat
 
                 <TouchableOpacity
                   style={styles.continueButton}
-                  onPress={onDismiss}
+                  onPress={handleDismiss}
                   accessibilityRole="button"
                   accessibilityLabel="Continue"
                 >

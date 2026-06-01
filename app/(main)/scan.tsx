@@ -11,7 +11,7 @@ import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { scheduleInactivityWarning, scheduleStreakAtRiskAlert } from '@/utils/notifications'
 import { refreshWidget } from '@/utils/widgetData'
-import { usePlacement } from 'expo-superwall'
+import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
 import * as Haptics from 'expo-haptics'
 import { Href, useRouter } from 'expo-router'
 import { Snowflake, X } from 'lucide-react-native'
@@ -97,7 +97,7 @@ export default function ScanScreen() {
   const getToxinClearance = useUserStore((state) => state.getToxinClearance)
   const getNeuralReset = useUserStore((state) => state.getNeuralReset)
 
-  const { registerPlacement } = usePlacement({})
+  const { registerPlacement } = useTrackedPlacement()
 
   // Scan animation
   const scanProgress = useSharedValue(0)
@@ -164,19 +164,14 @@ export default function ScanScreen() {
       // to show a paywall that emphasizes the freeze entitlement. Still respects
       // the daily cap since this auto-triggers without explicit intent.
       if (result.freezeConsumed && canShowPaywallToday()) {
-        const params = {
-          streak: result.streak,
-          days_clean: getDaysSinceQuit(),
-          remaining_freezes: streakFreezes - 1,
-        }
         registerPlacement({
           placement: PAYWALL_PLACEMENTS.streakSaved,
-          params,
-        })
-        track(ANALYTICS_EVENTS.paywallShown, {
-          placement: PAYWALL_PLACEMENTS.streakSaved,
+          params: {
+            streak: result.streak,
+            days_clean: getDaysSinceQuit(),
+            remaining_freezes: streakFreezes - 1,
+          },
           trigger: 'streak_freeze_consumed',
-          ...params,
         })
         recordPaywallShown()
       }

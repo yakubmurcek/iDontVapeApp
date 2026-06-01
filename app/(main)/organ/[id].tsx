@@ -18,7 +18,7 @@ import { getOrganData } from '@/constants/organData'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { usePlacement } from 'expo-superwall'
+import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
 import { ArrowLeft, CheckCircle2, Circle, Info } from 'lucide-react-native'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
@@ -68,11 +68,14 @@ export default function OrganDeepDive() {
   const getOrganRecovery = useUserStore((state) => state.getOrganRecovery)
   const canShowPaywallToday = useSettingsStore((state) => state.canShowPaywallToday)
   const recordPaywallShown = useSettingsStore((state) => state.recordPaywallShown)
-  const { registerPlacement } = usePlacement({})
+  const { registerPlacement } = useTrackedPlacement()
 
   const handleBack = useCallback(() => {
     if (canShowPaywallToday()) {
-      registerPlacement({ placement: PAYWALL_PLACEMENTS.campaignTrigger })
+      registerPlacement({
+        placement: PAYWALL_PLACEMENTS.campaignTrigger,
+        trigger: 'organ_detail_back',
+      })
       recordPaywallShown()
     }
     router.back()

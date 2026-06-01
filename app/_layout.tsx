@@ -3,6 +3,7 @@
  */
 
 import { AnalyticsConsentPrompt } from '@/components/AnalyticsConsentPrompt'
+import { SubscriptionTracker } from '@/components/SubscriptionTracker'
 import { Colors } from '@/constants/Colors'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
@@ -141,6 +142,7 @@ export default function RootLayout() {
               <Stack.Screen name="(main)" />
             </Stack>
             <AnalyticsConsentPrompt />
+            <SubscriptionTracker />
           </View>
         </GestureHandlerRootView>
       </SafeAreaProvider>
