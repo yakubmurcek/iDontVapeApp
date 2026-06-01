@@ -1,24 +1,23 @@
 /**
- * Analytics — thin wrapper around posthog-react-native that no-ops cleanly
- * when an API key isn't configured.
+ * Analytics — consent-aware wrapper around posthog-react-native.
  *
- * Why this layer exists: without telemetry the brief's verification
- * targets (D7 retention, paywall conversion, share rate) are unanswerable.
- * Tracking is intentionally event-explicit — no autocapture, no screen
- * autotracking — so privacy review and event taxonomy are predictable.
+ * Capture is gated on BOTH a configured key and runtime consent:
+ *   track() is a no-op unless EXPO_PUBLIC_POSTHOG_API_KEY is set AND the user
+ *   has granted consent (see utils/analyticsBootstrap + store/settingsStore).
  *
- * Configuration: set `EXPO_PUBLIC_POSTHOG_API_KEY` in `.env`. Optionally
- * override `EXPO_PUBLIC_POSTHOG_HOST` (defaults to PostHog Cloud US). When
- * the key is unset, every call is a fast no-op — safe to call from
- * anywhere without runtime guards.
+ * Privacy posture: explicit events only (no autocapture / no screen
+ * autotracking), server-side IP→geo enrichment disabled ($geoip_disable), and
+ * an anonymous PostHog-generated distinct id (we never call identify() with
+ * PII, and never send free-text — only derived signals). Every event is tagged
+ * `app_environment` so development traffic can be filtered out of production.
  *
  * Public surface:
- *   - track(event, properties?) — fire-and-forget event capture
- *   - identify(distinctId, properties?) — set the current user's identifier
- *   - reset() — clear identity (e.g., on data wipe)
- *
- * The PostHog client is constructed lazily on first `track()` call so the
- * app start path never blocks on SDK init.
+ *   - track(event, properties?)          fire-and-forget capture
+ *   - register(properties)               set/refresh super-properties (context)
+ *   - setAnalyticsConsent(granted)       runtime opt-in / opt-out
+ *   - identify(distinctId, properties?)  set identity (currently unused)
+ *   - reset()                            clear identity (data wipe / opt-out)
+ *   - flush()                            force-send queued events
  */
 
 import PostHog from 'posthog-react-native'
@@ -27,40 +26,100 @@ const API_KEY = process.env.EXPO_PUBLIC_POSTHOG_API_KEY ?? ''
 const HOST = process.env.EXPO_PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog.com'
 
 /**
- * Centralized event names. Adding a new event? Add it here AND to the
- * AnalyticsEvent union below — both lookups should fail to compile if a
- * caller types an unknown event.
+ * Centralized event names. Reference these constants at call sites (typo-proof)
+ * rather than raw strings. snake_case values are what PostHog stores.
  */
 export const ANALYTICS_EVENTS = {
+  // Lifecycle / acquisition
+  appInstalled: 'app_installed',
   appOpened: 'app_opened',
+  appBackgrounded: 'app_backgrounded',
+  screenViewed: 'screen_viewed',
+
+  // Consent
+  analyticsOptedIn: 'analytics_opted_in',
+
+  // Onboarding funnel
+  onboardingStarted: 'onboarding_started',
+  onboardingStepViewed: 'onboarding_step_viewed',
+  onboardingStepCompleted: 'onboarding_step_completed',
+  onboardingStepSkipped: 'onboarding_step_skipped',
   onboardingCompleted: 'onboarding_completed',
-  paywallShown: 'paywall_shown',
-  paywallConverted: 'paywall_converted',
-  milestoneReached: 'milestone_reached',
-  milestoneShared: 'milestone_shared',
+
+  // Engagement
   scanCompleted: 'scan_completed',
-  relapseLogged: 'relapse_logged',
+  sosOpened: 'sos_opened',
+  breathingStarted: 'breathing_started',
+  breathingCompleted: 'breathing_completed',
   cravingResisted: 'craving_resisted',
   cravingLost: 'craving_lost',
+  organDetailViewed: 'organ_detail_viewed',
+  citationOpened: 'citation_opened',
+  logsViewed: 'logs_viewed',
+  quitFundGoalSet: 'quit_fund_goal_set',
+  shareProgressTapped: 'share_progress_tapped',
+  milestoneReached: 'milestone_reached',
+  milestoneCelebrationViewed: 'milestone_celebration_viewed',
+  milestoneCelebrationDismissed: 'milestone_celebration_dismissed',
+  milestoneShared: 'milestone_shared',
+
+  // Conversion (paywall + subscription)
+  paywallTriggered: 'paywall_triggered',
+  paywallShown: 'paywall_shown',
+  paywallDismissed: 'paywall_dismissed',
+  paywallSkipped: 'paywall_skipped',
+  paywallConverted: 'paywall_converted',
+  trialStarted: 'trial_started',
+  purchaseRestored: 'purchase_restored',
+  purchaseFailed: 'purchase_failed',
+  subscriptionStatusChanged: 'subscription_status_changed',
+
+  // Retention / churn
+  relapseLogged: 'relapse_logged',
+  streakBroken: 'streak_broken',
+  notificationsEnabled: 'notifications_enabled',
+  notificationsDisabled: 'notifications_disabled',
+  notificationOpened: 'notification_opened',
+  appDataReset: 'app_data_reset',
 } as const
 
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTICS_EVENTS]
 
+type AnalyticsValue = string | number | boolean | null | undefined | string[] | number[]
+export type AnalyticsProperties = Record<string, AnalyticsValue>
+
 let client: PostHog | null = null
 let initAttempted = false
+let consentGranted = false
+
+/**
+ * Pure + testable gate: may analytics run at all? Requires a configured key
+ * AND granted consent. Defaults read module state; args exist for tests.
+ */
+export function analyticsAllowed(
+  apiKey: string = API_KEY,
+  granted: boolean = consentGranted,
+): boolean {
+  return Boolean(apiKey) && granted
+}
 
 function getClient(): PostHog | null {
-  if (!API_KEY) return null
+  if (!analyticsAllowed()) return null
   if (initAttempted) return client
   initAttempted = true
   try {
     client = new PostHog(API_KEY, {
       host: HOST,
-      // Disable everything we don't want — we control instrumentation
-      // explicitly. Autocapture / screen tracking would create noisy events
-      // and complicate the privacy review.
+      // Explicit instrumentation only — no autocapture / screen autotracking.
       captureAppLifecycleEvents: false,
     })
+    // Privacy + segmentation defaults applied to every event.
+    const defaults: AnalyticsProperties = {
+      // Disable server-side IP→geo enrichment: we don't collect location.
+      $geoip_disable: true,
+      app_environment: __DEV__ ? 'development' : 'production',
+    }
+    client.register(defaults as Record<string, never>)
   } catch (err) {
     if (__DEV__) console.warn('[analytics] init failed:', err)
     client = null
@@ -69,24 +128,48 @@ function getClient(): PostHog | null {
 }
 
 /**
- * Property shape callers can pass. We accept the permissive union (rather
- * than PostHog's stricter JsonType) so call sites don't need to coerce
- * primitives. Conversion to JSON happens inside PostHog's batching layer;
- * any non-serializable value would be dropped at flush time.
+ * Grant or revoke analytics consent at runtime.
+ *   granted=true  → capture (re)enabled; client constructed lazily on next track.
+ *   granted=false → clear the anonymous identity and stop all capture.
+ * Idempotent.
  */
-type AnalyticsProperties = Record<
-  string,
-  string | number | boolean | null | undefined | string[] | number[]
->
+export function setAnalyticsConsent(granted: boolean): void {
+  if (granted === consentGranted) return
+  if (!granted) {
+    // Clear identity while the client still exists, then close the gate.
+    try {
+      client?.reset()
+    } catch (err) {
+      if (__DEV__) console.warn('[analytics] reset on opt-out failed:', err)
+    }
+    consentGranted = false
+    return
+  }
+  consentGranted = true
+}
+
+export function hasAnalyticsConsent(): boolean {
+  return consentGranted
+}
 
 export function track(event: AnalyticsEvent, properties?: AnalyticsProperties): void {
   const c = getClient()
   if (!c) return
   try {
-    // Cast to satisfy PostHog's JsonType — values are JSON-safe by construction.
     c.capture(event, properties as Record<string, never>)
   } catch (err) {
     if (__DEV__) console.warn('[analytics] capture failed:', event, err)
+  }
+}
+
+/** Register persistent super-properties (context attached to every event). */
+export function register(properties: AnalyticsProperties): void {
+  const c = getClient()
+  if (!c) return
+  try {
+    c.register(properties as Record<string, never>)
+  } catch (err) {
+    if (__DEV__) console.warn('[analytics] register failed:', err)
   }
 }
 
@@ -101,7 +184,9 @@ export function identify(distinctId: string, properties?: AnalyticsProperties): 
 }
 
 export function reset(): void {
-  const c = getClient()
+  // Use the live client directly: after opt-out the gate is closed and
+  // getClient() would return null, but we still want reset to clear identity.
+  const c = client
   if (!c) return
   try {
     c.reset()
@@ -110,8 +195,18 @@ export function reset(): void {
   }
 }
 
-/** True when an API key is configured. Useful for skipping work that's
- *  only meaningful when telemetry is on. */
+/** Force-send any queued events (e.g. before a data wipe). */
+export async function flush(): Promise<void> {
+  const c = client
+  if (!c) return
+  try {
+    await c.flush()
+  } catch (err) {
+    if (__DEV__) console.warn('[analytics] flush failed:', err)
+  }
+}
+
+/** True when an API key is configured (independent of consent). */
 export function isAnalyticsEnabled(): boolean {
   return Boolean(API_KEY)
 }

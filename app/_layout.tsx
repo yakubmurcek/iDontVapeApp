@@ -2,14 +2,16 @@
  * Root Layout - App entry with providers
  */
 
+import { AnalyticsConsentPrompt } from '@/components/AnalyticsConsentPrompt'
 import { Colors } from '@/constants/Colors'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
+import { initAnalytics } from '@/utils/analyticsBootstrap'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
 import { cancelAllNotifications } from '@/utils/notifications'
 import * as Notifications from 'expo-notifications'
-import { Href, Stack, useRouter } from 'expo-router'
+import { Href, Stack, useRouter, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SuperwallProvider } from 'expo-superwall'
 import { useEffect, useRef } from 'react'
@@ -27,20 +29,39 @@ if (!IOS_SUPERWALL_KEY && __DEV__) {
 
 export default function RootLayout() {
   const router = useRouter()
+  const pathname = usePathname()
   const responseListener = useRef<Notifications.EventSubscription | null>(null)
+  const sessionStartRef = useRef(Date.now())
 
-  // Fire app_opened on cold start and on every foreground transition. The
-  // distinction between cold/warm starts isn't tracked separately — PostHog
-  // sessions handle that aggregation downstream.
+  // Resolve analytics consent + context first, then record the app-open once
+  // consent has resolved (so the first event isn't dropped during the
+  // pre-hydration window).
   useEffect(() => {
-    track(ANALYTICS_EVENTS.appOpened, { source: 'mount' })
+    return initAnalytics(() => {
+      track(ANALYTICS_EVENTS.appOpened, { source: 'mount' })
+    })
+  }, [])
+
+  // Foreground/background lifecycle → session length + return visits.
+  useEffect(() => {
     const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
       if (state === 'active') {
+        sessionStartRef.current = Date.now()
         track(ANALYTICS_EVENTS.appOpened, { source: 'foreground' })
+      } else if (state === 'background') {
+        track(ANALYTICS_EVENTS.appBackgrounded, {
+          session_seconds: Math.round((Date.now() - sessionStartRef.current) / 1000),
+        })
       }
     })
     return () => sub.remove()
   }, [])
+
+  // Explicit screen-view tracking (autocapture is off) — the backbone for
+  // funnels and "last screen before drop-off".
+  useEffect(() => {
+    track(ANALYTICS_EVENTS.screenViewed, { screen: pathname })
+  }, [pathname])
 
   useEffect(() => {
     // Use lastVapeDate (post-relapse recovery start) when present, otherwise the
@@ -85,6 +106,10 @@ export default function RootLayout() {
       const data = response.notification.request.content.data as
         | { type?: string; screen?: string }
         | undefined
+      track(ANALYTICS_EVENTS.notificationOpened, {
+        type: data?.type ?? 'unknown',
+        screen: data?.screen ?? null,
+      })
       if (data?.type === 'inactivity' || data?.screen === 'scan') {
         router.push('/(main)/scan' as Href)
       } else if (data?.type === 'milestone' || data?.type === 'dailyReminder') {
@@ -115,6 +140,7 @@ export default function RootLayout() {
               <Stack.Screen name="onboarding" />
               <Stack.Screen name="(main)" />
             </Stack>
+            <AnalyticsConsentPrompt />
           </View>
         </GestureHandlerRootView>
       </SafeAreaProvider>

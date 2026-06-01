@@ -18,7 +18,6 @@ import { useScanStore } from '@/store/scanStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
-import { resetAppData } from '@/utils/appReset'
 import { refreshWidget } from '@/utils/widgetData'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Href, useRouter } from 'expo-router'
@@ -29,6 +28,7 @@ import {
   Brain,
   Clock,
   List,
+  Settings,
   Share2,
   ShieldAlert,
   Snowflake,
@@ -264,24 +264,6 @@ export default function Dashboard() {
     }
   }, [getDaysSinceQuit, getMoneySaved, scanStreak])
 
-  const handleReset = () => {
-    Alert.alert(
-      'Reset App',
-      'Are you sure you want to reset all data? This will clear your profile and logs.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Reset',
-          style: 'destructive',
-          onPress: async () => {
-            await resetAppData()
-            router.replace('/')
-          },
-        },
-      ],
-    )
-  }
-
   // Hidden gesture: long-pressing the days-clean number opens the slip path.
   // Surfacing it prominently teaches users the path of least resistance, but
   // a user who needs it knows where to find it. Behavioral research strongly
@@ -344,6 +326,19 @@ export default function Dashboard() {
         <Animated.View style={organParallaxStyle}>
           {/* Header */}
           <View style={styles.header}>
+            <TouchableOpacity
+              onPress={() => router.push('/(main)/settings' as Href)}
+              style={styles.settingsButton}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              hitSlop={8}
+            >
+              <Settings
+                size={20}
+                color={Colors.subtleText}
+              />
+            </TouchableOpacity>
+
             <GlowText size="sm">PULMONARY SYSTEM RECOVERY</GlowText>
 
             {/* Time since quit — long-press opens the slip path. */}
@@ -582,16 +577,6 @@ export default function Dashboard() {
               <Text style={styles.shareButtonText}>Share my progress</Text>
             </TouchableOpacity>
           </View>
-
-          {/* Reset Button */}
-          <View style={styles.resetContainer}>
-            <Button
-              title="Reset Bio-Twin System"
-              onPress={handleReset}
-              variant="ghost"
-              textStyle={{ color: Colors.subtleText, fontSize: 10, letterSpacing: 1 }}
-            />
-          </View>
         </View>
       </Animated.ScrollView>
     </SafeAreaView>
@@ -703,6 +688,13 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingHorizontal: 20,
   },
+  settingsButton: {
+    position: 'absolute',
+    right: 16,
+    top: 12,
+    padding: 8,
+    zIndex: 5,
+  },
   timeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -805,11 +797,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.subtleText,
     fontWeight: '500',
-  },
-  resetContainer: {
-    marginTop: 12,
-    marginBottom: 20,
-    alignItems: 'center',
-    opacity: 0.5,
   },
 })
