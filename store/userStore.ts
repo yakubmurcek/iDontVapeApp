@@ -18,6 +18,7 @@ import {
   MilestoneProgress,
 } from '@/utils/recoveryCalculator'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
+import { calculateMoneySaved } from '@/utils/money'
 import { rescheduleAfterRelapse } from '@/utils/notifications'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
 import { useScanStore } from '@/store/scanStore'
@@ -280,8 +281,7 @@ export const useUserStore = create<UserState>()(
 
       getMoneySaved: () => {
         const state = get()
-        const puffsAvoided = state.getDaysSinceQuit() * state.puffsPerDay
-        return puffsAvoided * state.costPerPuff
+        return calculateMoneySaved(state.getTimeSinceQuit(), state.puffsPerDay, state.costPerPuff)
       },
 
       getFormattedTimeSinceQuit: () => {

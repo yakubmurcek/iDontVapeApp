@@ -72,7 +72,7 @@ export default function OrganDeepDive() {
 
   const handleBack = useCallback(() => {
     if (canShowPaywallToday()) {
-      registerPlacement({
+      void registerPlacement({
         placement: PAYWALL_PLACEMENTS.campaignTrigger,
         trigger: 'organ_detail_back',
       })
@@ -146,6 +146,8 @@ export default function OrganDeepDive() {
           <TouchableOpacity
             onPress={handleBack}
             style={styles.backButton}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
           >
             <ArrowLeft
               size={24}

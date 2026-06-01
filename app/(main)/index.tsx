@@ -126,13 +126,16 @@ export default function Dashboard() {
   // Record "shown for today" BEFORE the timer so a fast remount (navigate away and
   // back within 3s) can't schedule two placements — the second mount sees the gate
   // closed. We accept that a user who bounces off in <3s just misses today's paywall.
-  // Pass personalized params so Superwall can interpolate them into copy.
+  //
+  // Depends on `tick` so a user who keeps the dashboard open across the day 2 → 3
+  // transition still sees the placement on the next minute tick. canShowPaywallToday()
+  // and recordPaywallShown() make subsequent ticks idempotent within the same day.
   useEffect(() => {
     const daysSinceQuit = getDaysSinceQuit()
     if (daysSinceQuit >= 3 && canShowPaywallToday()) {
       recordPaywallShown()
       const timer = setTimeout(() => {
-        registerPlacement({
+        void registerPlacement({
           placement: PAYWALL_PLACEMENTS.campaignTrigger,
           params: {
             days_clean: daysSinceQuit,
@@ -145,7 +148,7 @@ export default function Dashboard() {
       return () => clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [tick])
 
   // Check for newly achieved milestones. Depend on `tick` so that a milestone
   // rolling over while the dashboard stays open still fires a celebration.
@@ -170,20 +173,12 @@ export default function Dashboard() {
   // Keep widget payload fresh whenever the dashboard is visited or time ticks.
   // No-op until native widgets are wired (see utils/widgetData.ts).
   useEffect(() => {
-    refreshWidget()
+    void refreshWidget()
   }, [tick])
 
   const handleCelebrationDismiss = useCallback(() => {
     if (celebratingMilestone) {
       markMilestoneCelebrated(celebratingMilestone.id)
-
-      // Show paywall after milestone celebration (always allowed, even if already shown today)
-      registerPlacement({
-        placement: PAYWALL_PLACEMENTS.campaignTrigger,
-        params: { milestone_id: celebratingMilestone.id },
-        trigger: 'milestone_dismiss',
-      })
-      recordPaywallShown()
     }
 
     // Show next pending celebration or close
@@ -194,6 +189,16 @@ export default function Dashboard() {
     } else {
       setPendingCelebrations([])
       setCelebratingMilestone(null)
+      // Earned-context paywall fires once at the end of the celebration queue.
+      // Firing on every dismissal would stack N paywalls on a binge-open user
+      // (e.g. someone who returns after a long absence with several milestones
+      // earned at once) — that lands as upsell-spam during a vulnerable moment.
+      void registerPlacement({
+        placement: PAYWALL_PLACEMENTS.campaignTrigger,
+        params: celebratingMilestone ? { milestone_id: celebratingMilestone.id } : undefined,
+        trigger: 'milestone_dismiss',
+      })
+      recordPaywallShown()
     }
   }, [
     celebratingMilestone,
