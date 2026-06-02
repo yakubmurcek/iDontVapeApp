@@ -10,7 +10,12 @@ import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { initAnalytics } from '@/utils/analyticsBootstrap'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
-import { cancelAllNotifications } from '@/utils/notifications'
+import {
+  cancelAllNotifications,
+  consumeColdStartNotificationResponse,
+  markNotificationHandled,
+  rescheduleInactivityTimers,
+} from '@/utils/notifications'
 import * as Notifications from 'expo-notifications'
 import { Href, Stack, useRouter, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -49,6 +54,12 @@ export default function RootLayout() {
       if (state === 'active') {
         sessionStartRef.current = Date.now()
         track(ANALYTICS_EVENTS.appOpened, { source: 'foreground' })
+        // Re-arm the TIME_INTERVAL inactivity/reactivation pushes on every
+        // foreground, not just cold start — otherwise a user who backgrounds
+        // (never kills) the app gets "we miss you" pushes while actively using it.
+        if (useSettingsStore.getState().notificationsEnabled) {
+          void rescheduleInactivityTimers()
+        }
       } else if (state === 'background') {
         track(ANALYTICS_EVENTS.appBackgrounded, {
           session_seconds: Math.round((Date.now() - sessionStartRef.current) / 1000),
@@ -122,8 +133,9 @@ export default function RootLayout() {
       }
     })
 
-    // Handle notification taps
-    responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
+    // Shared routing for a tapped notification, used by both the live listener
+    // and the cold-start launch path below.
+    const routeFromNotificationResponse = (response: Notifications.NotificationResponse) => {
       const data = response.notification.request.content.data as
         | { type?: string; screen?: string }
         | undefined
@@ -136,6 +148,20 @@ export default function RootLayout() {
       } else if (data?.type === 'milestone' || data?.type === 'dailyReminder') {
         router.push('/(main)' as Href)
       }
+    }
+
+    // Handle notification taps while the app is running/backgrounded.
+    responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
+      void markNotificationHandled(response)
+      routeFromNotificationResponse(response)
+    })
+
+    // Cold-start tap: the listener above is not guaranteed to fire for the tap
+    // that launched the app from a killed state, so read the launch response
+    // explicitly. `consumeColdStartNotificationResponse` de-dupes so we never
+    // re-route a stale response on an ordinary manual launch.
+    void consumeColdStartNotificationResponse().then((response) => {
+      if (response) routeFromNotificationResponse(response)
     })
 
     return () => {
