@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native'
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withSequence,
@@ -37,6 +38,9 @@ export function TypewriterText({
   const [hasCompleted, setHasCompleted] = useState(false)
   const cursorOpacity = useSharedValue(0)
   const flatStyle = StyleSheet.flatten(style)
+  // Reduce Motion: render the full line at once instead of typing it out, and
+  // keep a steady (non-blinking) cursor.
+  const reduceMotion = useReducedMotion()
 
   // Cursor animation
   useEffect(() => {
@@ -47,20 +51,24 @@ export function TypewriterText({
       (showCursor && !hasCompleted) // Explicitly shown waiting to type
 
     if (shouldBlink) {
-      cursorOpacity.value = withRepeat(
-        withSequence(
-          withTiming(1, { duration: 0 }),
-          withTiming(1, { duration: 500 }),
-          withTiming(0, { duration: 0 }),
-          withTiming(0, { duration: 500 }),
-        ),
-        -1,
-        false,
-      )
+      if (reduceMotion) {
+        cursorOpacity.value = 1
+      } else {
+        cursorOpacity.value = withRepeat(
+          withSequence(
+            withTiming(1, { duration: 0 }),
+            withTiming(1, { duration: 500 }),
+            withTiming(0, { duration: 0 }),
+            withTiming(0, { duration: 500 }),
+          ),
+          -1,
+          false,
+        )
+      }
     } else {
       cursorOpacity.value = 0
     }
-  }, [start, hasCompleted, hideCursorOnComplete, showCursor, cursorOpacity])
+  }, [start, hasCompleted, hideCursorOnComplete, showCursor, cursorOpacity, reduceMotion])
 
   // Typing effect
   useEffect(() => {
@@ -113,15 +121,15 @@ export function TypewriterText({
     }
   }, [start, text])
 
-  // Handle skipToEnd - instantly show full text
+  // Handle skipToEnd (or Reduce Motion) - instantly show full text
   useEffect(() => {
-    if (skipToEnd && start && !hasCompleted) {
+    if ((skipToEnd || reduceMotion) && start && !hasCompleted) {
       setDisplayedText(text)
       setIsTyping(false)
       setHasCompleted(true)
       onComplete?.()
     }
-  }, [skipToEnd, start, hasCompleted, text, onComplete])
+  }, [skipToEnd, reduceMotion, start, hasCompleted, text, onComplete])
 
   // Decide cursor visibility
   // It's visible if:

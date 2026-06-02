@@ -12,6 +12,7 @@ import Animated, {
   interpolateColor,
   runOnJS,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -40,8 +41,12 @@ export function SlideButton({ onComplete, text = 'Slide to Begin' }: SlideButton
 
   const hintX = useSharedValue(0)
   const shimmer = useSharedValue(0)
+  const reduceMotion = useReducedMotion()
 
   useEffect(() => {
+    // Skip the idle shimmer/nudge loops under Reduce Motion — the button is
+    // fully usable without them (the gesture still drives the thumb).
+    if (reduceMotion) return
     const runAnimations = () => {
       // Shimmer effect (Breathing)
       shimmer.value = withRepeat(
@@ -69,7 +74,7 @@ export function SlideButton({ onComplete, text = 'Slide to Begin' }: SlideButton
 
     runAnimations()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [reduceMotion])
 
   const pan = Gesture.Pan()
     .onStart(() => {
@@ -113,12 +118,14 @@ export function SlideButton({ onComplete, text = 'Slide to Begin' }: SlideButton
           damping: 15,
           stiffness: 120,
         })
-        // Restart shimmer for engagement if not completed
-        shimmer.value = withRepeat(
-          withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
-          -1,
-          true,
-        )
+        // Restart shimmer for engagement if not completed (unless reduce motion)
+        if (!reduceMotion) {
+          shimmer.value = withRepeat(
+            withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
+            -1,
+            true,
+          )
+        }
       }
     })
 

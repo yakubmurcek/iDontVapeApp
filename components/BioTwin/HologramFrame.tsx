@@ -43,7 +43,7 @@ function describeArc(cx: number, cy: number, radius: number, startAngle: number,
   return `M ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArcFlag} 0 ${end.x} ${end.y}`
 }
 
-export function HologramFrame({
+export const HologramFrame = React.memo(function HologramFrame({
   progress,
   width,
   height,
@@ -175,4 +175,4 @@ export function HologramFrame({
       )}
     </Svg>
   )
-}
+})

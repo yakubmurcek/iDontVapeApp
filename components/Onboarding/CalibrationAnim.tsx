@@ -9,6 +9,7 @@ import Animated, {
   Easing,
   useAnimatedProps,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withSequence,
@@ -32,21 +33,26 @@ export function CalibrationAnim({ damageScore, onComplete }: CalibrationAnimProp
   const scanLineY = useSharedValue(0)
   const pulseScale = useSharedValue(1)
   const damageOpacity = useSharedValue(0)
+  const reduceMotion = useReducedMotion()
 
   React.useEffect(() => {
-    // Scanning animation
-    scanLineY.value = withRepeat(
-      withTiming(250, { duration: 2000, easing: Easing.linear }),
-      2,
-      true,
-    )
+    // Skip the looping scan-line sweep and pulse under Reduce Motion; the timed
+    // phase sequence below still drives the status copy and onComplete.
+    if (!reduceMotion) {
+      // Scanning animation
+      scanLineY.value = withRepeat(
+        withTiming(250, { duration: 2000, easing: Easing.linear }),
+        2,
+        true,
+      )
 
-    // Pulse animation
-    pulseScale.value = withRepeat(
-      withSequence(withTiming(1.1, { duration: 500 }), withTiming(1, { duration: 500 })),
-      -1,
-      true,
-    )
+      // Pulse animation
+      pulseScale.value = withRepeat(
+        withSequence(withTiming(1.1, { duration: 500 }), withTiming(1, { duration: 500 })),
+        -1,
+        true,
+      )
+    }
 
     // Phase transitions
     const timers = [
@@ -59,7 +65,7 @@ export function CalibrationAnim({ damageScore, onComplete }: CalibrationAnimProp
       }, 3500),
       setTimeout(() => {
         setStatusText('CALCULATING DAMAGE INDEX...')
-        damageOpacity.value = withTiming(1, { duration: 1000 })
+        damageOpacity.value = reduceMotion ? 1 : withTiming(1, { duration: 1000 })
       }, 5000),
       setTimeout(() => {
         setPhase('complete')
