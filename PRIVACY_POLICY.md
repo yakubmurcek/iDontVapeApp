@@ -124,9 +124,13 @@ information.
 
 ## 8. Data security
 
-On-device data is protected by your device's built-in security (passcode,
-Face ID, Touch ID). Data transmitted for analytics and purchases is sent over
-encrypted (HTTPS) connections.
+Your on-device data (including any journal notes and quit-motivation text) is
+kept in the app's private, sandboxed storage and protected by your device's
+full-disk encryption, which is tied to your device lock — your passcode, and
+Face ID or Touch ID where you've enabled it. The app does not add a separate
+in-app passcode or biometric lock, so anyone who can unlock your device can open
+the app; we recommend keeping a device passcode set. Data transmitted for
+analytics and purchases is sent over encrypted (HTTPS) connections.
 
 ## 9. Children's privacy
 
