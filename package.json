@@ -13,7 +13,9 @@
     "format": "prettier --write .",
     "prebuild": "pnpm lint && pnpm typecheck",
     "eas-build-post-install": "pnpm lint && pnpm typecheck",
-    "prepare": "husky"
+    "prepare": "husky",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [
