@@ -45,8 +45,16 @@ export function SlideButton({ onComplete, text = 'Slide to Begin' }: SlideButton
 
   useEffect(() => {
     // Skip the idle shimmer/nudge loops under Reduce Motion — the button is
-    // fully usable without them (the gesture still drives the thumb).
-    if (reduceMotion) return
+    // fully usable without them (the gesture still drives the thumb). If the
+    // setting is flipped on while mounted, cancel any loop already running and
+    // settle the values so the UI actually stops moving.
+    if (reduceMotion) {
+      cancelAnimation(shimmer)
+      cancelAnimation(hintX)
+      shimmer.value = 0
+      hintX.value = 0
+      return
+    }
     const runAnimations = () => {
       // Shimmer effect (Breathing)
       shimmer.value = withRepeat(
