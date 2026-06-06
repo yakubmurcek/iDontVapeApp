@@ -46,7 +46,7 @@ function interpolateColor(progress: number): string {
   return `rgb(${r}, ${g}, ${b})`
 }
 
-export function Heart({
+export const Heart = React.memo(function Heart({
   recoveryProgress,
   width = 80,
   height = 80,
@@ -181,4 +181,4 @@ export function Heart({
       </AnimatedG>
     </Svg>
   )
-}
+})

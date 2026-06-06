@@ -37,7 +37,7 @@ function interpolateColor(progress: number): string {
   return `rgb(${r}, ${g}, ${b})`
 }
 
-export function BloodVessels({
+export const BloodVessels = React.memo(function BloodVessels({
   recoveryProgress,
   width = 200,
   height = 250,
@@ -293,4 +293,4 @@ export function BloodVessels({
       </G>
     </Svg>
   )
-}
+})

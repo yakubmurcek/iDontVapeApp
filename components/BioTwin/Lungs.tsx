@@ -52,7 +52,7 @@ function interpolateColor(progress: number): string {
   return `rgb(${r}, ${g}, ${b})`
 }
 
-export function Lungs({
+export const Lungs = React.memo(function Lungs({
   recoveryProgress,
   width = 200,
   height = 180,
@@ -238,4 +238,4 @@ export function Lungs({
       </AnimatedG>
     </Svg>
   )
-}
+})

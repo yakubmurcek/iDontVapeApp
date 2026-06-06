@@ -234,6 +234,11 @@ export default function Dashboard() {
     [router],
   )
 
+  // Stable per-organ handlers so the memoized SystemAnnotation isn't re-rendered
+  // on every minute-tick by a fresh inline arrow.
+  const handleLungsPress = useCallback(() => handleOrganPress('lungs'), [handleOrganPress])
+  const handleHeartPress = useCallback(() => handleOrganPress('heart'), [handleOrganPress])
+
   // Share my progress — text-only share (no view-shot dep, works in managed
   // Expo). Deliberately written as something a user would actually send: short,
   // concrete numbers, no corporate branding. We include a referral-ish line
@@ -380,8 +385,8 @@ export default function Dashboard() {
               label="LUNG RECOVERY"
               size={65}
               position="right"
-              style={{ top: 125 }}
-              onPress={() => handleOrganPress('lungs')}
+              style={styles.lungAnnotation}
+              onPress={handleLungsPress}
             />
 
             {/* Heart Recovery Annotation */}
@@ -390,8 +395,8 @@ export default function Dashboard() {
               label="HEART RECOVERY"
               size={65}
               position="left"
-              style={{ top: 85 }}
-              onPress={() => handleOrganPress('heart')}
+              style={styles.heartAnnotation}
+              onPress={handleHeartPress}
             />
           </View>
         </Animated.View>
@@ -719,6 +724,12 @@ const styles = StyleSheet.create({
   bioTwinContainer: {
     position: 'relative',
     marginTop: 8,
+  },
+  lungAnnotation: {
+    top: 125,
+  },
+  heartAnnotation: {
+    top: 85,
   },
   contentFade: {
     height: 120,

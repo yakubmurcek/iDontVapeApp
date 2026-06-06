@@ -7,6 +7,7 @@ import { Colors } from '@/constants/Colors'
 import { OrganType } from '@/constants/milestones'
 import React from 'react'
 import { Dimensions, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { useReducedMotion } from 'react-native-reanimated'
 import { BloodVessels } from './BloodVessels'
 import { Heart } from './Heart'
 import { HologramFrame } from './HologramFrame'
@@ -42,7 +43,11 @@ export function BioTwinScene({
   relapseHoursAgo,
 }: BioTwinSceneProps) {
   const isHologram = visualMode === 'hologram'
-  const lightweightHologram = isHologram && !animateFrame
+  // Honour the OS "Reduce Motion" setting (WCAG 2.3.3): drop the perpetual
+  // organ/frame loops, which otherwise run unconditionally and keep the GPU
+  // busy. The organs already gate all animation on these props.
+  const reduceMotion = useReducedMotion()
+  const lightweightHologram = (isHologram && !animateFrame) || reduceMotion
 
   // Damage wash opacity: peaks at 0.35 immediately post-relapse, decays
   // linearly to 0 over RELAPSE_DECAY_HOURS. Capped so the wireframe stays
@@ -95,7 +100,7 @@ export function BioTwinScene({
             width={108}
             height={108}
             detailLevel={isHologram ? 'normal' : 'high'}
-            animate
+            animate={!reduceMotion}
           />
         </TouchableOpacity>
       </View>
@@ -109,7 +114,7 @@ export function BioTwinScene({
             progress={recoveryProgress}
             width={SCREEN_WIDTH * 0.95}
             height={height * 0.98}
-            showSweep={animateFrame}
+            showSweep={animateFrame && !reduceMotion}
           />
         </View>
       )}

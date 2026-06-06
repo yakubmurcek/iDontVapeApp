@@ -6,9 +6,11 @@ import { Colors } from '@/constants/Colors'
 import React from 'react'
 import { Dimensions, StyleSheet, Text, View } from 'react-native'
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedProps,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withSequence,
@@ -32,8 +34,24 @@ export function CalibrationAnim({ damageScore, onComplete }: CalibrationAnimProp
   const scanLineY = useSharedValue(0)
   const pulseScale = useSharedValue(1)
   const damageOpacity = useSharedValue(0)
+  const reduceMotion = useReducedMotion()
 
+  // Keep the latest onComplete reachable from the one-shot timer effect below
+  // without making that effect depend on it (which would restart the sequence).
+  const onCompleteRef = React.useRef(onComplete)
+  onCompleteRef.current = onComplete
+
+  // Looping scan-line sweep + pulse. Reacts to Reduce Motion: if it's toggled on
+  // while mounted, cancel the loops and settle the values so motion stops.
   React.useEffect(() => {
+    if (reduceMotion) {
+      cancelAnimation(scanLineY)
+      cancelAnimation(pulseScale)
+      scanLineY.value = 0
+      pulseScale.value = 1
+      return
+    }
+
     // Scanning animation
     scanLineY.value = withRepeat(
       withTiming(250, { duration: 2000, easing: Easing.linear }),
@@ -47,8 +65,13 @@ export function CalibrationAnim({ damageScore, onComplete }: CalibrationAnimProp
       -1,
       true,
     )
+  }, [reduceMotion, scanLineY, pulseScale])
 
-    // Phase transitions
+  // One-shot phase/status sequence. Runs once on mount; the damage-index reveal
+  // reads Reduce Motion at fire time via a ref so it stays current.
+  const reduceMotionRef = React.useRef(reduceMotion)
+  reduceMotionRef.current = reduceMotion
+  React.useEffect(() => {
     const timers = [
       setTimeout(() => {
         setPhase('analyzing')
@@ -59,20 +82,19 @@ export function CalibrationAnim({ damageScore, onComplete }: CalibrationAnimProp
       }, 3500),
       setTimeout(() => {
         setStatusText('CALCULATING DAMAGE INDEX...')
-        damageOpacity.value = withTiming(1, { duration: 1000 })
+        damageOpacity.value = reduceMotionRef.current ? 1 : withTiming(1, { duration: 1000 })
       }, 5000),
       setTimeout(() => {
         setPhase('complete')
         setStatusText('CALIBRATION COMPLETE')
       }, 6500),
       setTimeout(() => {
-        onComplete()
+        onCompleteRef.current()
       }, 7500),
     ]
 
     return () => timers.forEach(clearTimeout)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [damageOpacity])
 
   const scanLineStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: scanLineY.value }],

@@ -5,7 +5,7 @@
 
 import { Colors } from '@/constants/Colors'
 import React from 'react'
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleProp, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native'
 import Animated, {
   Easing,
   useAnimatedProps,
@@ -22,7 +22,7 @@ import Svg, {
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle)
 
-export function SystemAnnotation({
+export const SystemAnnotation = React.memo(function SystemAnnotation({
   score,
   label,
   size = 100,
@@ -34,7 +34,7 @@ export function SystemAnnotation({
   label: string
   size?: number
   position?: 'left' | 'right'
-  style?: any
+  style?: StyleProp<ViewStyle>
   onPress?: () => void
 }) {
   const strokeWidth = 5
@@ -183,7 +183,7 @@ export function SystemAnnotation({
       </View>
     </TouchableOpacity>
   )
-}
+})
 
 const styles = StyleSheet.create({
   container: {
