@@ -10,6 +10,7 @@ import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { initAnalytics } from '@/utils/analyticsBootstrap'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
+import * as Sentry from '@sentry/react-native'
 import {
   cancelAllNotifications,
   consumeColdStartNotificationResponse,
@@ -33,7 +34,7 @@ if (!IOS_SUPERWALL_KEY && __DEV__) {
   console.warn('[superwall] EXPO_PUBLIC_SUPERWALL_IOS_KEY is not set — paywalls will not display')
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const router = useRouter()
   const pathname = usePathname()
   const responseListener = useRef<Notifications.EventSubscription | null>(null)
@@ -204,3 +205,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.spaceCharcoal,
   },
 })
+
+// Wrap the root component so component-tree render errors are captured (and to
+// install Sentry's touch/navigation instrumentation). Crash reporting only
+// activates once consent is granted — see utils/crashReporting.
+export default Sentry.wrap(RootLayout)

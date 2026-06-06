@@ -17,6 +17,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, register, setAnalyticsConsent, track } from '@/utils/analytics'
 import { type AnalyticsConsent, bucketDaysClean, resolveInitialConsent } from '@/utils/consent'
+import { setCrashReportingConsent } from '@/utils/crashReporting'
 import { isConsentRequiredRegion } from '@/utils/region'
 
 /** Register slowly-changing context as super-properties. Safe to call often. */
@@ -39,7 +40,11 @@ export function syncAnalyticsContext(): void {
 }
 
 function apply(consent: AnalyticsConsent): void {
-  setAnalyticsConsent(consent === 'granted')
+  const granted = consent === 'granted'
+  // One consent switch drives both behavioural analytics (PostHog) and crash
+  // reporting (Sentry). Sentry self-initializes lazily on first grant.
+  setAnalyticsConsent(granted)
+  setCrashReportingConsent(granted)
 }
 
 /**

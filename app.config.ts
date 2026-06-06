@@ -38,6 +38,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-localization',
     [
+      '@sentry/react-native/expo',
+      {
+        // EU region org — keep source map / dSYM uploads on the EU instance.
+        url: 'https://de.sentry.io/',
+        organization: 'maxum',
+        project: 'idontvape',
+        // Only upload symbols when a build-time auth token is present. Set
+        // SENTRY_AUTH_TOKEN in your build env (EAS secret / shell) — never
+        // commit it. Without it, builds still succeed (just no source maps).
+        disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN,
+      },
+    ],
+    [
       'expo-build-properties',
       {
         android: {

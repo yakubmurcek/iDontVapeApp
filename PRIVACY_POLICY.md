@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: June 1, 2026**
+**Last updated: June 6, 2026**
 
 ## Introduction
 
@@ -11,8 +11,9 @@ choices you have.
 
 The short version: **almost everything stays on your device.** We run no account
 system and no server that stores your personal information. The only data that
-leaves your device is (1) anonymous, consent-based usage analytics and (2) the
-information needed to process subscriptions. Both are described in detail below.
+leaves your device is (1) anonymous, consent-based usage analytics, (2) anonymous,
+consent-based crash diagnostics, and (3) the information needed to process
+subscriptions. Each is described in detail below.
 
 ## 1. Information stored only on your device
 
@@ -75,7 +76,32 @@ above.
 - Turning analytics off stops all further collection and resets the anonymous
   profile on your device.
 
-## 3. Purchases and subscriptions (Superwall + Apple)
+## 3. Anonymous crash & error diagnostics (Sentry)
+
+To find and fix bugs and crashes, we collect **anonymous crash and error
+diagnostics** using [Sentry](https://sentry.io/privacy/). This data is processed
+on Sentry's **European (EU) infrastructure.**
+
+**What this includes:**
+
+- **Crash and error reports:** the type of error, a technical stack trace, and a
+  short trail of the in-app events leading up to it (for example, the screens you
+  moved through).
+- **Device and app context:** device model, operating-system version, app
+  version, and device language/region settings.
+
+**What this never includes:**
+
+- Your name, email, or any account credentials (the app has no accounts).
+- The **content of your journal entries or notes.**
+- Your **IP address** — we disable Sentry's collection of it — and we capture
+  **no screenshots and no session recordings.**
+
+**Your consent and control:** crash diagnostics are governed by the **same
+privacy switch** as usage analytics — off until you opt in within the EEA/UK,
+on by default elsewhere, and switched off at any time in **Settings → Privacy.**
+
+## 4. Purchases and subscriptions (Superwall + Apple)
 
 - We use **[Superwall](https://superwall.com/privacy)** to display paywalls and
   manage subscription status. Superwall may process device identifiers and your
@@ -84,19 +110,21 @@ above.
   [Apple's Privacy Policy](https://www.apple.com/legal/privacy/). We never
   receive or store your payment card details.
 
-## 4. Push notifications
+## 5. Push notifications
 
 If you enable notifications, reminders (such as daily check-ins and
 streak-at-risk nudges) are **scheduled locally on your device.** We do not run a
 server that sends you push messages.
 
-## 5. Legal bases for processing (EEA/UK)
+## 6. Legal bases for processing (EEA/UK)
 
 - **Anonymous analytics:** your **consent** (which you can withdraw at any time).
+- **Anonymous crash diagnostics:** your **consent** (which you can withdraw at
+  any time).
 - **Subscription processing:** performance of a **contract** and our **legitimate
   interest** in operating and improving the app.
 
-## 6. Your rights
+## 7. Your rights
 
 Depending on where you live (including under the **GDPR** in the EEA/UK and the
 **CCPA/CPRA** in California), you may have the right to access, correct, delete,
@@ -106,8 +134,8 @@ Because of how the app is built, you can exercise these directly:
 
 - **Local data:** delete the app or clear its data in your device settings to
   permanently erase everything stored on the device.
-- **Analytics:** turn off analytics in **Settings → Privacy** to stop collection
-  and reset the anonymous profile.
+- **Analytics & crash diagnostics:** turn these off in **Settings → Privacy** to
+  stop collection and reset the anonymous profile.
 
 Please note: because analytics is **anonymous and not linked to your identity**,
 we generally cannot locate or single out the events associated with a specific
@@ -115,14 +143,16 @@ person, so some identity-based requests (e.g. "export everything about me") may
 not be technically possible for that anonymous data. We do not sell your personal
 information.
 
-## 7. Data retention
+## 8. Data retention
 
 - **On-device data** remains until you delete it, clear app data, or uninstall
   the app.
 - **Analytics events** are retained by PostHog for our analysis and may be
   deleted in bulk; they contain no information identifying you.
+- **Crash diagnostics** are retained by Sentry for a limited period for
+  debugging and then deleted; they contain no information identifying you.
 
-## 8. Data security
+## 9. Data security
 
 Your on-device data (including any journal notes and quit-motivation text) is
 kept in the app's private, sandboxed storage and protected by your operating
@@ -131,29 +161,31 @@ your device lock — your passcode, and Face ID or Touch ID where you've enabled
 them — so it is most effective when a passcode is set; we recommend keeping one
 set. The app does not add a separate in-app passcode or biometric lock, so
 anyone who can unlock your device can open the app. Data transmitted for
-analytics and purchases is sent over encrypted (HTTPS) connections.
+analytics, crash diagnostics, and purchases is sent over encrypted (HTTPS)
+connections.
 
-## 9. Children's privacy
+## 10. Children's privacy
 
 The app addresses nicotine cessation and is **not directed to children.** It is
 intended for users aged 17 and over, consistent with its App Store age rating. We
 do not knowingly collect personal information from children. If you believe a
 child has provided us information, contact us and we will address it.
 
-## 10. International users
+## 11. International users
 
 The app is available in multiple regions. If you use analytics, anonymous event
-data is processed on PostHog's infrastructure in the **United States.** By opting
-in (or, outside the EEA/UK, by not opting out), you understand that this anonymous
-data may be processed there.
+data is processed on PostHog's infrastructure in the **United States**; anonymous
+crash diagnostics are processed on Sentry's infrastructure in the **European
+Union.** By opting in (or, outside the EEA/UK, by not opting out), you understand
+that this anonymous data may be processed in those locations.
 
-## 11. Changes to this policy
+## 12. Changes to this policy
 
 We may update this policy from time to time. Material changes will be reflected by
 updating the "Last updated" date above and, where appropriate, through an in-app
 notice.
 
-## 12. Contact
+## 13. Contact
 
 Questions about this policy or your privacy?
 
