@@ -4,6 +4,7 @@
 
 import { RecoveryMilestone, MILESTONES, isMilestoneAchieved } from '@/constants/milestones'
 import type { RiskWindow } from '@/store/onboardingStore'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 
@@ -283,6 +284,67 @@ export async function scheduleReactivationPush(): Promise<void> {
       seconds: 7 * 24 * 3600,
     },
   })
+}
+
+/**
+ * Re-arm the TIME_INTERVAL "we miss you" pushes (48 h inactivity, 7 d
+ * reactivation). These only do their job if reset every time the user actually
+ * uses the app — they're cancelled + rescheduled on each open. Cold-start
+ * bootstrap covers a killed→launch open, but a user who only *backgrounds* the
+ * app (never kills it) and foregrounds daily would otherwise never reset these,
+ * so the pushes fire at an active user. Call this on AppState→active too.
+ */
+export async function rescheduleInactivityTimers(): Promise<void> {
+  try {
+    await scheduleInactivityWarning()
+    await scheduleReactivationPush()
+  } catch (error) {
+    if (__DEV__) console.error('[notifications] inactivity reschedule failed:', error)
+  }
+}
+
+// De-dupe key for cold-start notification routing. We store the delivery
+// timestamp of the last response we acted on (not the identifier, which repeats
+// across daily/weekly fires) so we route each real tap exactly once.
+const LAST_HANDLED_NOTIFICATION_KEY = 'lastHandledNotificationDate'
+
+/**
+ * Record that a notification response has been handled, so the same response
+ * isn't re-routed on the next cold start. `getLastNotificationResponseAsync`
+ * keeps returning the last response even on a normal manual launch, so every
+ * response handled by the live listener must also be marked here.
+ */
+export async function markNotificationHandled(
+  response: Notifications.NotificationResponse,
+): Promise<void> {
+  const deliveredAt = response.notification.date
+  if (typeof deliveredAt === 'number') {
+    await AsyncStorage.setItem(LAST_HANDLED_NOTIFICATION_KEY, String(deliveredAt))
+  }
+}
+
+/**
+ * Returns the notification response that cold-launched the app, but only once.
+ * `addNotificationResponseReceivedListener` is not guaranteed to fire for the
+ * tap that launches the app from a killed state, so we read the launch response
+ * here. Because `getLastNotificationResponseAsync` also returns *stale*
+ * responses on an ordinary manual launch, we de-dupe on the notification's
+ * delivery timestamp (persisted across launches) — which also handles repeating
+ * notifications correctly, since each fire gets a fresh delivery date.
+ */
+export async function consumeColdStartNotificationResponse(): Promise<Notifications.NotificationResponse | null> {
+  const response = await Notifications.getLastNotificationResponseAsync()
+  if (!response) return null
+
+  const deliveredAt = response.notification.date
+  if (typeof deliveredAt !== 'number') return null
+
+  const storedRaw = await AsyncStorage.getItem(LAST_HANDLED_NOTIFICATION_KEY)
+  const lastHandled = storedRaw ? Number(storedRaw) : 0
+  if (deliveredAt <= lastHandled) return null
+
+  await AsyncStorage.setItem(LAST_HANDLED_NOTIFICATION_KEY, String(deliveredAt))
+  return response
 }
 
 /**
