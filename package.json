@@ -2,6 +2,7 @@
   "name": "idontvapeapp",
   "main": "expo-router/entry",
   "version": "1.0.0",
+  "packageManager": "pnpm@11.5.2",
   "scripts": {
     "start": "expo start",
     "build:devlocal": "eas build --local --platform ios --profile development",
@@ -10,8 +11,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
-    "prebuild": "npm run lint && npm run typecheck",
-    "eas-build-post-install": "npm run lint && npm run typecheck",
+    "prebuild": "pnpm lint && pnpm typecheck",
+    "eas-build-post-install": "pnpm lint && pnpm typecheck",
     "prepare": "husky"
   },
   "lint-staged": {
