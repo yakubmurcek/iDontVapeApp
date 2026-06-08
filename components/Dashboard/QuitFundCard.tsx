@@ -24,6 +24,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const PRESET_GOALS: QuitFundGoal[] = [
   { label: 'New AirPods Pro', amountCents: 24900 },
@@ -145,6 +146,8 @@ function GoalPickerModal({
       : '',
   )
 
+  const insets = useSafeAreaInsets()
+
   const handleCustomSave = () => {
     const amountNum = parseFloat(customAmount)
     if (!customLabel.trim() || !Number.isFinite(amountNum) || amountNum <= 0) return
@@ -162,7 +165,7 @@ function GoalPickerModal({
         style={styles.modalBackdrop}
         onPress={onClose}
       >
-        <Pressable style={styles.modalSheet}>
+        <Pressable style={[styles.modalSheet, { paddingBottom: Math.max(insets.bottom, 40) }]}>
           <View style={styles.modalHandle} />
           <Text style={styles.modalTitle}>Pick a goal</Text>
           <Text style={styles.modalSubtitle}>
@@ -327,7 +330,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 40,
     maxHeight: '85%',
   },
   modalHandle: {

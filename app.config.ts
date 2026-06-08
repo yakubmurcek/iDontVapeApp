@@ -38,6 +38,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-localization',
     [
+      '@sentry/react-native/expo',
+      {
+        // EU region org — keep source map / dSYM uploads on the EU instance.
+        url: 'https://de.sentry.io/',
+        organization: 'maxum',
+        project: 'idontvape',
+        // NOTE: source-map upload is NOT gated here. The @sentry/react-native
+        // Expo plugin only reads `authToken`/`experimental_android`; the Xcode
+        // bundle phase always runs `sentry-cli` upload unless the build env sets
+        // SENTRY_DISABLE_AUTO_UPLOAD=true. Dev builds set that var in eas.json
+        // (Debug JS is already readable); release builds upload using a
+        // build-time SENTRY_AUTH_TOKEN (EAS env var — never committed).
+      },
+    ],
+    [
       'expo-build-properties',
       {
         android: {

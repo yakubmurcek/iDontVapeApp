@@ -21,12 +21,13 @@ dates, craving & relapse logs, **journal notes**, motivation, settings — lives
 data is NOT declared.**
 
 What actually leaves the device is limited to: anonymous analytics (PostHog),
-and purchase/subscription handling (Superwall + Apple).
+anonymous crash diagnostics (Sentry), and purchase/subscription handling
+(Superwall + Apple).
 
 ## Answers to the questionnaire
 
 **"Do you or your third-party partners collect data from this app?" → Yes**
-(because of analytics + purchases).
+(because of analytics + crash diagnostics + purchases).
 
 ### Data types to declare
 
@@ -35,6 +36,8 @@ and purchase/subscription handling (Superwall + Apple).
 | **Usage Data → Product Interaction** | **Yes**  | **Not Linked**      | **No**             | Analytics, App Functionality | PostHog (screens viewed, features used, paywall/subscription events) |
 | **Purchases → Purchase History**     | **Yes**  | **Not Linked**      | **No**             | App Functionality, Analytics | Superwall / Apple (subscription status)                              |
 | **Identifiers → Device ID**          | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Superwall (device identifier for managing entitlements)              |
+| **Diagnostics → Crash Data**         | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Sentry (crash/error reports, stack traces)                           |
+| **Diagnostics → Performance Data**   | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Sentry (tracing: app start, navigation timing)                       |
 
 ### Data types to **NOT** declare (and why)
 
@@ -44,9 +47,10 @@ and purchase/subscription handling (Superwall + Apple).
 - **Contact Info** (name, email, phone): not collected — the app has no accounts.
 - **Location**: not collected. We explicitly disable PostHog IP geolocation
   (`$geoip_disable`), so no coarse/precise location or region is gathered.
-- **Diagnostics** (crash/performance): we do not capture crash or performance
-  data via PostHog in the app. _If you later enable exception/performance
-  capture, add **Diagnostics → Crash Data / Performance Data** here._
+- _(Diagnostics is now declared above — Sentry captures anonymous crash/error
+  reports and basic performance tracing. It collects **no** IP address, **no**
+  screenshots, and **no** session recordings, and is governed by the same
+  opt-in/opt-out consent switch as analytics.)_
 
 ### "Data used to track you" → **None**
 
@@ -63,9 +67,10 @@ no `identify()` call tying it to a real person**, so all declared data is
 
 ## Consent note
 
-For EEA/UK users, analytics is **opt-in** (in-app prompt); elsewhere it is
-**opt-out** (Settings → Privacy). This consent model is implemented in the app
-and described in `PRIVACY_POLICY.md`.
+For EEA/UK users, analytics **and crash diagnostics** are **opt-in** (in-app
+prompt); elsewhere they are **opt-out** (Settings → Privacy). Both are gated by
+the same consent switch. This consent model is implemented in the app and
+described in `PRIVACY_POLICY.md`.
 
 ## Cross-references
 

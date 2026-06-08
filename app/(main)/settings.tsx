@@ -147,10 +147,10 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.row}>
             <View style={styles.rowTextWrap}>
-              <Text style={styles.rowLabel}>Anonymous analytics</Text>
+              <Text style={styles.rowLabel}>Anonymous analytics & crash reports</Text>
               <Text style={styles.rowHint}>
-                Helps us learn where the app helps or falls short. Anonymous — no personal info or
-                journal text ever leaves your device.
+                Helps us learn where the app helps or falls short, and catch crashes. Anonymous — no
+                personal info or journal text ever leaves your device.
               </Text>
             </View>
             <Switch

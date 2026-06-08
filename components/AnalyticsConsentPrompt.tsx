@@ -34,9 +34,10 @@ export function AnalyticsConsentPrompt() {
         <View style={styles.card}>
           <Text style={styles.title}>Help improve the app?</Text>
           <Text style={styles.body}>
-            We use anonymous analytics to learn where the app helps people quit — and where it falls
-            short. It&apos;s fully anonymous: no name, no email, no location, and your journal
-            entries and notes never leave your device. You can change this anytime in Settings.
+            We use anonymous analytics and crash reports to learn where the app helps people quit,
+            where it falls short, and what breaks. It&apos;s fully anonymous: no name, no email, no
+            location, and your journal entries and notes never leave your device. You can change
+            this anytime in Settings.
           </Text>
           <TouchableOpacity
             onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL).catch(() => {})}
