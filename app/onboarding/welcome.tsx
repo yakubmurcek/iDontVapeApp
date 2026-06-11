@@ -6,13 +6,17 @@ import { GlowText } from '@/components/ui/GlowText'
 import { SlideButton } from '@/components/ui/SlideButton'
 import { TypewriterText } from '@/components/ui/TypewriterText'
 import { Colors } from '@/constants/Colors'
+import { useSettingsStore } from '@/store/settingsStore'
+import { shouldPromptForConsent } from '@/utils/consent'
+import { isConsentRequiredRegion } from '@/utils/region'
 import { useRouter } from 'expo-router'
 import { Heart } from 'lucide-react-native'
 import React, { useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Animated, {
   Easing,
   FadeIn,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -20,14 +24,37 @@ import Animated, {
 } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+// -1 = typewriter paused, waiting for the first-run privacy/consent modal to
+// close (or to be determined as never-shown for non-EEA users). The same
+// condition used by components/AnalyticsConsentPrompt decides when to kick off
+// typing, so the user always sees a clean, full welcome screen first.
+const TYPING_PENDING = -1
+
+// DEV-ONLY: hold the upper third of the welcome screen for this long to
+// reset analytics consent back to 'unset' and re-mount the route. Lets you
+// re-exercise the consent-prompt → paused-typewriter flow without nuking
+// AsyncStorage. Gated by __DEV__ so it's stripped from release builds.
+const DEV_HOLD_DURATION_MS = 7000
+const DEV_HOLD_AREA_HEIGHT = Dimensions.get('window').height / 3
+
 export default function WelcomeStep() {
   const router = useRouter()
-  const [typingStep, setTypingStep] = useState(0)
+  const analyticsConsent = useSettingsStore((s) => s.analyticsConsent)
+  const [typingStep, setTypingStep] = useState<number>(TYPING_PENDING)
   const [skipStep, setSkipStep] = useState<number | null>(null)
+
+  useEffect(() => {
+    // Start the typewriter once the consent prompt is no longer showing —
+    // either because the user answered, or because the device region never
+    // required consent in the first place (auto-granted on hydration).
+    if (!shouldPromptForConsent(analyticsConsent, isConsentRequiredRegion())) {
+      setTypingStep((current) => (current === TYPING_PENDING ? 0 : current))
+    }
+  }, [analyticsConsent])
 
   const handleTapToSkip = () => {
     // Only skip the currently animating step (typingStep indicates which paragraph is active)
-    if (typingStep < 3) {
+    if (typingStep >= 0 && typingStep < 3) {
       setSkipStep(typingStep)
     }
   }
@@ -44,6 +71,31 @@ export default function WelcomeStep() {
 
   const animatedHeartStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
+  }))
+
+  // Dev-only long-hold gesture to re-arm the consent prompt without wiping
+  // AsyncStorage. The progress bar gives the user feedback that the hold is
+  // being detected — 7s with no visible cue feels broken.
+  const devHoldProgress = useSharedValue(0)
+  const triggerDevConsentReset = () => {
+    useSettingsStore.getState().setAnalyticsConsent('unset')
+    // Re-mount so typingStep is back to TYPING_PENDING and the user gets the
+    // full paused-then-typing sequence from the first character.
+    router.replace('/onboarding/welcome')
+  }
+  const handleDevHoldStart = () => {
+    devHoldProgress.value = 0
+    devHoldProgress.value = withTiming(1, { duration: DEV_HOLD_DURATION_MS }, (finished) => {
+      if (finished) runOnJS(triggerDevConsentReset)()
+    })
+  }
+  const handleDevHoldEnd = () => {
+    // Quick retract on early release. If the hold actually completed, the
+    // callback above already fired and re-mounted the screen.
+    devHoldProgress.value = withTiming(0, { duration: 200 })
+  }
+  const devHoldProgressStyle = useAnimatedStyle(() => ({
+    width: `${devHoldProgress.value * 100}%`,
   }))
 
   const handleNext = () => {
@@ -145,6 +197,18 @@ export default function WelcomeStep() {
           </Animated.View>
         )}
       </View>
+
+      {__DEV__ && (
+        <Pressable
+          style={styles.devHoldArea}
+          onPressIn={handleDevHoldStart}
+          onPressOut={handleDevHoldEnd}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Animated.View style={[styles.devHoldProgress, devHoldProgressStyle]} />
+        </Pressable>
+      )}
     </SafeAreaView>
   )
 }
@@ -226,5 +290,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
+  },
+  devHoldArea: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: DEV_HOLD_AREA_HEIGHT,
+    zIndex: 100,
+    justifyContent: 'flex-start',
+  },
+  devHoldProgress: {
+    height: 3,
+    backgroundColor: Colors.neonCyan,
+    opacity: 0.85,
   },
 })
