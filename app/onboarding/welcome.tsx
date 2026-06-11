@@ -31,9 +31,10 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 const TYPING_PENDING = -1
 
 // DEV-ONLY: hold the upper third of the welcome screen for this long to
-// reset analytics consent back to 'unset' and re-mount the route. Lets you
-// re-exercise the consent-prompt → paused-typewriter flow without nuking
-// AsyncStorage. Gated by __DEV__ so it's stripped from release builds.
+// reset analytics consent back to 'unset' and restart the typewriter from
+// the top. Lets you re-exercise the consent-prompt → paused-typewriter flow
+// without nuking AsyncStorage. Gated by __DEV__ so it's stripped from
+// release builds.
 const DEV_HOLD_DURATION_MS = 7000
 const DEV_HOLD_AREA_HEIGHT = Dimensions.get('window').height / 3
 
@@ -79,9 +80,15 @@ export default function WelcomeStep() {
   const devHoldProgress = useSharedValue(0)
   const triggerDevConsentReset = () => {
     useSettingsStore.getState().setAnalyticsConsent('unset')
-    // Re-mount so typingStep is back to TYPING_PENDING and the user gets the
-    // full paused-then-typing sequence from the first character.
-    router.replace('/onboarding/welcome')
+    // Reset local typewriter state directly. router.replace to the same
+    // route doesn't reliably re-mount in expo-router/React Navigation, and
+    // the useEffect above will already kick typingStep to 0 once the prompt
+    // is dismissed (or immediately for non-EEA users, where the prompt never
+    // shows). The TypewriterText components see `start` go true → false →
+    // true again, clear their text via their own effect, and restart from
+    // the first character.
+    setTypingStep(TYPING_PENDING)
+    setSkipStep(null)
   }
   const handleDevHoldStart = () => {
     devHoldProgress.value = 0
