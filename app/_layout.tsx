@@ -9,8 +9,8 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { initAnalytics } from '@/utils/analyticsBootstrap'
+import { initSentry } from '@/utils/crashReporting'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
-import * as Sentry from '@sentry/react-native'
 import {
   cancelAllNotifications,
   consumeColdStartNotificationResponse,
@@ -26,9 +26,15 @@ import { AppState, AppStateStatus, StyleSheet, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import 'react-native-reanimated'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import * as Sentry from '@sentry/react-native'
 
 const IOS_SUPERWALL_KEY = process.env.EXPO_PUBLIC_SUPERWALL_IOS_KEY ?? ''
 const ANDROID_SUPERWALL_KEY = process.env.EXPO_PUBLIC_SUPERWALL_ANDROID_KEY ?? ''
+
+// Eager Sentry init keeps Sentry.wrap happy (it refuses to wrap without an
+// initialized client). beforeSend gates capture on consent, so no events
+// leave the device until the user grants consent. See utils/crashReporting.
+initSentry()
 
 if (!IOS_SUPERWALL_KEY && __DEV__) {
   console.warn('[superwall] EXPO_PUBLIC_SUPERWALL_IOS_KEY is not set — paywalls will not display')
@@ -206,7 +212,4 @@ const styles = StyleSheet.create({
   },
 })
 
-// Wrap the root component so component-tree render errors are captured (and to
-// install Sentry's touch/navigation instrumentation). Crash reporting only
-// activates once consent is granted — see utils/crashReporting.
 export default Sentry.wrap(RootLayout)
