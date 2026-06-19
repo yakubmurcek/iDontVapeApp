@@ -1,24 +1,28 @@
 /**
  * Crash reporting — consent-aware wrapper around @sentry/react-native.
  *
- * Mirrors utils/analytics: capture is gated on BOTH a configured DSN and
- * runtime consent. Sentry is initialized lazily the first time consent is
- * granted (never before), so a user who declines — or who hasn't yet answered
- * the EEA consent prompt — has no crash data collected at all. The same single
- * consent switch (settingsStore.analyticsConsent) drives PostHog and Sentry,
- * wired together in utils/analyticsBootstrap.
+ * Mirrors utils/analytics: capture is gated on a configured DSN AND runtime
+ * consent. A beforeSend hook drops any JS event captured while consent is not
+ * (or no longer) granted, so a user who declines — or who hasn't yet answered
+ * the EEA consent prompt — emits no events to Sentry even though the SDK is
+ * initialized. The same single consent switch (settingsStore.analyticsConsent)
+ * drives PostHog and Sentry, wired together in utils/analyticsBootstrap.
  *
- * Privacy posture: sendDefaultPii:false (no IP / cookies / user PII), EU data
- * residency (de.sentry.io ingest), NO session replay, NO profiling, explicit
- * environment tag. A beforeSend hook drops any JS event captured while consent
- * is not (or no longer) granted.
+ * Sentry.init runs EAGERLY (at app start) so Sentry.wrap is happy — the SDK
+ * refuses to wrap without an initialized client. The privacy stance is
+ * preserved by beforeSend: until consent is granted, the hook returns null and
+ * no event leaves the device. sendDefaultPii:false ensures no IP / cookies /
+ * other default PII is collected in the first place.
  *
- * NOTE: native hard crashes bypass beforeSend. Once the native handler is
- * installed on first consent, it keeps reporting native crashes until the next
- * app launch even if consent is revoked mid-session; JS errors stop instantly.
- * A full opt-out therefore takes effect for native crashes on next launch
- * (where init simply won't run). This is an accepted tradeoff for catching
- * startup-adjacent native crashes.
+ * Privacy posture: sendDefaultPii:false, EU data residency (de.sentry.io
+ * ingest), NO session replay, NO profiling, explicit environment tag.
+ *
+ * Tradeoff: eager init installs the native crash handler at first launch,
+ * regardless of consent. Native hard crashes bypass beforeSend — so a user
+ * who later declines consent could have a crash they didn't consent to sent
+ * on a subsequent launch. This is an accepted tradeoff for using the official
+ * Sentry.wrap HOC; the alternative (custom ErrorBoundary) replaced too much
+ * official infrastructure.
  */
 
 import * as Sentry from '@sentry/react-native'
@@ -44,9 +48,16 @@ export function crashReportingAllowed(
   return Boolean(dsn) && granted
 }
 
-function initOnce(): void {
+/**
+ * Initialize the Sentry SDK eagerly so Sentry.wrap is happy. beforeSend
+ * gates capture on consent — until setCrashReportingConsent(true) is called,
+ * every event the SDK would send is dropped. Idempotent.
+ *
+ * Must run before Sentry.wrap(RootLayout) in app/_layout.tsx.
+ */
+export function initSentry(): void {
   if (initialized) return
-  if (!crashReportingAllowed()) return
+  if (!DSN) return
   initialized = true
   try {
     Sentry.init({
@@ -59,8 +70,8 @@ function initOnce(): void {
       // Slow/frozen-frame tracking is a native feature — unavailable in Expo Go.
       enableNativeFramesTracking: !isRunningInExpoGo(),
       debug: false,
-      // Honour consent for JS-layer events even after init (e.g. mid-session
-      // opt-out). Native hard crashes bypass these hooks — see file header.
+      // Honour consent for JS-layer events (mid-session opt-out works
+      // instantly). Native hard crashes bypass these hooks — see file header.
       beforeSend: (event) => (consentGranted ? event : null),
       beforeSendTransaction: (event) => (consentGranted ? event : null),
     })
@@ -72,18 +83,14 @@ function initOnce(): void {
 
 /**
  * Grant or revoke crash-reporting consent at runtime.
- *   granted=true  → Sentry constructed lazily on first grant; capture enabled.
- *   granted=false → JS capture stops immediately and user/scope context is
- *                   cleared. Native handler persists until next launch.
+ *   granted=true  → beforeSend starts allowing events through.
+ *   granted=false → beforeSend drops events; user/scope context is cleared.
  * Idempotent.
  */
 export function setCrashReportingConsent(granted: boolean): void {
   if (granted === consentGranted) return
   consentGranted = granted
-  if (granted) {
-    initOnce()
-    return
-  }
+  if (granted) return
   try {
     Sentry.getCurrentScope().clear()
   } catch (err) {
@@ -98,4 +105,20 @@ export function hasCrashReportingConsent(): boolean {
 /** True when a DSN is configured (independent of consent). */
 export function isCrashReportingEnabled(): boolean {
   return Boolean(DSN)
+}
+
+/**
+ * Wipe any user-identifying context from the Sentry scope. Intended to be
+ * called from the data-wipe flow (utils/appReset) so a wiped user isn't
+ * re-linked across sessions. Does NOT touch consent — use
+ * setCrashReportingConsent for that. Idempotent; safe to call when Sentry
+ * was never initialized.
+ */
+export function clearCrashReportingContext(): void {
+  if (!initialized) return
+  try {
+    Sentry.getCurrentScope().clear()
+  } catch (err) {
+    if (__DEV__) console.warn('[sentry] scope clear on data-wipe failed:', err)
+  }
 }

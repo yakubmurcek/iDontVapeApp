@@ -42,7 +42,9 @@ export function syncAnalyticsContext(): void {
 function apply(consent: AnalyticsConsent): void {
   const granted = consent === 'granted'
   // One consent switch drives both behavioural analytics (PostHog) and crash
-  // reporting (Sentry). Sentry self-initializes lazily on first grant.
+  // reporting (Sentry). Sentry is initialized eagerly at app start (so
+  // Sentry.wrap is happy); setCrashReportingConsent only flips the beforeSend
+  // gate, it does not (re)initialize the SDK.
   setAnalyticsConsent(granted)
   setCrashReportingConsent(granted)
 }

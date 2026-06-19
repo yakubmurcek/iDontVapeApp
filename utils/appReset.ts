@@ -5,6 +5,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, flush, reset as resetAnalytics, track } from '@/utils/analytics'
 import { performAppReset } from '@/utils/appResetCore'
+import { clearCrashReportingContext } from '@/utils/crashReporting'
 import { cancelAllNotifications } from '@/utils/notifications'
 
 export { performAppReset } from '@/utils/appResetCore'
@@ -25,4 +26,7 @@ export async function resetAppData(): Promise<void> {
     cancelNotifications: cancelAllNotifications,
     resetAnalytics,
   })
+  // Parity with PostHog reset(): wipe any user context the Sentry scope
+  // accumulated during this session.
+  clearCrashReportingContext()
 }
