@@ -729,6 +729,38 @@ knowledge and the EU agent's analysis, not freshly verified. Re-verify
 with a working WebSearch or paid-tool seat before quoting any of these
 in a budget or pitch deck.
 
+## 5.0 What I tried for each blocked angle (handoff to next session)
+
+For the 3 angles (creators, CPI benchmarks, Reddit) that remained
+blocked at session end, the probes actually attempted are recorded
+in full in `docs/market-research-supplement-2.md` §1. Summary:
+
+- **Creators** — 8 probes (TikTok handles, IG, YouTube channels, hashtag
+  pages, search). All returned JS shells, bot-detection, or consent walls.
+  **To re-run:** manual browser session with logged-in social accounts,
+  or a paid tool (HypeAuditor / Modash / CreatorIQ).
+- **CPI/CPM benchmarks** — 13 probes (AppsFlyer PI PDF, BusinessOfApps,
+  Statista, Adjust, Liftoff, AppMagic, AppFigures, 42matters, Sensor
+  Tower, AppFollow, AppGoblin). All 403, 404, paywalled, or empty. **The
+  PDFs themselves are public but email-gated** — sign up with
+  `murcja812@gmail.com` to download. Or just **spend $1,500 on a paid
+  test ($500 Meta + $500 TikTok + $500 ASA) and measure real CPI.**
+- **Reddit subscriber counts** — 9 probes (WebFetch, curl with browser
+  UA, old.reddit, archive.org, 3rd-party stats aggregators, redlib
+  mirrors, reveddit). All blocked. **Manual browser is the only path.**
+  Important finding: **r/QuitVaping is QUARANTINED** — Reddit is dead
+  as an acquisition channel for this niche in 2026.
+
+When WebSearch is healthy again, the first 4 things to re-probe are:
+1. `WebSearch('quit vaping app tiktok creator 2026')` — was HTTP 400
+2. `WebSearch('appsflyer performance index 2026 health fitness CPI')` — was 400
+3. `WebFetch('reddit.com/r/QuitVaping/about.json')` with a valid browser UA
+4. `WebFetch('facebook.com/ads/library/?q=quit+vaping')` — was 403
+
+Czech locale bias rule still applies: every iTunes / Play lookup must
+pass explicit `country=xx` (user is CZ-located). The "no fabrication"
+discipline (declaring blocked instead of inventing) must continue.
+
 ## 5.1 Reddit subscriber counts
 
 Direct WebFetch on Reddit was blocked. Estimated based on public
