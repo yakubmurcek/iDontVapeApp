@@ -22,6 +22,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: IS_DEV ? 'com.ykbmrck.idontvape.dev' : 'com.ykbmrck.idontvape',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
+      // Dev only: allow cleartext HTTP to the Metro bundler over Tailscale.
+      // NSAllowsLocalNetworking covers RFC1918 LAN IPs but NOT Tailscale's
+      // 100.64.0.0/10 (CGNAT) range, so a stable Tailscale host needs arbitrary
+      // loads. Gated on IS_DEV so production builds keep ATS fully enforced.
+      ...(IS_DEV
+        ? {
+            NSAppTransportSecurity: {
+              NSAllowsArbitraryLoads: true,
+              NSAllowsLocalNetworking: true,
+            },
+          }
+        : {}),
     },
   },
   android: {
