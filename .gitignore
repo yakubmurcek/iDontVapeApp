@@ -45,6 +45,6 @@ yarn-error.*
 *.ipa
 
 # local tool artifacts (not secrets, just noise)
-.build-logs/         # EAS build logs
-.playwright-mcp/     # Playwright browser-automation cache
-.worktrees/          # git worktree checkouts
+.build-logs/
+.playwright-mcp/
+.worktrees/
