@@ -1,10 +1,16 @@
 /**
  * SliderInput - Styled slider for onboarding inputs
+ *
+ * Thumb-friendly: the full track is the touch target (not just the thumb),
+ * tapping anywhere jumps the thumb there, and dragging follows the finger.
+ * Visual press feedback (thumb scales up, glow intensifies) and a light
+ * haptic tick on every value change match the iOS UISlider feel.
  */
 
 import { Colors } from '@/constants/Colors'
+import * as Haptics from 'expo-haptics'
 import { LinearGradient } from 'expo-linear-gradient'
-import React from 'react'
+import React, { useRef } from 'react'
 import { Dimensions, StyleSheet, Text, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
@@ -12,11 +18,16 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated'
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window')
 const SLIDER_WIDTH = SCREEN_WIDTH - 80
 const THUMB_SIZE = 28
+// Full height of the tappable slider area. 48dp matches the Material minimum
+// and exceeds Apple's 44pt minimum, so the thumb is easy to grab and the
+// empty space around the track still picks up taps.
+const HIT_SLOP_HEIGHT = 48
 
 type ScaleType = 'linear' | 'logarithmic'
 
@@ -93,8 +104,17 @@ export function SliderInput({
   const progress = valueToPosition(value, min, max, scale, customValueToPosition)
   const translateX = useSharedValue(progress * (SLIDER_WIDTH - THUMB_SIZE))
   const startX = useSharedValue(0)
+  const pressed = useSharedValue(0)
+
+  // Track the last value we reported via onChange so we (a) don't fire
+  // onChange or a haptic on no-op gesture frames, and (b) can skip the
+  // spring in the value-watching effect when the change came from our own
+  // gesture (not from an external prop update) — otherwise the spring would
+  // fight the drag and cause jitter.
+  const lastReportedValueRef = useRef(value)
 
   React.useEffect(() => {
+    if (value === lastReportedValueRef.current) return
     const newProgress = valueToPosition(value, min, max, scale, customValueToPosition)
     translateX.value = withSpring(newProgress * (SLIDER_WIDTH - THUMB_SIZE), {
       damping: 20,
@@ -115,21 +135,39 @@ export function SliderInput({
       finalValue = Math.max(min, Math.min(max, steppedValue))
     }
 
+    if (finalValue === lastReportedValueRef.current) return
+    lastReportedValueRef.current = finalValue
     onChange(finalValue)
+    Haptics.selectionAsync().catch(() => {})
   }
 
   const panGesture = Gesture.Pan()
-    .onStart(() => {
-      startX.value = translateX.value
+    .minDistance(0)
+    .onStart((event) => {
+      // Tap-to-jump: move the thumb to wherever the user touched, then
+      // start the drag from there. With minDistance(0) the gesture fires
+      // immediately on touch, so a quick tap is a jump and a sustained
+      // touch becomes a drag.
+      const newX = Math.max(0, Math.min(event.x - THUMB_SIZE / 2, SLIDER_WIDTH - THUMB_SIZE))
+      translateX.value = newX
+      startX.value = newX
+      pressed.value = withTiming(1, { duration: 100 })
+      runOnJS(updateValue)(newX)
     })
     .onUpdate((event) => {
       const newX = startX.value + event.translationX
-      translateX.value = Math.max(0, Math.min(newX, SLIDER_WIDTH - THUMB_SIZE))
-      runOnJS(updateValue)(translateX.value)
+      const clampedX = Math.max(0, Math.min(newX, SLIDER_WIDTH - THUMB_SIZE))
+      translateX.value = clampedX
+      runOnJS(updateValue)(clampedX)
+    })
+    .onFinalize(() => {
+      pressed.value = withTiming(0, { duration: 150 })
     })
 
   const thumbStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
+    transform: [{ translateX: translateX.value }, { scale: 1 + pressed.value * 0.15 }],
+    shadowOpacity: 0.6 + pressed.value * 0.3,
+    shadowRadius: 10 + pressed.value * 6,
   }))
 
   const fillStyle = useAnimatedStyle(() => ({
@@ -144,26 +182,30 @@ export function SliderInput({
 
       <Text style={styles.value}>{displayValue}</Text>
 
-      <View style={styles.sliderContainer}>
-        {/* Track */}
-        <View style={styles.track}>
-          <Animated.View style={[styles.trackFill, fillStyle]}>
-            <LinearGradient
-              colors={Colors.recoveryGradient as [string, string]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={StyleSheet.absoluteFill}
-            />
-          </Animated.View>
-        </View>
+      <GestureDetector gesture={panGesture}>
+        <View style={styles.sliderContainer}>
+          {/* Track */}
+          <View style={styles.track}>
+            <Animated.View style={[styles.trackFill, fillStyle]}>
+              <LinearGradient
+                colors={Colors.recoveryGradient as [string, string]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
+          </View>
 
-        {/* Thumb */}
-        <GestureDetector gesture={panGesture}>
-          <Animated.View style={[styles.thumb, thumbStyle]}>
+          {/* Thumb — pointerEvents="none" so touches pass through to the
+              GestureDetector on the container. */}
+          <Animated.View
+            style={[styles.thumb, thumbStyle]}
+            pointerEvents="none"
+          >
             <View style={styles.thumbInner} />
           </Animated.View>
-        </GestureDetector>
-      </View>
+        </View>
+      </GestureDetector>
 
       {/* Min/Max labels */}
       <View style={styles.rangeLabels}>
@@ -194,7 +236,7 @@ const styles = StyleSheet.create({
   },
   sliderContainer: {
     width: SLIDER_WIDTH,
-    height: 40,
+    height: HIT_SLOP_HEIGHT,
     justifyContent: 'center',
   },
   track: {
