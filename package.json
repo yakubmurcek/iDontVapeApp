@@ -5,17 +5,15 @@
   "packageManager": "pnpm@11.5.2",
   "scripts": {
     "start": "expo start",
-    "build:devlocal": "eas build --local --platform ios --profile development",
-    "build:local": "eas build --local --platform ios",
+    "build:dev": "eas build --platform ios --profile development",
+    "build:prod": "eas build --platform ios --profile production",
     "lint": "expo lint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "prebuild": "pnpm lint && pnpm typecheck",
     "eas-build-post-install": "pnpm lint && pnpm typecheck",
-    "prepare": "husky",
-    "android": "expo run:android",
-    "ios": "expo run:ios"
+    "prepare": "husky"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [
