@@ -4,6 +4,7 @@
 
 import { AnalyticsConsentPrompt } from '@/components/AnalyticsConsentPrompt'
 import { SubscriptionTracker } from '@/components/SubscriptionTracker'
+import { SuperwallEventTracker } from '@/components/SuperwallEventTracker'
 import { Colors } from '@/constants/Colors'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
@@ -198,6 +199,7 @@ function RootLayout() {
             </Stack>
             <AnalyticsConsentPrompt />
             <SubscriptionTracker />
+            <SuperwallEventTracker />
           </View>
         </GestureHandlerRootView>
       </SafeAreaProvider>

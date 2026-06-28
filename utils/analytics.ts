@@ -72,6 +72,7 @@ export const ANALYTICS_EVENTS = {
   trialStarted: 'trial_started',
   purchaseRestored: 'purchase_restored',
   purchaseFailed: 'purchase_failed',
+  purchaseAbandoned: 'purchase_abandoned',
   subscriptionStatusChanged: 'subscription_status_changed',
 
   // Retention / churn
