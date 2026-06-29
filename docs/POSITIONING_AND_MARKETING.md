@@ -2,17 +2,31 @@
 
 ## Context
 
-You are pre-launch (TestFlight) with a quit-vaping app whose hero feature is **Bio-Twin** — a sci-fi 3D wireframe of the user's organs healing in real time, driven by their declared usage history and a per-minute recovery model. The codebase already implements: damage modeling, 17-milestone recovery timeline, Bio-Twin organ views (lungs/heart/blood vessels), daily scan loop with deltas, SOS craving intervention, milestone celebrations, founder-authored onboarding ("Yakub built this for himself"), and Superwall+RevenueCat day-3 paywall. The four planned channels — founder TikTok, paid social, influencer drops, Reddit/Discord — are all live constraints. Name is open. Scope is positioning AND product improvements.
+You are pre-launch (TestFlight) with a quit-vaping app whose hero feature is **Bio-Twin** — a sci-fi 3D wireframe of the user's organs healing in real time, driven by their declared usage history and a per-minute recovery model. The codebase already implements: damage modeling, 17-milestone recovery timeline, Bio-Twin organ views (lungs/heart/blood vessels), daily scan loop with deltas, SOS craving intervention, milestone celebrations, founder-authored onboarding ("Yakub built this for himself"), and Superwall+RevenueCat day-3 paywall. The four planned channels — founder TikTok, paid social, influencer drops, Reddit/Discord — are all live constraints. Name is decided (see §4): **"I Don't Vape"** is the product name, **"Bio-Twin"** the feature name. Scope is positioning AND product improvements.
 
 The brief assumes one thing: **the Bio-Twin visualization is the only real moat.** Every recommendation that follows protects, sharpens, or amplifies that moat. Generic quit-app features (streak counters, money saved, breathing exercises) are table stakes — copyable in a weekend. The visualization is not.
 
 ---
 
-## 1. Positioning Thesis (one sentence)
+## 1. Positioning Thesis (one sentence) — DECIDED (2026-06-26)
 
-**You are not selling quitting. You are selling proof that the body is healing — visible, daily, undeniable.**
+**A vaper who got hurt built a way to see your body heal — because he needed to see his own.**
 
-The category "quit vaping app" is saturated and tired (Smoke Free, QuitNow, Quitter, etc.). Don't fight there. Move sideways into a category with gravity: **quantified recovery**, adjacent to Whoop/Oura/Apple Fitness rather than 12-step or willpower apps. The user is not a "quitter." They are a person watching their body come back.
+This fuses the two strongest pillars into one statement:
+
+- **Founder identity** (trust, authenticity, copy-proof — no competitor can retroactively become this)
+- **Visible healing** (the Bio-Twin makes recovery visible instead of abstract — the functional promise)
+
+The founder _is_ the proof that the healing is real, because he lived it.
+
+### Supporting pillars (true, but don't lead with these)
+
+- **Honest about relapse** — other apps punish you (streak resets to zero). The Bio-Twin shows the damage, then resumes healing. A values statement: we tell the truth, we don't shame you.
+- **Vape-native, not a smoking retrofit** — built for Elf Bar / Juul / disposables / nicotine strength / puffs-per-day. Not a smoking app with a vape coat of paint.
+
+### The category
+
+The "quit vaping app" category is saturated and tired (Smoke Free, QuitNow, Quitter, etc.). Don't fight there. Move sideways into **quantified recovery**, adjacent to Whoop/Oura/Apple Fitness rather than 12-step or willpower apps. The user is not a "quitter." They are a person watching their body come back.
 
 Reframe everywhere:
 
@@ -52,20 +66,28 @@ Four words. Works as App Store subtitle, TikTok pre-roll text, Meta ad headline,
 
 ---
 
-## 4. Name — the call
+## 4. Name — DECIDED (2026-06-26)
 
-You said the name is open. Recommendation:
+**Keep "I Don't Vape" as the app name.** "Bio-Twin" is the feature name, not the product name.
 
-**Rename to "Bio-Twin." Keep "I Don't Vape" as the .com / Instagram handle / brand identity claim, but the App Store, marketing, and product noun become "Bio-Twin."**
+### Reasoning
 
-Reasoning:
+- **Discovery is keyword-driven, not name-driven.** People search "quit vaping," "stop vaping" — not app names. The name field doesn't need to carry keywords; the subtitle and keywords field do.
+- **"I Don't Vape" is identity-strong.** It's a commitment statement, like "I Am Sober" (the #1 app in the category). It has personality. "Bio-Twin" alone sounds clinical — could be a fitness tracker, a DNA app, anything.
+- **The founder story lands harder with this name.** "I vaped for years, it damaged me, so I built I Don't Vape" is a cleaner narrative than "...so I built Bio-Twin."
+- The original "search-blind" concern was over-rotated on ASO mechanics.
 
-- "I Don't Vape" is identity-strong but **search-blind** — no one types the negation of their habit. You'd be paying ASO and ad targeting to teach people a phrase.
-- "Bio-Twin" _names the moat_. Every TikTok ad becomes "this app shows you your Bio-Twin" — the name does the work for free. Like Strava named running, Whoop named recovery.
-- Trademarkable, memorable, no competitor occupies it in this space.
-- App Store listing: **"Bio-Twin — Quit Vaping & Heal"**, subtitle: **"See yourself heal."**
+### App Store metadata
 
-If you reject this and keep "I Don't Vape": at minimum add the search-friendly App Store subtitle **"I Don't Vape: Quit Vaping & Heal"**. Don't rely on the literal name to surface in search.
+| Field    | Value                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------------------- |
+| Name     | I Don't Vape                                                                                                |
+| Subtitle | Quit Vaping — Bio-Twin Recovery                                                                             |
+| Keywords | quit vaping, stop vaping, nicotine, lung recovery, vape free, bio twin, juul, elf bar, smoking cessation... |
+
+### What "Bio-Twin" still is
+
+The **feature name** — used inside the app, in screenshots, in the preview video, and in marketing copy. It's the word people use to describe what makes the app different ("the one with the Bio-Twin"). It just isn't the product name on the App Store icon.
 
 ---
 
@@ -112,8 +134,8 @@ Cadence: 5–7 posts/week for first 90 days. One will hit. Keep going.
 
 | Field         | Recommendation                                                                                                                                                             |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name          | **Bio-Twin — Quit Vaping & Heal** (or "I Don't Vape: Bio-Twin Recovery" if keeping name)                                                                                   |
-| Subtitle      | **See yourself heal.**                                                                                                                                                     |
+| Name          | **I Don't Vape** (decided — see §4)                                                                                                                                        |
+| Subtitle      | **Quit Vaping — Bio-Twin Recovery** (decided — see §4)                                                                                                                     |
 | Keywords      | quit vaping, stop vaping, vape detox, nicotine, lung recovery, vape free, juul, elf bar, smoking cessation, lungs heal, vape addiction, quit nicotine, vape quit, recovery |
 | Screenshot 1  | Bio-Twin mid-scan, glow on                                                                                                                                                 |
 | Screenshot 2  | Dashboard: days vape-free + money saved + system integrity                                                                                                                 |
@@ -172,7 +194,7 @@ Current setup is sound (Superwall + RevenueCat, day-3 paywall). Tweaks to test:
 
 ## 9. The 30 / 60 / 90 day rough plan
 
-**Days 0–30 — Pre-launch sharpening.** Decide name. Ship P0 (shareable artifact, citations, relapse). Lock ASO. Pre-shoot 15 founder TikToks. Soft Reddit warm-up. Submit to App Store.
+**Days 0–30 — Pre-launch sharpening.** Ship P0 (shareable artifact, citations, relapse). Lock ASO. Pre-shoot 15 founder TikToks. Soft Reddit warm-up. Submit to App Store.
 
 **Days 30–60 — Public launch.** Drop founder TikToks 5–7x/week. Reddit posts go live. Watch organic CTR — wait for one viral moment before turning on paid. Start P1 (HealthKit, widget). First influencer drops mid-month.
 
@@ -211,4 +233,4 @@ If 4 of 6 of these light up green by day 90, you're in the position to raise mon
 
 ## 12. Single most important sentence
 
-If only one thing changes after this brief: **rename to Bio-Twin (or feature it as the App Store noun), and ship the shareable milestone artifact before launch.** Those two moves convert the hero feature from a hidden surprise into the marketing engine itself.
+If only one thing changes after this brief: **feature "Bio-Twin" as the App Store noun (subtitle + screenshots + preview) under the "I Don't Vape" name, and ship the shareable milestone artifact before launch.** Those two moves convert the hero feature from a hidden surprise into the marketing engine itself.
