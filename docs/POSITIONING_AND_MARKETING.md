@@ -2,7 +2,7 @@
 
 ## Context
 
-You are pre-launch (TestFlight) with a quit-vaping app whose hero feature is **Bio-Twin** — a sci-fi 3D wireframe of the user's organs healing in real time, driven by their declared usage history and a per-minute recovery model. The codebase already implements: damage modeling, 17-milestone recovery timeline, Bio-Twin organ views (lungs/heart/blood vessels), daily scan loop with deltas, SOS craving intervention, milestone celebrations, founder-authored onboarding ("Yakub built this for himself"), and Superwall+RevenueCat day-3 paywall. The four planned channels — founder TikTok, paid social, influencer drops, Reddit/Discord — are all live constraints. Name is open. Scope is positioning AND product improvements.
+You are pre-launch (TestFlight) with a quit-vaping app whose hero feature is **Bio-Twin** — a sci-fi 3D wireframe of the user's organs healing in real time, driven by their declared usage history and a per-minute recovery model. The codebase already implements: damage modeling, 17-milestone recovery timeline, Bio-Twin organ views (lungs/heart/blood vessels), daily scan loop with deltas, SOS craving intervention, milestone celebrations, founder-authored onboarding ("Yakub built this for himself"), and Superwall+RevenueCat day-3 paywall. The four planned channels — founder TikTok, paid social, influencer drops, Reddit/Discord — are all live constraints. Name is decided (see §4): **"I Don't Vape"** is the product name, **"Bio-Twin"** the feature name. Scope is positioning AND product improvements.
 
 The brief assumes one thing: **the Bio-Twin visualization is the only real moat.** Every recommendation that follows protects, sharpens, or amplifies that moat. Generic quit-app features (streak counters, money saved, breathing exercises) are table stakes — copyable in a weekend. The visualization is not.
 
@@ -134,8 +134,8 @@ Cadence: 5–7 posts/week for first 90 days. One will hit. Keep going.
 
 | Field         | Recommendation                                                                                                                                                             |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name          | **Bio-Twin — Quit Vaping & Heal** (or "I Don't Vape: Bio-Twin Recovery" if keeping name)                                                                                   |
-| Subtitle      | **See yourself heal.**                                                                                                                                                     |
+| Name          | **I Don't Vape** (decided — see §4)                                                                                                                                        |
+| Subtitle      | **Quit Vaping — Bio-Twin Recovery** (decided — see §4)                                                                                                                     |
 | Keywords      | quit vaping, stop vaping, vape detox, nicotine, lung recovery, vape free, juul, elf bar, smoking cessation, lungs heal, vape addiction, quit nicotine, vape quit, recovery |
 | Screenshot 1  | Bio-Twin mid-scan, glow on                                                                                                                                                 |
 | Screenshot 2  | Dashboard: days vape-free + money saved + system integrity                                                                                                                 |
@@ -194,7 +194,7 @@ Current setup is sound (Superwall + RevenueCat, day-3 paywall). Tweaks to test:
 
 ## 9. The 30 / 60 / 90 day rough plan
 
-**Days 0–30 — Pre-launch sharpening.** Decide name. Ship P0 (shareable artifact, citations, relapse). Lock ASO. Pre-shoot 15 founder TikToks. Soft Reddit warm-up. Submit to App Store.
+**Days 0–30 — Pre-launch sharpening.** Ship P0 (shareable artifact, citations, relapse). Lock ASO. Pre-shoot 15 founder TikToks. Soft Reddit warm-up. Submit to App Store.
 
 **Days 30–60 — Public launch.** Drop founder TikToks 5–7x/week. Reddit posts go live. Watch organic CTR — wait for one viral moment before turning on paid. Start P1 (HealthKit, widget). First influencer drops mid-month.
 
@@ -233,4 +233,4 @@ If 4 of 6 of these light up green by day 90, you're in the position to raise mon
 
 ## 12. Single most important sentence
 
-If only one thing changes after this brief: **rename to Bio-Twin (or feature it as the App Store noun), and ship the shareable milestone artifact before launch.** Those two moves convert the hero feature from a hidden surprise into the marketing engine itself.
+If only one thing changes after this brief: **feature "Bio-Twin" as the App Store noun (subtitle + screenshots + preview) under the "I Don't Vape" name, and ship the shareable milestone artifact before launch.** Those two moves convert the hero feature from a hidden surprise into the marketing engine itself.
