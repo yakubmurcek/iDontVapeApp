@@ -8,11 +8,25 @@ The brief assumes one thing: **the Bio-Twin visualization is the only real moat.
 
 ---
 
-## 1. Positioning Thesis (one sentence)
+## 1. Positioning Thesis (one sentence) — DECIDED (2026-06-26)
 
-**You are not selling quitting. You are selling proof that the body is healing — visible, daily, undeniable.**
+**A vaper who got hurt built a way to see your body heal — because he needed to see his own.**
 
-The category "quit vaping app" is saturated and tired (Smoke Free, QuitNow, Quitter, etc.). Don't fight there. Move sideways into a category with gravity: **quantified recovery**, adjacent to Whoop/Oura/Apple Fitness rather than 12-step or willpower apps. The user is not a "quitter." They are a person watching their body come back.
+This fuses the two strongest pillars into one statement:
+
+- **Founder identity** (trust, authenticity, copy-proof — no competitor can retroactively become this)
+- **Visible healing** (the Bio-Twin makes recovery visible instead of abstract — the functional promise)
+
+The founder _is_ the proof that the healing is real, because he lived it.
+
+### Supporting pillars (true, but don't lead with these)
+
+- **Honest about relapse** — other apps punish you (streak resets to zero). The Bio-Twin shows the damage, then resumes healing. A values statement: we tell the truth, we don't shame you.
+- **Vape-native, not a smoking retrofit** — built for Elf Bar / Juul / disposables / nicotine strength / puffs-per-day. Not a smoking app with a vape coat of paint.
+
+### The category
+
+The "quit vaping app" category is saturated and tired (Smoke Free, QuitNow, Quitter, etc.). Don't fight there. Move sideways into **quantified recovery**, adjacent to Whoop/Oura/Apple Fitness rather than 12-step or willpower apps. The user is not a "quitter." They are a person watching their body come back.
 
 Reframe everywhere:
 
@@ -52,20 +66,28 @@ Four words. Works as App Store subtitle, TikTok pre-roll text, Meta ad headline,
 
 ---
 
-## 4. Name — the call
+## 4. Name — DECIDED (2026-06-26)
 
-You said the name is open. Recommendation:
+**Keep "I Don't Vape" as the app name.** "Bio-Twin" is the feature name, not the product name.
 
-**Rename to "Bio-Twin." Keep "I Don't Vape" as the .com / Instagram handle / brand identity claim, but the App Store, marketing, and product noun become "Bio-Twin."**
+### Reasoning
 
-Reasoning:
+- **Discovery is keyword-driven, not name-driven.** People search "quit vaping," "stop vaping" — not app names. The name field doesn't need to carry keywords; the subtitle and keywords field do.
+- **"I Don't Vape" is identity-strong.** It's a commitment statement, like "I Am Sober" (the #1 app in the category). It has personality. "Bio-Twin" alone sounds clinical — could be a fitness tracker, a DNA app, anything.
+- **The founder story lands harder with this name.** "I vaped for years, it damaged me, so I built I Don't Vape" is a cleaner narrative than "...so I built Bio-Twin."
+- The original "search-blind" concern was over-rotated on ASO mechanics.
 
-- "I Don't Vape" is identity-strong but **search-blind** — no one types the negation of their habit. You'd be paying ASO and ad targeting to teach people a phrase.
-- "Bio-Twin" _names the moat_. Every TikTok ad becomes "this app shows you your Bio-Twin" — the name does the work for free. Like Strava named running, Whoop named recovery.
-- Trademarkable, memorable, no competitor occupies it in this space.
-- App Store listing: **"Bio-Twin — Quit Vaping & Heal"**, subtitle: **"See yourself heal."**
+### App Store metadata
 
-If you reject this and keep "I Don't Vape": at minimum add the search-friendly App Store subtitle **"I Don't Vape: Quit Vaping & Heal"**. Don't rely on the literal name to surface in search.
+| Field    | Value                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------------------- |
+| Name     | I Don't Vape                                                                                                |
+| Subtitle | Quit Vaping — Bio-Twin Recovery                                                                             |
+| Keywords | quit vaping, stop vaping, nicotine, lung recovery, vape free, bio twin, juul, elf bar, smoking cessation... |
+
+### What "Bio-Twin" still is
+
+The **feature name** — used inside the app, in screenshots, in the preview video, and in marketing copy. It's the word people use to describe what makes the app different ("the one with the Bio-Twin"). It just isn't the product name on the App Store icon.
 
 ---
 
