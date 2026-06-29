@@ -34,6 +34,18 @@ describe('mapSuperwallEvent', () => {
     })
   })
 
+  it('caps an overlong transactionFail error to a bounded diagnostic string', () => {
+    const longError = 'x'.repeat(500)
+    const mapped = mapSuperwallEvent({
+      event: 'transactionFail',
+      error: longError,
+      paywallInfo,
+    } as any)
+    const error = mapped?.properties?.error as string
+    expect(error.length).toBe(121) // 120 chars + ellipsis
+    expect(error.endsWith('…')).toBe(true)
+  })
+
   it('maps transactionAbandon → purchase_abandoned with product + paywall', () => {
     const mapped = mapSuperwallEvent({ event: 'transactionAbandon', product, paywallInfo } as any)
     expect(mapped).toEqual({

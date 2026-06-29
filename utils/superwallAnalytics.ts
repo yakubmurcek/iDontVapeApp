@@ -41,6 +41,18 @@ function paywallName(event: { paywallInfo?: { name?: string } }): string | null 
 }
 
 /**
+ * `transactionFail.error` is a raw StoreKit message — potentially long and
+ * locale-dependent free text. The analytics layer's posture is "only derived
+ * signals, never free text" (see utils/analytics), so we cap it to keep it a
+ * bounded diagnostic dimension rather than leaking an unbounded string.
+ */
+const ERROR_MAX_LEN = 120
+function failureReason(error: string | undefined): string | null {
+  if (!error) return null
+  return error.length > ERROR_MAX_LEN ? `${error.slice(0, ERROR_MAX_LEN)}…` : error
+}
+
+/**
  * Translate a native Superwall event into the analytics event we want to fire,
  * or null when this event has no catalog counterpart (or is owned by another
  * tracker). Pure — no side effects, safe to unit-test.
@@ -56,7 +68,7 @@ export function mapSuperwallEvent(event: SuperwallEvent): MappedAnalyticsEvent |
     case 'transactionFail':
       return {
         event: ANALYTICS_EVENTS.purchaseFailed,
-        properties: { error: event.error ?? null, paywall_name: paywallName(event) },
+        properties: { error: failureReason(event.error), paywall_name: paywallName(event) },
       }
 
     case 'transactionAbandon':
