@@ -18,6 +18,7 @@ import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, register, setAnalyticsConsent, track } from '@/utils/analytics'
 import { type AnalyticsConsent, bucketDaysClean, resolveInitialConsent } from '@/utils/consent'
 import { setCrashReportingConsent } from '@/utils/crashReporting'
+import { emitInstallOnce } from '@/utils/installEvent'
 import { isConsentRequiredRegion } from '@/utils/region'
 
 /** Register slowly-changing context as super-properties. Safe to call often. */
@@ -36,6 +37,23 @@ export function syncAnalyticsContext(): void {
     trigger_count: user.triggers.length,
     top_trigger: topTrigger,
     days_clean_bucket: bucketDaysClean(user.getDaysSinceQuit()),
+  })
+}
+
+/**
+ * Emit `app_installed` exactly once per install. Called only after consent is
+ * granted (so it isn't dropped by the analytics gate) and latched via a
+ * persisted flag. This replaces Superwall's native `appInstall` event, which
+ * fires at first SDK configure — before consent is resolved — and would always
+ * be swallowed by the gate. For a consent-denying user it never fires, which is
+ * the correct privacy behaviour.
+ */
+function trackInstallOnce(): void {
+  const settings = useSettingsStore.getState()
+  emitInstallOnce({
+    alreadyTracked: settings.installTracked,
+    fire: () => track(ANALYTICS_EVENTS.appInstalled),
+    markTracked: settings.setInstallTracked,
   })
 }
 
@@ -67,7 +85,10 @@ export function initAnalytics(onReady?: () => void): () => void {
       useSettingsStore.getState().setAnalyticsConsent(resolved)
     }
     apply(resolved)
-    if (resolved === 'granted') syncAnalyticsContext()
+    if (resolved === 'granted') {
+      syncAnalyticsContext()
+      trackInstallOnce()
+    }
     if (!readyFired) {
       readyFired = true
       onReady?.()
@@ -87,6 +108,7 @@ export function initAnalytics(onReady?: () => void): () => void {
     if (state.analyticsConsent === 'granted') {
       syncAnalyticsContext()
       track(ANALYTICS_EVENTS.analyticsOptedIn, {})
+      trackInstallOnce()
     }
   })
 
