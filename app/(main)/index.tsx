@@ -21,8 +21,10 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { refreshWidget } from '@/utils/widgetData'
+import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Href, useRouter } from 'expo-router'
+import { useUser } from 'expo-superwall'
 import {
   Activity,
   AlertTriangle,
@@ -76,39 +78,89 @@ export default function Dashboard() {
     },
   })
 
-  // Locked-screen-then-wall: when the user lands here straight from onboarding,
-  // the dashboard renders LOCKED (a dimming overlay blocks all interaction) and
-  // the hard-gate `onboarding` paywall slides up over it ~1s later. The wall's
-  // `feature` closure — which Superwall runs only when the user is allowed
-  // through (entitled / just subscribed / holdout / no config) — UNLOCKS the
-  // screen rather than navigating. A registration error fails open the same way.
-  const [isLocked, setIsLocked] = useState(false)
+  // Locked-screen-then-wall: every entry into the dashboard starts LOCKED (a blur
+  // overlay blocks all interaction) and the hard-gate `onboarding` paywall slides
+  // up over it. The wall's `feature` closure — which Superwall runs only when the
+  // user is allowed through (just subscribed / restored) — UNLOCKS the screen
+  // rather than navigating.
+  //
+  // We gate on Superwall's resolved entitlement on EVERY launch, not on the
+  // transient onboarding flag. (The flag-only gate was the bypass: force-quitting
+  // at the wall and reopening started a fresh JS session with the flag back at
+  // false, so the old early-return let a non-subscriber straight into the unlocked
+  // app.) An ACTIVE subscriber — including a cached/offline ACTIVE — unlocks
+  // without ever registering the placement, so subscribers never see the wall and
+  // their reopens don't pollute the onboarding funnel. Only a non-entitled user
+  // registers and gets the wall.
+  const { subscriptionStatus } = useUser()
+  const entitlement = subscriptionStatus?.status
+
+  // Secure-by-default: locked from the first frame unless we already positively
+  // know the user is entitled (a warm remount where status resolved to ACTIVE
+  // before this mount). Deciding the initial value here — rather than flipping it
+  // true in an effect after paint — closes the one-frame interactive window an
+  // attacker could otherwise tap a CTA through.
+  const [isLocked, setIsLocked] = useState(entitlement !== 'ACTIVE')
   const unlockApp = useCallback(() => setIsLocked(false), [])
 
-  // Separate placement instance so its fail-open `onError` unlocks the screen
-  // without disturbing the day-3 trigger's own error handling above.
+  // Fail-CLOSED: a registration/SDK error must NOT unlock the gate. Otherwise a
+  // non-subscriber could force an error (e.g. launch in airplane mode so the
+  // paywall can't load) to slip past the wall. Real subscribers never depend on
+  // this path — they unlock from the cached ACTIVE entitlement above — so keeping
+  // the lock on error traps no legitimate user. We only log; the gate re-evaluates
+  // and recovers on the next launch once Superwall can resolve. A handler is still
+  // attached so the promise rejection isn't unhandled.
+  const onGateError = useCallback((err: unknown) => {
+    if (__DEV__) console.warn('[paywall] onboarding gate error (staying locked):', err)
+  }, [])
+
+  // Separate placement instance so its error handling stays independent of the
+  // day-3 trigger's own onError above.
   const { registerPlacement: registerOnboardingPlacement } = useTrackedPlacement({
-    onError: unlockApp,
+    onError: onGateError,
   })
 
-  // Fire the onboarding gate exactly once, on the mount that follows onboarding.
-  // We read+consume the transient hand-off flag via getState() inside a mount-
-  // only effect: consuming it through a store selector would re-render and tear
-  // down this effect (cancelling the timer), so we intentionally do not depend
-  // on it. The flag is non-persisted, so a later app reopen never re-locks.
+  // Resolve the gate exactly once, after Superwall reports a definite entitlement
+  // (it starts UNKNOWN and settles to ACTIVE/INACTIVE once configured). The reveal
+  // timer lives in a ref cleared only on unmount, so a later subscriptionStatus
+  // re-emit can't cancel an in-flight reveal.
+  const gateResolvedRef = useRef(false)
+  const gateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (gateTimerRef.current) clearTimeout(gateTimerRef.current)
+    },
+    [],
+  )
   useEffect(() => {
-    if (!useOnboardingHandoffStore.getState().consume()) return
-    setIsLocked(true)
-    const timer = setTimeout(() => {
-      void registerOnboardingPlacement({
-        placement: PAYWALL_PLACEMENTS.onboarding,
-        trigger: 'onboarding_complete',
-        feature: unlockApp,
-      }).catch(unlockApp) // belt-and-suspenders fail-open on a non-onError throw
-    }, 1000)
-    return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    if (gateResolvedRef.current) return
+    if (entitlement !== 'ACTIVE' && entitlement !== 'INACTIVE') return // wait out UNKNOWN
+    gateResolvedRef.current = true
+
+    // Cosmetic only: clear the transient flag so the ~1s locked-reveal flourish
+    // plays once (first hit right after onboarding) and never again. Consuming it
+    // for entitled users too is harmless — it's a one-shot per session.
+    const justOnboarded = useOnboardingHandoffStore.getState().consume()
+
+    if (entitlement === 'ACTIVE') {
+      unlockApp() // entitled → straight in; no wall, no placement, no analytics
+      return
+    }
+
+    // Not entitled → hard gate. Slide the Gated `onboarding` wall up; only its
+    // `feature` closure (a successful subscribe/restore) clears the lock. Errors
+    // keep it locked (fail-closed — see onGateError).
+    gateTimerRef.current = setTimeout(
+      () => {
+        void registerOnboardingPlacement({
+          placement: PAYWALL_PLACEMENTS.onboarding,
+          trigger: 'onboarding_complete',
+          feature: unlockApp,
+        }).catch(onGateError) // fail-closed: keep the lock on a non-onError throw
+      },
+      justOnboarded ? 1000 : 0,
+    )
+  }, [entitlement, registerOnboardingPlacement, unlockApp, onGateError])
 
   // Subscribe to user store
   const getFormattedTimeSinceQuit = useUserStore((state) => state.getFormattedTimeSinceQuit)
@@ -626,14 +678,20 @@ export default function Dashboard() {
         </View>
       </Animated.ScrollView>
 
-      {/* Post-onboarding lock: a full-screen dim overlay that blocks all
-          interaction with the dashboard underneath until the onboarding paywall
-          resolves and `unlockApp` clears it. The user sees their real Bio-Twin
-          result behind the dim ("this is mine") but can't touch it — the hard
-          gate. Rendered last so it sits above the scroll content; it absorbs
-          touches by default (pointerEvents="auto"). */}
+      {/* Post-onboarding lock: a full-screen real blur (expo-blur) that blocks
+          all interaction with the dashboard underneath until the onboarding
+          paywall resolves and `unlockApp` clears it. The user can still make out
+          their real Bio-Twin result through the blur ("this is mine") but can't
+          touch it — the hard gate. Rendered last so it sits above the scroll
+          content; the BlurView absorbs touches by default (pointerEvents="auto").
+          A faint scrim on top of the blur keeps the spinner legible. */}
       {isLocked && (
-        <View
+        <BlurView
+          intensity={48}
+          tint="dark"
+          // iOS blurs natively; Android needs this method or it renders nothing,
+          // leaving only the faint scrim and making the locked gate look unlocked.
+          experimentalBlurMethod="dimezisBlurView"
           style={styles.lockOverlay}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
@@ -642,7 +700,7 @@ export default function Dashboard() {
             size="small"
             color={Colors.neonCyan}
           />
-        </View>
+        </BlurView>
       )}
     </SafeAreaView>
   )
@@ -655,7 +713,9 @@ const styles = StyleSheet.create({
   },
   lockOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(9, 11, 16, 0.82)',
+    // Faint scrim over the blur — deepens the dim and keeps the spinner legible
+    // without fully hiding the Bio-Twin result behind it.
+    backgroundColor: 'rgba(9, 11, 16, 0.35)',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,

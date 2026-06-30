@@ -59,6 +59,49 @@ This is the "see it, can't touch it" moment at peak intent: the user has just se
 their personalized damage score and their own Bio-Twin, and the only way to
 actually use it is to subscribe.
 
+The lock overlay is a real **`expo-blur` `BlurView`** (dark tint + faint scrim),
+not an opaque dim — the user can still make out their Bio-Twin through the blur
+("this is mine") while every touch is absorbed.
+
+## Gate on every launch (not once)
+
+The gate must be evaluated on **every** app entry, not only the mount that
+follows onboarding. An earlier cut gated on the transient
+`onboardingHandoffStore` flag alone, which opened a bypass: a non-subscriber who
+hit the wall, **force-quit the app, and reopened** started a fresh JS session
+with the (non-persisted) flag back at `false`. The main screen's gate effect
+early-returned, the screen rendered **unlocked**, and — since onboarding-complete
+is persisted — they landed straight in the working app for free.
+
+The fix is to gate on **entitlement at every launch**. On every `/(main)` mount
+the screen starts **locked** (the `isLocked` state initializes from the resolved
+entitlement, so there is no unlocked first frame), then reads Superwall's resolved
+`subscriptionStatus`:
+
+- `ACTIVE` (incl. a cached/offline ACTIVE for a known subscriber) → unlock
+  immediately, **without registering** the placement. Subscribers never see the
+  wall and their reopens don't emit `paywall_triggered`/`paywall_skipped`, so the
+  onboarding funnel stays clean.
+- `INACTIVE` → register the Gated `onboarding` placement; the wall slides up and
+  the `feature` closure unlocks only on a successful subscribe/restore.
+- `UNKNOWN` → stay locked and wait; the gate resolves once Superwall settles the
+  status.
+
+The transient flag is demoted to **cosmetic only** — it controls the ~1s
+locked-reveal delay on the first post-onboarding hit; every later re-entry shows
+the wall immediately (delay `0`).
+
+> **Fail-closed on SDK error (revises the original "fail-open" rule).** The
+> non-subscriber path keeps the lock on a registration/SDK error rather than
+> unlocking. This closes a residual bypass — a non-entitled user could otherwise
+> force an error (e.g. launch in airplane mode so the paywall can't load) to slip
+> past the wall. It traps no legitimate subscriber: real subscribers unlock from
+> the cached `ACTIVE` entitlement, independent of the error path. A non-subscriber
+> with no connectivity stays on the locked screen until they reopen with a
+> network — which they need anyway to subscribe. (Note: Superwall's _own_
+> fail-open when a placement has no dashboard config is a separate layer and is
+> intentionally kept, so a misconfigured campaign doesn't brick the app.)
+
 ## How the hard gate works
 
 Superwall's `usePlacement` `feature` closure runs **only when the user is allowed
@@ -70,9 +113,12 @@ through**. With the paywall configured as **Gated** in the dashboard:
 - Paywall shown, user does **not** subscribe → `feature` does **not** run → the
   wall stays up over the locked screen. With the X removed and swipe-dismiss
   disabled, subscribing is the only exit. This is the hard gate.
-- Registration error → `feature` does not run, so an `onError` fallback unlocks
-  the app (fail-open: an SDK failure must never permanently trap a user behind a
-  locked screen).
+- Registration / SDK error → `feature` does not run and we **keep the lock**
+  (fail-closed), so a forced error can't bypass the wall. A real subscriber is
+  unaffected — they unlock from the cached `ACTIVE` entitlement, never via this
+  path — and the gate recovers on the next launch. (See the fail-closed note
+  above; Superwall's own no-config fail-open is a separate, intentionally-kept
+  layer.)
 
 ## The two halves of the work
 
@@ -110,16 +156,24 @@ paywall editor and shares the pairing code.
    then navigate to `/(main)` **unconditionally** (drop the register-to-enter
    logic from this screen).
 
-3. **Main screen (`app/(main)`)** — on mount in the post-onboarding case:
-   - Render in a **locked** state (dimmed/blurred, interactions blocked).
-   - After a short delay (~1s), register the `onboarding` placement via
-     `useTrackedPlacement` with `onError` fail-open.
-   - The `feature` closure (and `onError`) **unlocks** the screen (clears the
-     locked state) rather than navigating.
+3. **Main screen (`app/(main)`)** — on **every** mount (gate-on-launch, not just
+   the first post-onboarding one):
+   - Initialize the **locked** state from the resolved entitlement (locked unless
+     already `ACTIVE`) so there is no unlocked first frame. The lock is an
+     `expo-blur` `BlurView` overlay (`experimentalBlurMethod="dimezisBlurView"`
+     for Android) with interactions blocked.
+   - Read `useUser().subscriptionStatus`. `ACTIVE` → unlock without registering.
+     `INACTIVE` → register the `onboarding` placement via `useTrackedPlacement`
+     (with `onError` fail-open). `UNKNOWN` → wait.
+   - Delay the register by ~1s **only** on the first post-onboarding hit (the
+     transient `onboardingHandoffStore` flag); otherwise fire immediately
+     (delay `0`). The flag controls the reveal delay only — never whether the
+     gate fires.
+   - The `feature` closure (and `onError`) **unlocks** the screen rather than
+     navigating.
 
-   The exact lock-state mechanism (an overlay/context flag vs. an entitlement
-   gate) is an implementation choice for the build step; the behavior above is the
-   contract.
+   The lock-state mechanism (a local overlay flag here) is an implementation
+   choice; the behavior above is the contract.
 
 ## What stays the same
 
@@ -133,9 +187,12 @@ paywall_dismissed / paywall_skipped` with `trigger: 'onboarding_complete'`.
 
 ## Edge cases
 
-- **Superwall SDK error / no config:** `onError` (and Superwall's own fail-open on
-  a missing placement config) unlocks the main screen. A misconfigured dashboard
-  fails open to access rather than trapping users behind a permanent lock.
+- **Superwall SDK / registration error:** the gate stays **locked** (fail-closed)
+  so a forced error can't bypass the wall; a real subscriber is unaffected (they
+  unlock from the cached `ACTIVE` entitlement) and the gate recovers on the next
+  launch. **No dashboard config for the placement** is a separate layer: Superwall
+  itself runs the `feature` closure → unlock, so a misconfigured campaign doesn't
+  brick the app rather than trapping users.
 - **Reduce Motion:** `CalibrationAnim` already honors it; `onComplete` timing is
   unchanged, so the navigate-then-wall sequence fires identically.
 
@@ -149,8 +206,12 @@ paywall_dismissed / paywall_skipped` with `trigger: 'onboarding_complete'`.
   Restore.
 - Subscribing (or restoring) → the main screen **unlocks** and is fully usable.
 - Declining → the wall stays over the locked screen; the app cannot be used.
-- A forced registration error still unlocks the screen (fail-open).
+- A forced registration error keeps the screen **locked** (fail-closed); a real
+  subscriber still unlocks from the cached `ACTIVE` entitlement.
 - The funnel events fire with `trigger: 'onboarding_complete'`.
+- **No force-quit bypass:** a non-subscriber who hits the wall, force-quits, and
+  reopens lands back on the **locked** screen with the wall — never in the
+  unlocked app. A subscriber reopening unlocks instantly without seeing the wall.
 
 ## Out of scope
 

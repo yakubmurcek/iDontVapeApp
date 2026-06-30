@@ -23,10 +23,12 @@ export const PAYWALL_PLACEMENTS = {
   /** Fires on the 2nd or later relapse (pattern detected). */
   relapseCycle: 'relapse_cycle',
   /**
-   * Fires once after onboarding, from the locked main screen: the main screen
-   * renders in a locked state and this wall slides up over it ~1s later.
-   * Configured as a Gated paywall in the dashboard — it is the hard gate into
-   * the app, so the user must subscribe (monthly or yearly) to unlock. No trial.
+   * The hard entry gate. The locked main screen registers this on EVERY launch
+   * for **non-entitled** users (the screen gates on resolved `subscriptionStatus`,
+   * so ACTIVE subscribers unlock without ever firing it). Configured as a Gated
+   * paywall in the dashboard — the wall slides up and its `feature` closure
+   * unlocks only on a successful subscribe/restore (monthly or yearly). No trial.
+   * The ~1s reveal delay only plays on the first hit right after onboarding.
    */
   onboarding: 'onboarding',
 } as const
