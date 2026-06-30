@@ -15,6 +15,7 @@ import { Colors } from '@/constants/Colors'
 import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
 import { RecoveryMilestone } from '@/constants/milestones'
 import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
+import { useOnboardingHandoffStore } from '@/store/onboardingHandoffStore'
 import { useScanStore } from '@/store/scanStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
@@ -36,6 +37,7 @@ import {
 } from 'lucide-react-native'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  ActivityIndicator,
   Alert,
   AppState,
   AppStateStatus,
@@ -61,7 +63,7 @@ const PARALLAX_SCROLL_DISTANCE = 300
 export default function Dashboard() {
   const router = useRouter()
 
-  // Superwall paywall placement
+  // Superwall paywall placement (mid-session day-3 campaign trigger)
   const { registerPlacement } = useTrackedPlacement({
     onError: (err) => {
       if (__DEV__) console.error('Paywall Error:', err)
@@ -73,6 +75,40 @@ export default function Dashboard() {
       if (__DEV__) console.log('Paywall Dismissed:', info, 'Result:', result)
     },
   })
+
+  // Locked-screen-then-wall: when the user lands here straight from onboarding,
+  // the dashboard renders LOCKED (a dimming overlay blocks all interaction) and
+  // the hard-gate `onboarding` paywall slides up over it ~1s later. The wall's
+  // `feature` closure — which Superwall runs only when the user is allowed
+  // through (entitled / just subscribed / holdout / no config) — UNLOCKS the
+  // screen rather than navigating. A registration error fails open the same way.
+  const [isLocked, setIsLocked] = useState(false)
+  const unlockApp = useCallback(() => setIsLocked(false), [])
+
+  // Separate placement instance so its fail-open `onError` unlocks the screen
+  // without disturbing the day-3 trigger's own error handling above.
+  const { registerPlacement: registerOnboardingPlacement } = useTrackedPlacement({
+    onError: unlockApp,
+  })
+
+  // Fire the onboarding gate exactly once, on the mount that follows onboarding.
+  // We read+consume the transient hand-off flag via getState() inside a mount-
+  // only effect: consuming it through a store selector would re-render and tear
+  // down this effect (cancelling the timer), so we intentionally do not depend
+  // on it. The flag is non-persisted, so a later app reopen never re-locks.
+  useEffect(() => {
+    if (!useOnboardingHandoffStore.getState().consume()) return
+    setIsLocked(true)
+    const timer = setTimeout(() => {
+      void registerOnboardingPlacement({
+        placement: PAYWALL_PLACEMENTS.onboarding,
+        trigger: 'onboarding_complete',
+        feature: unlockApp,
+      }).catch(unlockApp) // belt-and-suspenders fail-open on a non-onError throw
+    }, 1000)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Subscribe to user store
   const getFormattedTimeSinceQuit = useUserStore((state) => state.getFormattedTimeSinceQuit)
@@ -589,6 +625,25 @@ export default function Dashboard() {
           </View>
         </View>
       </Animated.ScrollView>
+
+      {/* Post-onboarding lock: a full-screen dim overlay that blocks all
+          interaction with the dashboard underneath until the onboarding paywall
+          resolves and `unlockApp` clears it. The user sees their real Bio-Twin
+          result behind the dim ("this is mine") but can't touch it — the hard
+          gate. Rendered last so it sits above the scroll content; it absorbs
+          touches by default (pointerEvents="auto"). */}
+      {isLocked && (
+        <View
+          style={styles.lockOverlay}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <ActivityIndicator
+            size="small"
+            color={Colors.neonCyan}
+          />
+        </View>
+      )}
     </SafeAreaView>
   )
 }
@@ -597,6 +652,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#090B10',
+  },
+  lockOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(9, 11, 16, 0.82)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
   },
   scrollView: {
     flex: 1,
