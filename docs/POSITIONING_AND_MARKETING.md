@@ -2,7 +2,7 @@
 
 ## Context
 
-You are pre-launch (TestFlight) with a quit-vaping app whose hero feature is **Bio-Twin** — a sci-fi 3D wireframe of the user's organs healing in real time, driven by their declared usage history and a per-minute recovery model. The codebase already implements: damage modeling, 17-milestone recovery timeline, Bio-Twin organ views (lungs/heart/blood vessels), daily scan loop with deltas, SOS craving intervention, milestone celebrations, founder-authored onboarding ("Yakub built this for himself"), and Superwall+RevenueCat day-3 paywall. The four planned channels — founder TikTok, paid social, influencer drops, Reddit/Discord — are all live constraints. Name is decided (see §4): **"I Don't Vape"** is the product name, **"Bio-Twin"** the feature name. Scope is positioning AND product improvements.
+You are pre-launch (TestFlight) with a quit-vaping app whose hero feature is **Bio-Twin** — a sci-fi 3D wireframe of the user's organs healing in real time, driven by their declared usage history and a per-minute recovery model. The codebase already implements: damage modeling, 17-milestone recovery timeline, Bio-Twin organ views (lungs/heart/blood vessels), daily scan loop with deltas, SOS craving intervention, milestone celebrations, founder-authored onboarding ("Yakub built this for himself"), and a Superwall+RevenueCat onboarding hard paywall (no free trial; Monthly + Yearly). The four planned channels — founder TikTok, paid social, influencer drops, Reddit/Discord — are all live constraints. Name is decided (see §4): **"I Don't Vape"** is the product name, **"Bio-Twin"** the feature name. Scope is positioning AND product improvements.
 
 The brief assumes one thing: **the Bio-Twin visualization is the only real moat.** Every recommendation that follows protects, sharpens, or amplifies that moat. Generic quit-app features (streak counters, money saved, breathing exercises) are table stakes — copyable in a weekend. The visualization is not.
 
@@ -149,12 +149,19 @@ Cadence: 5–7 posts/week for first 90 days. One will hit. Keep going.
 
 ## 7. Pricing & monetization
 
-Current setup is sound (Superwall + RevenueCat, day-3 paywall). Tweaks to test:
+> **Decided (2026-06-30): onboarding hard paywall — no free trial, Monthly + Yearly.**
+> Everyone past onboarding is a subscriber; there is no free tier. The wall fires
+> at the end of onboarding (main screen renders locked, then the paywall slides up
+> over it). The bets below predate this; the freemium- and trial-flavored ones are
+> **superseded** and kept only for historical context. See
+> `docs/superpowers/specs/2026-06-29-onboarding-hard-paywall-design.md`.
 
-- **Counter-intuitive bet: put the daily scan behind the paywall.** Free users see the dashboard + 1 weekly scan. The thing that makes the app special should be what converts. Most apps put their best feature free and paywall mediocre features — invert this.
-- **Lifetime pricing should be aggressive** ($149–249). Quitters _want to be done forever_, not subscribe forever. The subscription model fights your brand. Lifetime reinforces "you'll never need this app again because you'll quit." Counterintuitive marketing win.
+Pricing model (Superwall + RevenueCat, onboarding hard wall). Tweaks to test:
+
+- **~~Counter-intuitive bet: put the daily scan behind the paywall, free users see the dashboard + 1 weekly scan.~~** _Superseded by the hard wall — there are no free users past onboarding; the entire app is behind the wall._
+- **Lifetime pricing should be aggressive** ($149–249). Quitters _want to be done forever_, not subscribe forever. The subscription model fights your brand. Lifetime reinforces "you'll never need this app again because you'll quit." Counterintuitive marketing win. _(A lifetime tier is compatible with the Monthly + Yearly wall — add it as a third option, don't replace yearly.)_
 - **Yearly: test $59.99 / $79.99 / $99.99.** The visual is premium-feeling — don't underprice. Bottom of range underestimates willingness to pay.
-- **7-day free trial, not free forever.** Quit attempts cluster around days 0–7. Trial covers the entire emotional peak.
+- **No free trial.** Straight paid (Monthly + Yearly). Matches the category — most vape/quit apps run a no-trial hard wall — and avoids the App-Store intro-offer approval dependency and trial-abuse/refund risk.
 - **No referral discount.** Referrals devalue the brand for a $5 credit. If you do referrals, give _the referrer_ extra Bio-Twin features (vanity, not money).
 
 ---
@@ -187,7 +194,7 @@ Current setup is sound (Superwall + RevenueCat, day-3 paywall). Tweaks to test:
 - **12-step / recovery-program language.** Wrong audience.
 - **Cigarette quitting features.** Vaping is the wedge — staying narrow is a feature.
 - **Email newsletter / lead magnets.** Signals "marketer" not "builder."
-- **"Free forever" tier with limits.** Devalues the visualization. Trial is enough.
+- **"Free forever" tier with limits.** Devalues the visualization. The hard wall is the model.
 - **Community feed in v1.** Premature; the founder narrative IS the community for now.
 
 ---
@@ -208,7 +215,7 @@ Ranked by signal quality, highest first:
 
 1. **Unprompted attribution.** Do users in r/QuitVaping describe your app as "the one with the Bio-Twin" without you prompting? If yes, the wedge is named correctly. If no, the name/positioning needs work.
 2. **Share rate.** % of users who export a milestone artifact within 7 days. Target: 15%+.
-3. **Day-3 paywall conversion.** Free → paid. Target: 5%+ (industry baseline 2–3% for quit apps).
+3. **Onboarding paywall conversion.** Onboarding-complete → paid. Target: 5%+ (industry baseline 2–3% for quit apps). Note: a hard wall converts a _smaller, higher-intent_ slice at a higher rate — read it alongside onboarding-completion drop-off, not in isolation.
 4. **Day-7 retention.** Target: 40%+. The Bio-Twin daily scan is the retention loop — if D7 is below 30%, the visual isn't sticky enough or the daily reason-to-open is weak.
 5. **TikTok save rate** on Bio-Twin demo videos vs. other content. Saves > likes for utility apps. Save rate >2% means the creative is landing.
 6. **App Store conversion rate.** Listing view → install. Target: 35%+ for mobile health.

@@ -83,7 +83,7 @@ What you do with this:
   - Badge unlocks at milestones
   - "Supportive community" + tips + wins-sharing
   - Covers disposables, pods, e-liquid refills
-- **Woke Enterprises (developer):** Owned by parents who lost a child to vaping-related illness — **anti-vape education is the brand story.** This is a *different* positioning lane from iDontVape. The Bio-Twin visualization aligns with their narrative but exceeds it on depth.
+- **Woke Enterprises (developer):** Owned by parents who lost a child to vaping-related illness — **anti-vape education is the brand story.** This is a _different_ positioning lane from iDontVape. The Bio-Twin visualization aligns with their narrative but exceeds it on depth.
 - **What this means for iDontVape:**
   - Last update 2026-06-03 — actively maintained
   - Community-first, not education-first
@@ -111,7 +111,7 @@ What you do with this:
   - Free + no ads
 - **Compliance:** ORCHA app library featured, Cyber Essentials certified. W3C validated.
 - **What this means for iDontVape:**
-  - **13-year-old app** with 8M downloads — the moat. Beating this on user acquisition in the *smoking* niche is impossible.
+  - **13-year-old app** with 8M downloads — the moat. Beating this on user acquisition in the _smoking_ niche is impossible.
   - **But Smoke Free is smoking-centric**, not vape-native — the vape adaptation is open
   - Last update 1 week ago — actively maintained
   - **7-language footprint** is a serious asset; iDontVape has 1 language
@@ -348,82 +348,82 @@ What you do with this:
 
 ### 2.1 The 2026 release / update pattern
 
-| App | Last update | Recency signal |
-|---|---|---|
-| Reset Hypnosis (2026 release) | 2026-05-19 | 1 month ago — **fresh** |
-| Days Since | 2026-06-15 | **3 days ago** — actively maintained |
-| Smoke Free | 2026-06-11 | 1 week ago |
-| I Am Sober | 2026-06-10 | 1 week ago |
-| Kwit | 2026-06-09 | 1 week ago |
-| QuitNow! | 2026-06-07 | 2 weeks ago |
-| Pelago Health | 2026-06-07 | 2 weeks ago |
-| Escape the Vape | 2026-06-03 | 3 weeks ago |
-| QuitSure | 2026-05-21 | 1 month ago |
-| My QuitBuddy | 2026-05-18 | 1 month ago |
-| PuffPal | 2026-04-10 | 2 months ago |
-| Quit Vaping (Kopp) | 2026-04-24 | 2 months ago |
+| App                           | Last update | Recency signal                       |
+| ----------------------------- | ----------- | ------------------------------------ |
+| Reset Hypnosis (2026 release) | 2026-05-19  | 1 month ago — **fresh**              |
+| Days Since                    | 2026-06-15  | **3 days ago** — actively maintained |
+| Smoke Free                    | 2026-06-11  | 1 week ago                           |
+| I Am Sober                    | 2026-06-10  | 1 week ago                           |
+| Kwit                          | 2026-06-09  | 1 week ago                           |
+| QuitNow!                      | 2026-06-07  | 2 weeks ago                          |
+| Pelago Health                 | 2026-06-07  | 2 weeks ago                          |
+| Escape the Vape               | 2026-06-03  | 3 weeks ago                          |
+| QuitSure                      | 2026-05-21  | 1 month ago                          |
+| My QuitBuddy                  | 2026-05-18  | 1 month ago                          |
+| PuffPal                       | 2026-04-10  | 2 months ago                         |
+| Quit Vaping (Kopp)            | 2026-04-24  | 2 months ago                         |
 
 **Insight:** Every top competitor except PuffPal and Quit Vaping updated within the last 30 days. **The niche is actively competitive in 2026.** A new entrant has to ship quality updates at the same cadence.
 
 ### 2.2 Minimum iOS version distribution
 
-| Min iOS | Apps |
-|---|---|
-| 13.0 (very broad) | My QuitBuddy |
-| 15.0 | Quit Vaping (Kopp), Reset Hypnosis |
-| 15.1 | Escape the Vape, I Am Sober, PuffPal |
-| 15.6 | QuitNow! |
-| 16.0 | Smoke Free, Smoke Free DE |
-| 16.1 | QuitSure |
-| 16.6 (latest only) | Pelago Health |
-| 18.1 (cutting edge) | Kwit |
+| Min iOS             | Apps                                 |
+| ------------------- | ------------------------------------ |
+| 13.0 (very broad)   | My QuitBuddy                         |
+| 15.0                | Quit Vaping (Kopp), Reset Hypnosis   |
+| 15.1                | Escape the Vape, I Am Sober, PuffPal |
+| 15.6                | QuitNow!                             |
+| 16.0                | Smoke Free, Smoke Free DE            |
+| 16.1                | QuitSure                             |
+| 16.6 (latest only)  | Pelago Health                        |
+| 18.1 (cutting edge) | Kwit                                 |
 
 **Insight:** The category median is iOS 15.1-16.0. iDontVape's `deploymentTarget: '15.1'` (from `app.config.ts`) is right in the middle — well-positioned.
 
 ### 2.3 Language footprint vs. user ratings
 
-| App | Languages | US ratings | Notes |
-|---|---|---|---|
-| I Am Sober | 25 | 180,138 | Max language footprint, max ratings |
-| QuitNow! | 13+ | 13,482 | 2nd biggest language footprint |
-| Smoke Free | 7 | 57,209 | EN, FR, DE, PT, RU, ES, CY |
-| Kwit | 8+ | 2,774 | NL, EN, FR, DE, IT, JA, PT, RU |
-| Smoke Free DE | 6 | 11,365 | EN, FR, DE, PL, RU, ES |
-| QuitSure | 7 | 1,490 | EN, FR, DE, HI, JA, PT, ES |
-| Pelago Health | 2 | 5,177 | EN, ES (B2B-driven, smaller surface) |
-| My QuitBuddy | 1 (EN) | 6,171 (AU) | Single-language but AU gov anchor |
-| Quit Vaping (Kopp) | 1 (EN) | 11,497 | Single-language, US-focused |
-| Days Since | 1 (EN) | 18,131 | Single-language, generalist |
-| Escape the Vape | 1 (EN) | 1,807 | Single-language, US-focused |
-| PuffPal | 1 (EN) | 10 | Brand new |
-| Reset Hypnosis | 1 (EN) | 5 | Brand new |
+| App                | Languages | US ratings | Notes                                |
+| ------------------ | --------- | ---------- | ------------------------------------ |
+| I Am Sober         | 25        | 180,138    | Max language footprint, max ratings  |
+| QuitNow!           | 13+       | 13,482     | 2nd biggest language footprint       |
+| Smoke Free         | 7         | 57,209     | EN, FR, DE, PT, RU, ES, CY           |
+| Kwit               | 8+        | 2,774      | NL, EN, FR, DE, IT, JA, PT, RU       |
+| Smoke Free DE      | 6         | 11,365     | EN, FR, DE, PL, RU, ES               |
+| QuitSure           | 7         | 1,490      | EN, FR, DE, HI, JA, PT, ES           |
+| Pelago Health      | 2         | 5,177      | EN, ES (B2B-driven, smaller surface) |
+| My QuitBuddy       | 1 (EN)    | 6,171 (AU) | Single-language but AU gov anchor    |
+| Quit Vaping (Kopp) | 1 (EN)    | 11,497     | Single-language, US-focused          |
+| Days Since         | 1 (EN)    | 18,131     | Single-language, generalist          |
+| Escape the Vape    | 1 (EN)    | 1,807      | Single-language, US-focused          |
+| PuffPal            | 1 (EN)    | 10         | Brand new                            |
+| Reset Hypnosis     | 1 (EN)    | 5          | Brand new                            |
 
 **Insight:** **The biggest ratings winners ship more languages.** I Am Sober's 25-language footprint directly correlates with 180k US ratings (a US user searching in any language finds it). **iDontVape should ship EN + DE + FR + ES + IT by Q4 2026** to be competitive. The DE-EN-FR-ES-IT bundle costs ~€3,000-6,000 (per deep-dive §8.1) and unlocks the biggest untapped markets.
 
 ### 2.4 What's the SAME across all 12 apps
 
-| Universal feature | Present in |
-|---|---|
-| Day / streak counter | All 12 |
-| Money saved calculator | 11/12 (all except Pelago Health B2B) |
-| Health recovery timeline | 11/12 (all except QuitSure's CBT-program model) |
-| Achievement / badge system | 10/12 |
+| Universal feature           | Present in                                        |
+| --------------------------- | ------------------------------------------------- |
+| Day / streak counter        | All 12                                            |
+| Money saved calculator      | 11/12 (all except Pelago Health B2B)              |
+| Health recovery timeline    | 11/12 (all except QuitSure's CBT-program model)   |
+| Achievement / badge system  | 10/12                                             |
 | Community / buddies / forum | 9/12 (QuitSure, Pelago, Reset Hypnosis skip this) |
-| Notification reminders | Implicit (industry standard) |
-| Dark mode | Implicit |
+| Notification reminders      | Implicit (industry standard)                      |
+| Dark mode                   | Implicit                                          |
 
 ### 2.5 What's MISSING from the entire competitive landscape
 
-| Gap | Notes |
-|---|---|
-| **3D organ recovery visualization** | **iDontVape's wedge.** No competitor has this. |
-| Vape-specific science timeline (20 min → heart rate drops → 12 hr → CO normalizes → ...) | Generic "health recovery" copy exists but no vivid visualization |
-| Visual age / "lungs aged X years younger" reframe | None |
-| Onboarding-time interactive health education | Pelago's clinician-supervision is closest but not on-device education |
-| Founder-led / anti-vape education brand (vs. counter app) | Escape the Vape is closest, but their content is testimonials not science |
-| Privacy-first positioning (no data, no account required) | Days Since is closest, but no prominent claim |
+| Gap                                                                                      | Notes                                                                     |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **3D organ recovery visualization**                                                      | **iDontVape's wedge.** No competitor has this.                            |
+| Vape-specific science timeline (20 min → heart rate drops → 12 hr → CO normalizes → ...) | Generic "health recovery" copy exists but no vivid visualization          |
+| Visual age / "lungs aged X years younger" reframe                                        | None                                                                      |
+| Onboarding-time interactive health education                                             | Pelago's clinician-supervision is closest but not on-device education     |
+| Founder-led / anti-vape education brand (vs. counter app)                                | Escape the Vape is closest, but their content is testimonials not science |
+| Privacy-first positioning (no data, no account required)                                 | Days Since is closest, but no prominent claim                             |
 
-**Strategic takeaway:** The 3D Bio-Twin is the moat. The "no-data, on-device-only" privacy claim is a *secondary* moat that aligns with EU GDPR + UK age-verification regulatory momentum. **iDontVape should lead with Bio-Twin and reinforce with privacy.**
+**Strategic takeaway:** The 3D Bio-Twin is the moat. The "no-data, on-device-only" privacy claim is a _secondary_ moat that aligns with EU GDPR + UK age-verification regulatory momentum. **iDontVape should lead with Bio-Twin and reinforce with privacy.**
 
 ### 2.6 Pricing architecture inference (iTunes base price = Free for all)
 
@@ -433,7 +433,12 @@ pricing tier numbers in the deep-dive report come from competitor website
 WebFetches (4 verified: Smoke Free £19.99 lifetime, Kwit €4.99/mo, etc.)
 and from the EU agent's full review of the UK/EU stores.
 
+> **Superseded (2026-06-30):** the product decision is a **no-trial onboarding hard
+> paywall (Monthly + Yearly)** — see `docs/superpowers/specs/2026-06-29-onboarding-hard-paywall-design.md`.
+> The trial line below is historical research, not current guidance.
+
 **iDontVape launch pricing recommendation (re-verified from competitor data):**
+
 - Monthly: **$4.99** (matches Kwit, Smoke Free, I Am Sober — the median)
 - Yearly: **$29.99** (40% off vs monthly — matches the Smoke Free / Kwit pattern)
 - Lifetime: **$49.99** (below the I Am Sober $99.99 ceiling, above the Smoke Free $59.99)
@@ -444,7 +449,7 @@ and from the EU agent's full review of the UK/EU stores.
 
 ## 3. What's STILL blocked (gaps to close when WebSearch recovers)
 
-The 3 of 5 originally-declared gaps remain. Two of them are *not* partially
+The 3 of 5 originally-declared gaps remain. Two of them are _not_ partially
 addressable from iTunes + competitor websites; they require sources I cannot
 reach in this environment.
 
@@ -455,6 +460,7 @@ bot-detection, Reddit is hard-blocked. **No verified creator names,
 follower counts, view counts, or brand-deal rates could be gathered.**
 
 The senior-marketer move (when unblocked):
+
 - WebFetch on `tiktok.com/@[handle]` for each verified quit-vaping creator
   (the niche has ~10-30 known handles; verify by direct URL once WebSearch
   recovers)
@@ -475,6 +481,7 @@ gathered.**
 
 The deep-dive §4.6 used 2-year-old directional priors. They are reasonable
 ranges but not current. To get current numbers:
+
 - Subscribe to AppsFlyer Performance Index (free annual report)
 - Subscribe to Adjust Mobile App Trends (free annual report)
 - Subscribe to Liftoff Creative Benchmarks (free annual report)
@@ -491,6 +498,7 @@ www.reddit.com). **No verified subreddit subscriber counts could be
 gathered.**
 
 To get them, options:
+
 - `old.reddit.com/r/[name]/` (sometimes works around the block)
 - Pushshift API (was offline in mid-2024; status unclear)
 - Manual via browser
@@ -502,35 +510,36 @@ estimates in the deep-dive §5.1 are directional.
 
 ## 4. Honest summary of what's now in this report
 
-| Angle | Status |
-|---|---|
-| **US App Store data (top 25+ apps)** | ✅ Verified iTunes API |
-| **UK App Store data (15+ apps)** | ✅ Verified iTunes API |
-| **DE/FR/NL/ES/IT/PL App Store data** | ✅ Verified iTunes API |
-| **AU/NZ/IN/JP/KR/SG/HK App Store data** | ✅ Verified iTunes API |
-| **UK Tobacco and Vapes Act 2026** | ✅ Verified Wikipedia + UK Gov |
-| **EU TPD + country-level bans** | ✅ Verified Wikipedia + EUR-Lex |
-| **AU My QuitBuddy gov endorsement** | ✅ Verified iTunes sellerName |
-| **Kwit WHO validation** | ✅ Verified kwit.app WebFetch + iTunes description |
-| **Smoke Free marketing + 8M downloads** | ✅ Verified smokefreeapp.com WebFetch + iTunes |
-| **Escape the Vape Woke Appz backstory** | ✅ Verified wokeappz.com WebFetch + iTunes |
-| **QuitNow! B2B partnerships + Strava** | ✅ Verified quitnow.app WebFetch + iTunes |
-| **Top 12 competitor marketing copy** | ✅ Verified iTunes API (this supplement) |
-| **Top 12 competitor pricing architecture** | ✅ Inferred from iTunes + 4 website WebFetches |
-| **2026 release / update pattern** | ✅ Verified iTunes releaseDate + currentVersionReleaseDate |
-| **Minimum iOS distribution** | ✅ Verified iTunes minimumOsVersion |
-| **Language footprint vs. ratings correlation** | ✅ Verified iTunes languageCodesISO2A |
-| **Universal features (counter, savings, health timeline)** | ✅ Verified across 12 descriptions |
-| **Missing features (3D Bio-Twin wedge)** | ✅ Verified — no competitor has it |
-| **Creator / influencer landscape** | ❌ Blocked — gap remains |
-| **Reddit subscriber counts** | ❌ Blocked — gap remains |
-| **Current 2026 CPI/CPM benchmarks** | ❌ Blocked — gap remains |
-| **Competitor ad creative** | ⚠️ Partial — competitor websites revealed positioning but no live ad screenshots |
+| Angle                                                      | Status                                                                           |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **US App Store data (top 25+ apps)**                       | ✅ Verified iTunes API                                                           |
+| **UK App Store data (15+ apps)**                           | ✅ Verified iTunes API                                                           |
+| **DE/FR/NL/ES/IT/PL App Store data**                       | ✅ Verified iTunes API                                                           |
+| **AU/NZ/IN/JP/KR/SG/HK App Store data**                    | ✅ Verified iTunes API                                                           |
+| **UK Tobacco and Vapes Act 2026**                          | ✅ Verified Wikipedia + UK Gov                                                   |
+| **EU TPD + country-level bans**                            | ✅ Verified Wikipedia + EUR-Lex                                                  |
+| **AU My QuitBuddy gov endorsement**                        | ✅ Verified iTunes sellerName                                                    |
+| **Kwit WHO validation**                                    | ✅ Verified kwit.app WebFetch + iTunes description                               |
+| **Smoke Free marketing + 8M downloads**                    | ✅ Verified smokefreeapp.com WebFetch + iTunes                                   |
+| **Escape the Vape Woke Appz backstory**                    | ✅ Verified wokeappz.com WebFetch + iTunes                                       |
+| **QuitNow! B2B partnerships + Strava**                     | ✅ Verified quitnow.app WebFetch + iTunes                                        |
+| **Top 12 competitor marketing copy**                       | ✅ Verified iTunes API (this supplement)                                         |
+| **Top 12 competitor pricing architecture**                 | ✅ Inferred from iTunes + 4 website WebFetches                                   |
+| **2026 release / update pattern**                          | ✅ Verified iTunes releaseDate + currentVersionReleaseDate                       |
+| **Minimum iOS distribution**                               | ✅ Verified iTunes minimumOsVersion                                              |
+| **Language footprint vs. ratings correlation**             | ✅ Verified iTunes languageCodesISO2A                                            |
+| **Universal features (counter, savings, health timeline)** | ✅ Verified across 12 descriptions                                               |
+| **Missing features (3D Bio-Twin wedge)**                   | ✅ Verified — no competitor has it                                               |
+| **Creator / influencer landscape**                         | ❌ Blocked — gap remains                                                         |
+| **Reddit subscriber counts**                               | ❌ Blocked — gap remains                                                         |
+| **Current 2026 CPI/CPM benchmarks**                        | ❌ Blocked — gap remains                                                         |
+| **Competitor ad creative**                                 | ⚠️ Partial — competitor websites revealed positioning but no live ad screenshots |
 
-The supplement fills in **competitor marketing copy + feature parity audit
-+ positioning contrast + 2026 velocity signal + language footprint analysis**.
-It does NOT fill in **creator names / follower counts / current CPI / Reddit
-sizes / Meta Ad Library scrapes**.
+The supplement fills in \*\*competitor marketing copy + feature parity audit
+
+- positioning contrast + 2026 velocity signal + language footprint analysis**.
+  It does NOT fill in **creator names / follower counts / current CPI / Reddit
+  sizes / Meta Ad Library scrapes\*\*.
 
 ---
 
@@ -605,6 +614,7 @@ is grounded in verified data up to the channel-level details, with
 directional priors only where unavoidable.
 
 **Next concrete moves for iDontVape:**
+
 1. Wire `utils/shareCard.ts` to a home-screen share button (P0)
 2. Rename app per the positioning doc
 3. Ship EN-only first, then DE+FR+ES+IT in Q4

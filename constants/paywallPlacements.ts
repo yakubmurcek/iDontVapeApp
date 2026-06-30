@@ -23,9 +23,10 @@ export const PAYWALL_PLACEMENTS = {
   /** Fires on the 2nd or later relapse (pattern detected). */
   relapseCycle: 'relapse_cycle',
   /**
-   * Fires once at the end of onboarding, right after the calibration damage
-   * reveal. Configured as a Gated paywall in the dashboard — it is the hard
-   * gate into the app, so the user must subscribe (start the trial) to proceed.
+   * Fires once after onboarding, from the locked main screen: the main screen
+   * renders in a locked state and this wall slides up over it ~1s later.
+   * Configured as a Gated paywall in the dashboard — it is the hard gate into
+   * the app, so the user must subscribe (monthly or yearly) to unlock. No trial.
    */
   onboarding: 'onboarding',
 } as const

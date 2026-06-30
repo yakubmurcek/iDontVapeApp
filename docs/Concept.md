@@ -10,7 +10,7 @@
 - differentiate from all other, analyze competitors in vaping + smoking
 - market as made by a vape user who made this to quit himself, market like that reels on TikTok
 - paid subscription, lifetime + yearly (4 months free just now) + monthly
-- paywall displayed at the right time, as often as RevenueCat recommends and good situations
+- onboarding hard paywall: after the calibration reveal the main screen renders locked, then the paywall slides up over it — subscribing is the only way in (no free trial). Mid-session soft paywalls stay as secondary prompts.
 
 # Onboarding Flow
 
