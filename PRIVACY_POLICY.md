@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: June 6, 2026**
+**Last updated: July 1, 2026**
 
 ## Introduction
 
@@ -76,17 +76,20 @@ above.
 - Turning analytics off stops all further collection and resets the anonymous
   profile on your device.
 
-## 3. Anonymous crash & error diagnostics (Sentry)
+## 3. Anonymous crash, error & performance diagnostics (Sentry)
 
-To find and fix bugs and crashes, we collect **anonymous crash and error
-diagnostics** using [Sentry](https://sentry.io/privacy/). This data is processed
-on Sentry's **European (EU) infrastructure.**
+To find and fix bugs, crashes, and slowness, we collect **anonymous crash,
+error, and performance diagnostics** using [Sentry](https://sentry.io/privacy/).
+This data is processed on Sentry's **European (EU) infrastructure.**
 
 **What this includes:**
 
 - **Crash and error reports:** the type of error, a technical stack trace, and a
   short trail of the in-app events leading up to it (for example, the screens you
   moved through).
+- **Performance and timing diagnostics:** anonymous traces such as app-launch
+  time, screen-navigation timing, and slow- or frozen-frame rates, collected at a
+  low sampling rate to help us keep the app fast.
 - **Device and app context:** device model, operating-system version, app
   version, and device language/region settings.
 
@@ -97,7 +100,7 @@ on Sentry's **European (EU) infrastructure.**
 - Your **IP address** — we disable Sentry's collection of it — and we capture
   **no screenshots and no session recordings.**
 
-**Your consent and control:** crash diagnostics are governed by the **same
+**Your consent and control:** these diagnostics are governed by the **same
 privacy switch** as usage analytics — off until you opt in within the EEA/UK,
 on by default elsewhere, and switched off at any time in **Settings → Privacy.**
 
