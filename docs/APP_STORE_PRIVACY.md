@@ -75,6 +75,6 @@ described in `PRIVACY_POLICY.md`.
 ## Cross-references
 
 - Canonical policy text: `PRIVACY_POLICY.md` (paste into the public Notion page).
-- Live policy URL: <https://www.notion.so/maxumstudio/I-Don-t-Vape-30009476efc080018063ff9ead5cc761>
+- Live policy URL: <https://yakubmurcek.github.io/iDontVapeApp/>
 - In-app link constant: `constants/links.ts` → `PRIVACY_POLICY_URL` (shown in
   Settings → Privacy and the analytics consent prompt).
