@@ -37,6 +37,14 @@ const DSN =
 let initialized = false
 let consentGranted = false
 
+// Navigation tracing (screen-navigation timing spans, as disclosed in the
+// privacy policy). Created once so app/_layout.tsx can register the router's
+// navigation container on it. Time-to-initial-display needs native — off in
+// Expo Go.
+export const navigationIntegration = Sentry.reactNavigationIntegration({
+  enableTimeToInitialDisplay: !isRunningInExpoGo(),
+})
+
 /**
  * Pure + testable gate: may crash reporting run at all? Requires a configured
  * DSN AND granted consent. Defaults read module state; args exist for tests.
@@ -69,6 +77,7 @@ export function initSentry(): void {
       tracesSampleRate: __DEV__ ? 1.0 : 0.1,
       // Slow/frozen-frame tracking is a native feature — unavailable in Expo Go.
       enableNativeFramesTracking: !isRunningInExpoGo(),
+      integrations: (defaults) => [...defaults, navigationIntegration],
       debug: false,
       // Honour consent for JS-layer events (mid-session opt-out works
       // instantly). Native hard crashes bypass these hooks — see file header.
