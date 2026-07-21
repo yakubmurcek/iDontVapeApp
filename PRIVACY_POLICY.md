@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: July 1, 2026**
+**Last updated: July 21, 2026**
 
 ## Introduction
 
@@ -11,9 +11,10 @@ choices you have.
 
 The short version: **almost everything stays on your device.** We run no account
 system and no server that stores your personal information. The only data that
-leaves your device is (1) anonymous, consent-based usage analytics, (2) anonymous,
-consent-based crash diagnostics, and (3) the information needed to process
-subscriptions. Each is described in detail below.
+leaves your device is (1) anonymous usage analytics (opt-in if you're in the
+EEA/UK, opt-out everywhere else), (2) anonymous crash diagnostics (same opt-in/
+opt-out model), and (3) the information needed to process subscriptions. Each is
+described in detail below.
 
 ## 1. Information stored only on your device
 
@@ -119,13 +120,21 @@ If you enable notifications, reminders (such as daily check-ins and
 streak-at-risk nudges) are **scheduled locally on your device.** We do not run a
 server that sends you push messages.
 
-## 6. Legal bases for processing (EEA/UK)
+## 6. Legal bases for processing
 
-- **Anonymous analytics:** your **consent** (which you can withdraw at any time).
+**If you're in the EEA/UK:**
+
+- **Anonymous analytics:** your **consent** (which you can withdraw at any time
+  in Settings → Privacy).
 - **Anonymous crash diagnostics:** your **consent** (which you can withdraw at
-  any time).
-- **Subscription processing:** performance of a **contract** and our **legitimate
-  interest** in operating and improving the app.
+  any time in Settings → Privacy).
+
+**Everywhere else**, analytics and crash diagnostics are on by default and
+processed under our **legitimate interest** in operating, debugging, and
+improving a free app — you can **opt out at any time** in Settings → Privacy.
+
+- **Subscription processing (all regions):** performance of a **contract** and
+  our **legitimate interest** in operating and improving the app.
 
 ## 7. Your rights
 
