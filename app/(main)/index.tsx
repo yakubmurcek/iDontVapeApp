@@ -587,6 +587,11 @@ export default function Dashboard() {
               <Text style={styles.shareButtonText}>Share my progress</Text>
             </TouchableOpacity>
           </View>
+
+          <Text style={styles.disclaimer}>
+            General wellness information only — not medical advice. Consult your doctor before
+            making health decisions.
+          </Text>
         </View>
       </Animated.ScrollView>
     </SafeAreaView>
@@ -813,5 +818,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.subtleText,
     fontWeight: '500',
+  },
+  disclaimer: {
+    fontSize: 10,
+    lineHeight: 15,
+    color: Colors.subtleText,
+    opacity: 0.4,
+    textAlign: 'center',
+    paddingHorizontal: 32,
+    paddingBottom: 16,
   },
 })
