@@ -151,11 +151,9 @@ function RootLayout() {
         type: data?.type ?? 'unknown',
         screen: data?.screen ?? null,
       })
-      if (data?.type === 'inactivity' || data?.screen === 'scan') {
-        router.push('/(main)/scan' as Href)
-      } else if (data?.type === 'milestone' || data?.type === 'dailyReminder') {
-        router.push('/(main)' as Href)
-      }
+      // Always route to the dashboard — it handles the paywall lock. Routing
+      // directly to modal screens (scan, logs) would bypass the lock overlay.
+      router.push('/(main)' as Href)
     }
 
     // Handle notification taps while the app is running/backgrounded.

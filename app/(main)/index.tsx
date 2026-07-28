@@ -101,7 +101,12 @@ export default function Dashboard() {
   // true in an effect after paint — closes the one-frame interactive window an
   // attacker could otherwise tap a CTA through.
   const [isLocked, setIsLocked] = useState(entitlement !== 'ACTIVE')
-  const unlockApp = useCallback(() => setIsLocked(false), [])
+  const [gateTimedOut, setGateTimedOut] = useState(false)
+  const [retryCount, setRetryCount] = useState(0)
+  const unlockApp = useCallback(() => {
+    setIsLocked(false)
+    setGateTimedOut(false)
+  }, [])
 
   // Fail-CLOSED: a registration/SDK error must NOT unlock the gate. Otherwise a
   // non-subscriber could force an error (e.g. launch in airplane mode so the
@@ -132,6 +137,20 @@ export default function Dashboard() {
     },
     [],
   )
+
+  // If the SDK never resolves from UNKNOWN (bad network, invalid key), the user
+  // would see a spinner forever. After 15s, surface an error + retry affordance.
+  useEffect(() => {
+    if (!isLocked) return
+    const timer = setTimeout(() => setGateTimedOut(true), 15000)
+    return () => clearTimeout(timer)
+  }, [isLocked, retryCount])
+
+  const handleGateRetry = useCallback(() => {
+    setGateTimedOut(false)
+    gateResolvedRef.current = false
+    setRetryCount((c) => c + 1)
+  }, [])
   useEffect(() => {
     if (gateResolvedRef.current) return
     if (entitlement !== 'ACTIVE' && entitlement !== 'INACTIVE') return // wait out UNKNOWN
@@ -160,7 +179,7 @@ export default function Dashboard() {
       },
       justOnboarded ? 1000 : 0,
     )
-  }, [entitlement, registerOnboardingPlacement, unlockApp, onGateError])
+  }, [entitlement, registerOnboardingPlacement, unlockApp, onGateError, retryCount])
 
   // Subscribe to user store
   const getFormattedTimeSinceQuit = useUserStore((state) => state.getFormattedTimeSinceQuit)
@@ -689,17 +708,31 @@ export default function Dashboard() {
         <BlurView
           intensity={48}
           tint="dark"
-          // iOS blurs natively; Android needs this method or it renders nothing,
-          // leaving only the faint scrim and making the locked gate look unlocked.
           experimentalBlurMethod="dimezisBlurView"
           style={styles.lockOverlay}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <ActivityIndicator
-            size="small"
-            color={Colors.neonCyan}
-          />
+          {gateTimedOut ? (
+            <View style={styles.lockErrorWrap}>
+              <Text style={styles.lockErrorText}>
+                Unable to verify your subscription. Check your connection and try again.
+              </Text>
+              <TouchableOpacity
+                onPress={handleGateRetry}
+                style={styles.lockRetryButton}
+                accessibilityRole="button"
+                accessibilityLabel="Retry"
+              >
+                <Text style={styles.lockRetryText}>Try Again</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <ActivityIndicator
+              size="small"
+              color={Colors.neonCyan}
+            />
+          )}
         </BlurView>
       )}
     </SafeAreaView>
@@ -719,6 +752,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
+  },
+  lockErrorWrap: {
+    alignItems: 'center',
+    paddingHorizontal: 40,
+    gap: 20,
+  },
+  lockErrorText: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: Colors.white,
+    textAlign: 'center',
+    opacity: 0.85,
+  },
+  lockRetryButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0, 240, 255, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 240, 255, 0.4)',
+  },
+  lockRetryText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.neonCyan,
+    letterSpacing: 0.5,
   },
   scrollView: {
     flex: 1,
