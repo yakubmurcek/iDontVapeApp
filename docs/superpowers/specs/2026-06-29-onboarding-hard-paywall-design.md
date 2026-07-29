@@ -69,14 +69,14 @@ The gate must be evaluated on **every** app entry, not only the mount that
 follows onboarding. An earlier cut gated on the transient
 `onboardingHandoffStore` flag alone, which opened a bypass: a non-subscriber who
 hit the wall, **force-quit the app, and reopened** started a fresh JS session
-with the (non-persisted) flag back at `false`. The main screen's gate effect
-early-returned, the screen rendered **unlocked**, and — since onboarding-complete
-is persisted — they landed straight in the working app for free.
+with the (non-persisted) flag back at `false`. The gate effect early-returned,
+the screen rendered **unlocked**, and — since onboarding-complete is persisted —
+they landed straight in the working app for free.
 
 The fix is to gate on **entitlement at every launch**. On every `/(main)` mount
-the screen starts **locked** (the `isLocked` state initializes from the resolved
-entitlement, so there is no unlocked first frame), then reads Superwall's resolved
-`subscriptionStatus`:
+the group starts **locked** (`paywallGateStore` initialises to `isLocked: true`
+and is never persisted, so there is no unlocked first frame and no on-disk flag
+to tamper with), then reads Superwall's resolved `subscriptionStatus`:
 
 - `ACTIVE` (incl. a cached/offline ACTIVE for a known subscriber) → unlock
   immediately, **without registering** the placement. Subscribers never see the
@@ -156,24 +156,44 @@ paywall editor and shares the pairing code.
    then navigate to `/(main)` **unconditionally** (drop the register-to-enter
    logic from this screen).
 
-3. **Main screen (`app/(main)`)** — on **every** mount (gate-on-launch, not just
-   the first post-onboarding one):
-   - Initialize the **locked** state from the resolved entitlement (locked unless
-     already `ACTIVE`) so there is no unlocked first frame. The lock is an
-     `expo-blur` `BlurView` overlay (`experimentalBlurMethod="dimezisBlurView"`
-     for Android) with interactions blocked.
+3. **Group layout (`app/(main)/_layout.tsx`)** — the gate lives here, NOT in
+   `index.tsx`, so it covers **every** route in the group. `scan`, `logs`, `sos`,
+   `relapse`, `settings` and `organ/[id]` are modal screens that render no lock
+   of their own; a gate mounted only on the dashboard is bypassable by anything
+   that deep-links past it (notification tap, widget, universal link). On
+   **every** mount (gate-on-launch, not just the first post-onboarding one):
+   - Start **locked** (`store/paywallGateStore.ts`, never persisted, initial
+     `isLocked: true`) so there is no unlocked first frame.
    - Read `useUser().subscriptionStatus`. `ACTIVE` → unlock without registering.
-     `INACTIVE` → register the `onboarding` placement via `useTrackedPlacement`
-     (with `onError` fail-open). `UNKNOWN` → wait.
+     `INACTIVE` → register the `onboarding` placement via `useTrackedPlacement`.
+     `UNKNOWN` → wait. The branching is `decideGateAction()` in
+     `utils/paywallGate.ts` — pure and unit-tested.
+   - **Fail closed** on a registration/SDK error: log, keep the lock.
+   - **Route guard:** while locked, any route other than the dashboard is
+     `replace`d back to it and the intended path is stashed as `pendingRoute`,
+     then replayed once the gate unlocks — so a subscriber tapping a "Daily Scan
+     Ready" push still lands on the scan screen, just after the entitlement
+     check.
    - Delay the register by ~1s **only** on the first post-onboarding hit (the
      transient `onboardingHandoffStore` flag); otherwise fire immediately
      (delay `0`). The flag controls the reveal delay only — never whether the
      gate fires.
-   - The `feature` closure (and `onError`) **unlocks** the screen rather than
-     navigating.
+   - The `feature` closure **unlocks** rather than navigating.
+   - **Stuck-status recovery:** if the status never leaves `UNKNOWN`, arm a 15s
+     timeout (`GATE_RESOLVE_TIMEOUT_MS`) that surfaces **Try Again** (re-queries
+     Superwall via `useUser().refresh()`) and **Restore Purchases**
+     (`useSuperwall().restorePurchases()`). The timeout is armed only while the
+     status is unresolved, so a _displayed_ paywall never trips it.
 
-   The lock-state mechanism (a local overlay flag here) is an implementation
-   choice; the behavior above is the contract.
+4. **Dashboard (`app/(main)/index.tsx`)** — renders the locked state only: an
+   `expo-blur` `BlurView` overlay (`experimentalBlurMethod="dimezisBlurView"` for
+   Android) that absorbs touches, over the user's real Bio-Twin result.
+   Accessibility props (`accessibilityElementsHidden` /
+   `importantForAccessibility="no-hide-descendants"`) go on the **content
+   wrapper**, never on the overlay — on the overlay they hide its own
+   retry/restore controls while leaving the dashboard focusable, and an
+   assistive-tech activation invokes `onPress` directly rather than dispatching a
+   touch the overlay could absorb.
 
 ## What stays the same
 
@@ -195,6 +215,17 @@ paywall_dismissed / paywall_skipped` with `trigger: 'onboarding_complete'`.
   brick the app rather than trapping users.
 - **Reduce Motion:** `CalibrationAnim` already honors it; `onComplete` timing is
   unchanged, so the navigate-then-wall sequence fires identically.
+- **Lapsed subscriber with scheduled notifications:** their local notifications
+  survive the lapse on purpose — nothing cancels them on entitlement loss,
+  because those pushes are the re-conversion path. Tapping one deep-links to a
+  modal route, and the **route guard** is what bounces them to the wall. Without
+  the guard this is a full bypass, since `notificationsEnabled` can only have
+  been turned on while they were entitled.
+- **Status never resolves (offline fresh install):** a genuine subscriber would
+  otherwise sit behind a spinner forever with no way in. The 15s recovery UI
+  gives them Try Again (real re-query) and Restore Purchases.
+- **Screen reader on the locked screen:** only the overlay's own controls are
+  exposed; the dashboard beneath is hidden from the a11y tree while locked.
 
 ## Acceptance criteria
 
@@ -212,6 +243,14 @@ paywall_dismissed / paywall_skipped` with `trigger: 'onboarding_complete'`.
 - **No force-quit bypass:** a non-subscriber who hits the wall, force-quits, and
   reopens lands back on the **locked** screen with the wall — never in the
   unlocked app. A subscriber reopening unlocks instantly without seeing the wall.
+- **No deep-link bypass:** with entitlement `INACTIVE`, opening any `(main)`
+  route directly (notification tap, widget, universal link) lands on the locked
+  dashboard with the wall — never inside `scan` / `logs` / `settings`. Once
+  unlocked, the originally requested route opens.
+- **No screen-reader bypass:** with VoiceOver/TalkBack on, the locked dashboard
+  exposes only the overlay's controls; the cards beneath are not reachable.
+- **Not bricked when Superwall can't resolve:** after 15s on an unresolved
+  status the user gets a working Try Again and Restore Purchases.
 
 ## Out of scope
 

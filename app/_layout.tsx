@@ -151,6 +151,13 @@ function RootLayout() {
         type: data?.type ?? 'unknown',
         screen: data?.screen ?? null,
       })
+      // Routing straight to a modal screen is safe ONLY because the gate in
+      // `app/(main)/_layout.tsx` guards the whole group: a locked user is
+      // bounced to the dashboard and the intended route is replayed after they
+      // unlock. Do not treat this as "notifications imply an entitled user" —
+      // a lapsed subscriber keeps their already-scheduled notifications
+      // (nothing cancels them on entitlement loss, deliberately: those pushes
+      // are the re-conversion path back to the wall).
       if (data?.type === 'inactivity' || data?.screen === 'scan') {
         router.push('/(main)/scan' as Href)
       } else if (data?.type === 'milestone' || data?.type === 'dailyReminder') {
