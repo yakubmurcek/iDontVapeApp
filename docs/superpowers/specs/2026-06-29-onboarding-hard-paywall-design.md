@@ -179,11 +179,16 @@ paywall editor and shares the pairing code.
      (delay `0`). The flag controls the reveal delay only — never whether the
      gate fires.
    - The `feature` closure **unlocks** rather than navigating.
-   - **Stuck-status recovery:** if the status never leaves `UNKNOWN`, arm a 15s
-     timeout (`GATE_RESOLVE_TIMEOUT_MS`) that surfaces **Try Again** (re-queries
-     Superwall via `useUser().refresh()`) and **Restore Purchases**
-     (`useSuperwall().restorePurchases()`). The timeout is armed only while the
-     status is unresolved, so a _displayed_ paywall never trips it.
+   - **Stuck-gate recovery:** whenever we are locked with **no wall on screen**,
+     arm a 15s timeout (`GATE_RESOLVE_TIMEOUT_MS`) that surfaces **Try Again**
+     (re-queries Superwall via `useUser().refresh()`) and **Restore Purchases**
+     (`useSuperwall().restorePurchases()`). It keys off the placement's
+     `onPresent`/`onDismiss`, **not** off entitlement having resolved: "we
+     decided to present" and "a wall is up" are different states, and a
+     presentation that never lands (offline, Superwall down, misconfigured
+     placement) must still reach recovery — fail-closed without an escape hatch
+     locks out real subscribers whose receipt hasn't synced yet. A live paywall
+     suppresses the timer; a dismissed one re-arms it.
 
 4. **Dashboard (`app/(main)/index.tsx`)** — renders the locked state only: an
    `expo-blur` `BlurView` overlay (`experimentalBlurMethod="dimezisBlurView"` for
@@ -221,9 +226,12 @@ paywall_dismissed / paywall_skipped` with `trigger: 'onboarding_complete'`.
   modal route, and the **route guard** is what bounces them to the wall. Without
   the guard this is a full bypass, since `notificationsEnabled` can only have
   been turned on while they were entitled.
-- **Status never resolves (offline fresh install):** a genuine subscriber would
-  otherwise sit behind a spinner forever with no way in. The 15s recovery UI
-  gives them Try Again (real re-query) and Restore Purchases.
+- **Gate never produces a wall (offline fresh install, Superwall down, bad
+  placement config):** a genuine subscriber would otherwise sit behind a spinner
+  forever with no way in — whether the status stalled at `UNKNOWN` or resolved
+  `INACTIVE` and the presentation failed. The 15s recovery UI covers both, since
+  it keys off "is a wall on screen", and offers Try Again (a real re-query) plus
+  Restore Purchases.
 - **Screen reader on the locked screen:** only the overlay's own controls are
   exposed; the dashboard beneath is hidden from the a11y tree while locked.
 

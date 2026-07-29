@@ -86,15 +86,44 @@ describe('usePaywallGateStore', () => {
 
   it('retry re-opens the resolve path and bumps the token that re-queries Superwall', () => {
     usePaywallGateStore.getState().markResolved()
+    usePaywallGateStore.getState().setPaywallPresented(true)
     usePaywallGateStore.getState().markTimedOut()
 
     usePaywallGateStore.getState().retry()
 
     const state = usePaywallGateStore.getState()
     expect(state.entitlementResolved).toBe(false) // lets the resolve effect run again
+    expect(state.paywallPresented).toBe(false) // re-arms the recovery timer
     expect(state.gateTimedOut).toBe(false)
     expect(state.retryToken).toBe(1)
     expect(state.isLocked).toBe(true) // retry must never unlock by itself
+  })
+
+  // The recovery timer keys off "is a wall actually on screen", NOT "did we
+  // decide to present one". Resolving INACTIVE and then failing to present
+  // (offline, Superwall down, bad placement config) must still reach the
+  // recovery UI — otherwise fail-closed means locked out with no way back.
+  it('leaves the gate un-presented after resolving, so recovery can still arm', () => {
+    usePaywallGateStore.getState().markResolved()
+    const state = usePaywallGateStore.getState()
+    expect(state.entitlementResolved).toBe(true)
+    expect(state.paywallPresented).toBe(false)
+  })
+
+  it('a presented wall suppresses recovery and clears a stale timeout', () => {
+    usePaywallGateStore.getState().markTimedOut()
+    usePaywallGateStore.getState().setPaywallPresented(true)
+    const state = usePaywallGateStore.getState()
+    expect(state.paywallPresented).toBe(true)
+    expect(state.gateTimedOut).toBe(false) // late-arriving wall clears the error
+  })
+
+  it('a dismissed wall re-arms recovery instead of stranding the user', () => {
+    usePaywallGateStore.getState().setPaywallPresented(true)
+    usePaywallGateStore.getState().setPaywallPresented(false)
+    const state = usePaywallGateStore.getState()
+    expect(state.paywallPresented).toBe(false)
+    expect(state.isLocked).toBe(true)
   })
 
   it('retry bumps a distinct token each time so repeated attempts re-fire', () => {

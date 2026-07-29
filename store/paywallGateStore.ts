@@ -19,12 +19,18 @@ interface PaywallGateState {
    * (or the wall's `feature` closure fires). Never initialise this to `false`.
    */
   isLocked: boolean
-  /**
-   * True once we have acted on a definite ACTIVE/INACTIVE status. Gates the
-   * resolve-timeout so a presented paywall can't trip the recovery UI.
-   */
+  /** True once we have acted on a definite ACTIVE/INACTIVE status. */
   entitlementResolved: boolean
-  /** The resolve timeout elapsed while still UNKNOWN — recovery UI is showing. */
+  /**
+   * Whether the wall is actually on screen right now. This — not
+   * `entitlementResolved` — is what suppresses the recovery timer, because
+   * "we decided to present" and "a paywall is up" are different things: a
+   * presentation that never lands (offline, Superwall down, misconfigured
+   * placement) would otherwise leave a fail-closed user staring at a spinner
+   * with no retry and no restore, forever.
+   */
+  paywallPresented: boolean
+  /** The recovery timeout elapsed with no wall on screen — recovery UI showing. */
   gateTimedOut: boolean
   /** Bumped by `retry()` to re-run the resolve effect and re-query Superwall. */
   retryToken: number
@@ -37,6 +43,8 @@ interface PaywallGateState {
 
   unlock: () => void
   markResolved: () => void
+  /** Driven by the placement's onPresent/onDismiss lifecycle callbacks. */
+  setPaywallPresented: (presented: boolean) => void
   markTimedOut: () => void
   retry: () => void
   setPendingRoute: (route: string | null) => void
@@ -49,6 +57,7 @@ interface PaywallGateState {
 const initialState = {
   isLocked: true,
   entitlementResolved: false,
+  paywallPresented: false,
   gateTimedOut: false,
   retryToken: 0,
   pendingRoute: null,
@@ -61,14 +70,22 @@ export const usePaywallGateStore = create<PaywallGateState>((set, get) => ({
 
   markResolved: () => set({ entitlementResolved: true }),
 
+  // A wall arriving late (slow network, after the recovery UI already showed)
+  // clears the timeout state too, so the user isn't left with a stale error
+  // sitting behind the paywall.
+  setPaywallPresented: (presented) =>
+    set(presented ? { paywallPresented: true, gateTimedOut: false } : { paywallPresented: false }),
+
   markTimedOut: () => set({ gateTimedOut: true }),
 
   // Clearing `entitlementResolved` is what lets the resolve effect run again;
   // the token bump is what makes the hook re-query Superwall (`refresh()`).
+  // `paywallPresented` resets too, so the recovery timer re-arms for the retry.
   retry: () =>
     set((state) => ({
       gateTimedOut: false,
       entitlementResolved: false,
+      paywallPresented: false,
       retryToken: state.retryToken + 1,
     })),
 

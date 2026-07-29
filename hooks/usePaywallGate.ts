@@ -43,16 +43,26 @@ export function usePaywallGate() {
 
   const isLocked = usePaywallGateStore((state) => state.isLocked)
   const entitlementResolved = usePaywallGateStore((state) => state.entitlementResolved)
+  const paywallPresented = usePaywallGateStore((state) => state.paywallPresented)
   const retryToken = usePaywallGateStore((state) => state.retryToken)
   const unlock = usePaywallGateStore((state) => state.unlock)
   const markResolved = usePaywallGateStore((state) => state.markResolved)
   const markTimedOut = usePaywallGateStore((state) => state.markTimedOut)
+  const setPaywallPresented = usePaywallGateStore((state) => state.setPaywallPresented)
 
   const onGateError = useCallback((err: unknown) => {
     if (__DEV__) console.warn('[paywall] gate error (staying locked):', err)
   }, [])
 
-  const { registerPlacement } = useTrackedPlacement({ onError: onGateError })
+  const { registerPlacement } = useTrackedPlacement({
+    onError: onGateError,
+    // Track whether the wall is genuinely on screen — that, not our intent to
+    // show it, is what the recovery timer keys off. A dismiss (which a properly
+    // Gated paywall shouldn't allow, but we don't assume it) re-arms recovery
+    // rather than stranding the user on a blurred screen with no controls.
+    onPresent: () => setPaywallPresented(true),
+    onDismiss: () => setPaywallPresented(false),
+  })
 
   // The reveal timer is cleared only on unmount, so a later subscriptionStatus
   // re-emit can't cancel an in-flight reveal.
@@ -90,15 +100,19 @@ export function usePaywallGate() {
     }, revealDelayMs(justOnboarded))
   }, [entitlement, entitlementResolved, markResolved, onGateError, registerPlacement, unlock])
 
-  // Recovery timer — armed ONLY while the status is unresolved. Keying it on
-  // `entitlementResolved` (not merely on `isLocked`) is what stops it firing
-  // behind a displayed paywall, where "unable to verify your subscription"
-  // would be both wrong and alarming.
+  // Recovery timer — armed whenever we're locked with no wall on screen, and
+  // suppressed once one is actually presented (so it can't fire behind a live
+  // paywall, where "unable to verify your subscription" would be both wrong and
+  // alarming). Keying it on presentation rather than on `entitlementResolved`
+  // covers the case that guard missed: entitlement resolves INACTIVE, we try to
+  // present, and the presentation never lands. Fail-closed is correct there, but
+  // without this the user is locked out with no retry and no restore — including
+  // a real subscriber whose receipt hasn't synced yet.
   useEffect(() => {
-    if (!isLocked || entitlementResolved) return
+    if (!isLocked || paywallPresented) return
     const timer = setTimeout(markTimedOut, GATE_RESOLVE_TIMEOUT_MS)
     return () => clearTimeout(timer)
-  }, [isLocked, entitlementResolved, retryToken, markTimedOut])
+  }, [isLocked, paywallPresented, retryToken, markTimedOut])
 
   // Retry has to actually re-query Superwall — resetting local state alone left
   // the user restarting the same countdown forever whenever status was stuck.
