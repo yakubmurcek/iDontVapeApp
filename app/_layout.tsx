@@ -10,7 +10,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { initAnalytics } from '@/utils/analyticsBootstrap'
-import { initSentry } from '@/utils/crashReporting'
+import { initSentry, navigationIntegration } from '@/utils/crashReporting'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
 import {
   cancelAllNotifications,
@@ -19,7 +19,7 @@ import {
   rescheduleInactivityTimers,
 } from '@/utils/notifications'
 import * as Notifications from 'expo-notifications'
-import { Href, Stack, useRouter, usePathname } from 'expo-router'
+import { Href, Stack, useRouter, usePathname, useNavigationContainerRef } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SuperwallProvider } from 'expo-superwall'
 import { useEffect, useRef } from 'react'
@@ -44,6 +44,13 @@ if (!IOS_SUPERWALL_KEY && __DEV__) {
 function RootLayout() {
   const router = useRouter()
   const pathname = usePathname()
+  const navigationRef = useNavigationContainerRef()
+
+  // Hook Sentry's navigation tracing into expo-router so screen-navigation
+  // timing spans are actually emitted (consent-gated via beforeSendTransaction).
+  useEffect(() => {
+    navigationIntegration.registerNavigationContainer(navigationRef)
+  }, [navigationRef])
   const responseListener = useRef<Notifications.EventSubscription | null>(null)
   const sessionStartRef = useRef(Date.now())
 

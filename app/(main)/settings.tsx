@@ -168,6 +168,10 @@ export default function SettingsScreen() {
           >
             <Text style={styles.linkText}>Privacy Policy →</Text>
           </TouchableOpacity>
+          <Text style={styles.disclaimer}>
+            This app provides general wellness information, not medical advice. Consult your doctor
+            before making health decisions.
+          </Text>
         </Card>
 
         {/* Data */}
@@ -295,6 +299,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.neonCyan,
     fontWeight: '600',
+  },
+  disclaimer: {
+    fontSize: 11,
+    lineHeight: 16,
+    color: Colors.subtleText,
+    opacity: 0.5,
   },
   resetRow: {
     paddingVertical: 2,
