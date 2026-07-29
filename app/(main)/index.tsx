@@ -141,7 +141,13 @@ export default function Dashboard() {
   // Depends on `tick` so a user who keeps the dashboard open across the day 2 → 3
   // transition still sees the placement on the next minute tick. canShowPaywallToday()
   // and recordPaywallShown() make subsequent ticks idempotent within the same day.
+  //
+  // Never while locked: a lapsed subscriber (the only way to be both locked and
+  // 3+ days clean) would otherwise get this soft wall racing the hard gate's
+  // wall — two paywalls fighting over the same screen, and a wasted
+  // "shown today" slot burned behind the gate.
   useEffect(() => {
+    if (isLocked) return
     const daysSinceQuit = getDaysSinceQuit()
     if (daysSinceQuit >= 3 && canShowPaywallToday()) {
       recordPaywallShown()
@@ -159,7 +165,7 @@ export default function Dashboard() {
       return () => clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick])
+  }, [tick, isLocked])
 
   // Check for newly achieved milestones. Depend on `tick` so that a milestone
   // rolling over while the dashboard stays open still fires a celebration.
