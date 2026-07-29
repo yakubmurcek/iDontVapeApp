@@ -8,6 +8,9 @@ vi.mock('@sentry/react-native', () => ({
   init: vi.fn(),
   wrap: (c: unknown) => c,
   getCurrentScope: () => ({ clear: vi.fn() }),
+  // crashReporting.ts builds `navigationIntegration` at module scope, so this
+  // must be mocked too or the import throws before any assertion runs.
+  reactNavigationIntegration: vi.fn(() => ({ registerNavigationContainer: vi.fn() })),
 }))
 vi.mock('expo', () => ({ isRunningInExpoGo: () => false }))
 

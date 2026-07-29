@@ -12,14 +12,17 @@ import { SystemAnnotation } from '@/components/Dashboard/SystemAnnotation'
 import { Button } from '@/components/ui/Button'
 import { GlowText } from '@/components/ui/GlowText'
 import { Colors } from '@/constants/Colors'
+import { useGateRecoveryActions } from '@/hooks/usePaywallGate'
 import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
 import { RecoveryMilestone } from '@/constants/milestones'
 import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
+import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { useScanStore } from '@/store/scanStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { refreshWidget } from '@/utils/widgetData'
+import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Href, useRouter } from 'expo-router'
 import {
@@ -36,6 +39,7 @@ import {
 } from 'lucide-react-native'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  ActivityIndicator,
   Alert,
   AppState,
   AppStateStatus,
@@ -61,7 +65,7 @@ const PARALLAX_SCROLL_DISTANCE = 300
 export default function Dashboard() {
   const router = useRouter()
 
-  // Superwall paywall placement
+  // Superwall paywall placement (mid-session day-3 campaign trigger)
   const { registerPlacement } = useTrackedPlacement({
     onError: (err) => {
       if (__DEV__) console.error('Paywall Error:', err)
@@ -73,6 +77,13 @@ export default function Dashboard() {
       if (__DEV__) console.log('Paywall Dismissed:', info, 'Result:', result)
     },
   })
+
+  // The hard entry gate itself lives in `app/(main)/_layout.tsx` so it covers
+  // every route in the group, not just this screen. Here we only render its
+  // locked state: the blur overlay over the user's real Bio-Twin result.
+  const isLocked = usePaywallGateStore((state) => state.isLocked)
+  const gateTimedOut = usePaywallGateStore((state) => state.gateTimedOut)
+  const { retry: handleGateRetry, restore: handleGateRestore } = useGateRecoveryActions()
 
   // Subscribe to user store
   const getFormattedTimeSinceQuit = useUserStore((state) => state.getFormattedTimeSinceQuit)
@@ -130,7 +141,13 @@ export default function Dashboard() {
   // Depends on `tick` so a user who keeps the dashboard open across the day 2 → 3
   // transition still sees the placement on the next minute tick. canShowPaywallToday()
   // and recordPaywallShown() make subsequent ticks idempotent within the same day.
+  //
+  // Never while locked: a lapsed subscriber (the only way to be both locked and
+  // 3+ days clean) would otherwise get this soft wall racing the hard gate's
+  // wall — two paywalls fighting over the same screen, and a wasted
+  // "shown today" slot burned behind the gate.
   useEffect(() => {
+    if (isLocked) return
     const daysSinceQuit = getDaysSinceQuit()
     if (daysSinceQuit >= 3 && canShowPaywallToday()) {
       recordPaywallShown()
@@ -148,7 +165,7 @@ export default function Dashboard() {
       return () => clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick])
+  }, [tick, isLocked])
 
   // Check for newly achieved milestones. Depend on `tick` so that a milestone
   // rolling over while the dashboard stays open still fires a celebration.
@@ -319,281 +336,345 @@ export default function Dashboard() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Milestone Celebration Modal */}
-      <MilestoneCelebration
-        milestone={celebratingMilestone}
-        onDismiss={handleCelebrationDismiss}
-      />
-
-      <Animated.ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        onScroll={scrollHandler}
-        scrollEventThrottle={16}
+      {/* Everything the lock is meant to withhold lives inside this wrapper, so
+          the a11y props below hide the DASHBOARD from VoiceOver/TalkBack while
+          locked. Putting them on the overlay instead (as this first shipped)
+          did the opposite: it hid the overlay's own retry/restore buttons and
+          left these cards focusable — and an assistive-tech activation invokes
+          onPress directly rather than dispatching a touch the overlay could
+          absorb, so the wall was walkable with a screen reader on. */}
+      <View
+        style={styles.contentWrap}
+        accessibilityElementsHidden={isLocked}
+        importantForAccessibility={isLocked ? 'no-hide-descendants' : 'auto'}
       >
-        {/* Organ Section — parallax: scrolls slower, fades */}
-        <Animated.View style={organParallaxStyle}>
-          {/* Header */}
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={() => router.push('/(main)/settings' as Href)}
-              style={styles.settingsButton}
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-              hitSlop={8}
-            >
-              <Settings
-                size={20}
-                color={Colors.subtleText}
-              />
-            </TouchableOpacity>
-
-            <GlowText size="sm">PULMONARY SYSTEM RECOVERY</GlowText>
-
-            {/* Time since quit — long-press opens the slip path. */}
-            <TouchableOpacity
-              onLongPress={handleTimeLongPress}
-              delayLongPress={600}
-              style={styles.timeContainer}
-              accessibilityRole="button"
-              accessibilityLabel="Time since quit. Long-press to log a slip."
-            >
-              <Clock
-                size={16}
-                color={Colors.dataBlue}
-              />
-              <Text style={styles.timeText}>{formattedTime}</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Bio-Twin Scene */}
-          <View style={styles.bioTwinContainer}>
-            <BioTwinScene
-              recoveryProgress={systemIntegrity}
-              height={320}
-              onOrganPress={handleOrganPress}
-              visualMode="hologram"
-              showFrame={false}
-              animateFrame={false}
-              relapseHoursAgo={relapseHoursAgo}
-            />
-
-            {/* Lung Recovery Annotation */}
-            <SystemAnnotation
-              score={lungRecovery}
-              label="LUNG RECOVERY"
-              size={65}
-              position="right"
-              style={styles.lungAnnotation}
-              onPress={handleLungsPress}
-            />
-
-            {/* Heart Recovery Annotation */}
-            <SystemAnnotation
-              score={heartRecovery}
-              label="HEART RECOVERY"
-              size={65}
-              position="left"
-              style={styles.heartAnnotation}
-              onPress={handleHeartPress}
-            />
-          </View>
-        </Animated.View>
-
-        {/* Fade gradient — smooth transition from organ section to content */}
-        <LinearGradient
-          colors={['transparent', Colors.spaceCharcoal]}
-          style={styles.contentFade}
+        {/* Milestone Celebration Modal */}
+        <MilestoneCelebration
+          milestone={celebratingMilestone}
+          onDismiss={handleCelebrationDismiss}
         />
 
-        {/* Content Card — slides over the organ section */}
-        <View style={styles.contentCard}>
-          {/* Stats Section */}
-          <View style={styles.statsSection}>
-            {/* Milestone Card */}
-            <MilestoneCard
-              nextMilestone={milestone.next}
-              progress={milestone.progress}
-              hoursSinceQuit={hoursSinceQuit}
-            />
+        <Animated.ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          onScroll={scrollHandler}
+          scrollEventThrottle={16}
+        >
+          {/* Organ Section — parallax: scrolls slower, fades */}
+          <Animated.View style={organParallaxStyle}>
+            {/* Header */}
+            <View style={styles.header}>
+              <TouchableOpacity
+                onPress={() => router.push('/(main)/settings' as Href)}
+                style={styles.settingsButton}
+                accessibilityRole="button"
+                accessibilityLabel="Settings"
+                hitSlop={8}
+              >
+                <Settings
+                  size={20}
+                  color={Colors.subtleText}
+                />
+              </TouchableOpacity>
 
-            {/* Quit Fund — visceral money with goal progress */}
-            <QuitFundCard moneySaved={moneySaved} />
+              <GlowText size="sm">PULMONARY SYSTEM RECOVERY</GlowText>
 
-            {/* Pattern Insights — free headline + paywalled rest */}
-            <InsightsCard />
+              {/* Time since quit — long-press opens the slip path. */}
+              <TouchableOpacity
+                onLongPress={handleTimeLongPress}
+                delayLongPress={600}
+                style={styles.timeContainer}
+                accessibilityRole="button"
+                accessibilityLabel="Time since quit. Long-press to log a slip."
+              >
+                <Clock
+                  size={16}
+                  color={Colors.dataBlue}
+                />
+                <Text style={styles.timeText}>{formattedTime}</Text>
+              </TouchableOpacity>
+            </View>
 
-            {/* Health Metrics Section */}
-            <View style={styles.metricsContainer}>
-              <HealthMetricCard
-                label="Oxygen Efficiency"
-                value={`${Math.round(oxygenEfficiency * 100)}%`}
-                subValue={
-                  oxygenEfficiency >= 1
-                    ? 'Optimal oxygen uptake restored.'
-                    : 'Improving daily. Exercise may feel easier.'
-                }
-                progress={oxygenEfficiency}
-                type="bar"
-                icon={
-                  <Wind
-                    size={18}
-                    color={Colors.neonCyan}
-                  />
-                }
-                citationKey="oxygenEfficiency"
+            {/* Bio-Twin Scene */}
+            <View style={styles.bioTwinContainer}>
+              <BioTwinScene
+                recoveryProgress={systemIntegrity}
+                height={320}
+                onOrganPress={handleOrganPress}
+                visualMode="hologram"
+                showFrame={false}
+                animateFrame={false}
+                relapseHoursAgo={relapseHoursAgo}
               />
 
-              <HealthMetricCard
-                label="Toxin Clearance"
-                value={toxinClearance >= 1 ? 'CLEARED' : 'PURGING...'}
-                subValue={
-                  toxinClearance >= 1
-                    ? 'Carbon monoxide eliminated from blood.'
-                    : 'CO levels dropping. Blood oxygen rising.'
-                }
-                progress={toxinClearance}
-                type="badge"
-                icon={
-                  <ShieldAlert
-                    size={18}
-                    color={Colors.damageOrange}
-                  />
-                }
-                citationKey="toxinClearance"
+              {/* Lung Recovery Annotation */}
+              <SystemAnnotation
+                score={lungRecovery}
+                label="LUNG RECOVERY"
+                size={65}
+                position="right"
+                style={styles.lungAnnotation}
+                onPress={handleLungsPress}
               />
 
-              <HealthMetricCard
-                label="Neural Reset"
-                value={`${Math.round(neuralReset * 100)}%`}
-                subValue="Dopamine receptors normalizing."
-                progress={neuralReset}
-                type="progress"
-                icon={
-                  <Brain
-                    size={18}
-                    color={Colors.dataBlue}
-                  />
-                }
-                citationKey="neuralReset"
+              {/* Heart Recovery Annotation */}
+              <SystemAnnotation
+                score={heartRecovery}
+                label="HEART RECOVERY"
+                size={65}
+                position="left"
+                style={styles.heartAnnotation}
+                onPress={handleHeartPress}
               />
             </View>
-          </View>
+          </Animated.View>
 
-          {/* Action Buttons */}
-          <View style={styles.actionButtons}>
-            {scanAvailable && (
-              <TouchableOpacity
-                style={styles.scanBannerReachable}
-                onPress={() => router.push('/(main)/scan' as Href)}
-              >
-                <LinearGradient
-                  colors={['rgba(10, 35, 44, 0.9)', 'rgba(8, 25, 33, 0.9)']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.scanBannerGradient}
-                >
-                  <View style={styles.scanBannerLeft}>
-                    <Activity
-                      size={15}
+          {/* Fade gradient — smooth transition from organ section to content */}
+          <LinearGradient
+            colors={['transparent', Colors.spaceCharcoal]}
+            style={styles.contentFade}
+          />
+
+          {/* Content Card — slides over the organ section */}
+          <View style={styles.contentCard}>
+            {/* Stats Section */}
+            <View style={styles.statsSection}>
+              {/* Milestone Card */}
+              <MilestoneCard
+                nextMilestone={milestone.next}
+                progress={milestone.progress}
+                hoursSinceQuit={hoursSinceQuit}
+              />
+
+              {/* Quit Fund — visceral money with goal progress */}
+              <QuitFundCard moneySaved={moneySaved} />
+
+              {/* Pattern Insights — free headline + paywalled rest */}
+              <InsightsCard />
+
+              {/* Health Metrics Section */}
+              <View style={styles.metricsContainer}>
+                <HealthMetricCard
+                  label="Oxygen Efficiency"
+                  value={`${Math.round(oxygenEfficiency * 100)}%`}
+                  subValue={
+                    oxygenEfficiency >= 1
+                      ? 'Optimal oxygen uptake restored.'
+                      : 'Improving daily. Exercise may feel easier.'
+                  }
+                  progress={oxygenEfficiency}
+                  type="bar"
+                  icon={
+                    <Wind
+                      size={18}
                       color={Colors.neonCyan}
                     />
-                    <View style={styles.scanBannerTextWrap}>
-                      <View style={styles.scanBannerTitleRow}>
-                        <Text style={styles.scanBannerText}>Daily Scan Ready</Text>
-                        {scanStreak > 0 && (
-                          <View style={styles.streakBadge}>
-                            <Text style={styles.streakText}>{scanStreak}</Text>
-                          </View>
-                        )}
-                        {streakFreezes > 0 && (
-                          <View style={styles.freezeBadge}>
-                            <Snowflake
-                              size={10}
-                              color="#000"
-                              strokeWidth={3}
-                            />
-                            <Text style={styles.freezeText}>{streakFreezes}</Text>
-                          </View>
-                        )}
-                      </View>
-                      <Text style={styles.scanBannerSubtext}>
-                        Check today&apos;s recovery changes
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.scanBannerAction}>
-                    <Text style={styles.scanBannerActionText}>Run</Text>
-                  </View>
-                </LinearGradient>
-              </TouchableOpacity>
-            )}
+                  }
+                  citationKey="oxygenEfficiency"
+                />
 
-            <View style={styles.sosButtonContainer}>
-              <LinearGradient
-                colors={[Colors.cautionAmber, Colors.damageOrange]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.sosButton}
-              >
-                <Button
-                  title="SOS / CRAVING"
-                  onPress={() => router.push('/(main)/sos')}
-                  variant="ghost"
+                <HealthMetricCard
+                  label="Toxin Clearance"
+                  value={toxinClearance >= 1 ? 'CLEARED' : 'PURGING...'}
+                  subValue={
+                    toxinClearance >= 1
+                      ? 'Carbon monoxide eliminated from blood.'
+                      : 'CO levels dropping. Blood oxygen rising.'
+                  }
+                  progress={toxinClearance}
+                  type="badge"
                   icon={
-                    <AlertTriangle
-                      size={20}
-                      color="#000"
-                      strokeWidth={2.5}
+                    <ShieldAlert
+                      size={18}
+                      color={Colors.damageOrange}
                     />
                   }
-                  style={styles.sosButtonInner}
-                  textStyle={styles.sosButtonText}
+                  citationKey="toxinClearance"
                 />
-              </LinearGradient>
-              {/* Glow effect under SOS button */}
-              <View style={styles.sosGlow} />
+
+                <HealthMetricCard
+                  label="Neural Reset"
+                  value={`${Math.round(neuralReset * 100)}%`}
+                  subValue="Dopamine receptors normalizing."
+                  progress={neuralReset}
+                  type="progress"
+                  icon={
+                    <Brain
+                      size={18}
+                      color={Colors.dataBlue}
+                    />
+                  }
+                  citationKey="neuralReset"
+                />
+              </View>
             </View>
 
-            <View style={styles.logsButtonContainer}>
-              <Button
-                title="Daily Logs"
-                onPress={() => router.push('/(main)/logs')}
-                variant="secondary"
-                icon={
-                  <List
-                    size={20}
-                    color={Colors.white}
+            {/* Action Buttons */}
+            <View style={styles.actionButtons}>
+              {scanAvailable && (
+                <TouchableOpacity
+                  style={styles.scanBannerReachable}
+                  onPress={() => router.push('/(main)/scan' as Href)}
+                >
+                  <LinearGradient
+                    colors={['rgba(10, 35, 44, 0.9)', 'rgba(8, 25, 33, 0.9)']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.scanBannerGradient}
+                  >
+                    <View style={styles.scanBannerLeft}>
+                      <Activity
+                        size={15}
+                        color={Colors.neonCyan}
+                      />
+                      <View style={styles.scanBannerTextWrap}>
+                        <View style={styles.scanBannerTitleRow}>
+                          <Text style={styles.scanBannerText}>Daily Scan Ready</Text>
+                          {scanStreak > 0 && (
+                            <View style={styles.streakBadge}>
+                              <Text style={styles.streakText}>{scanStreak}</Text>
+                            </View>
+                          )}
+                          {streakFreezes > 0 && (
+                            <View style={styles.freezeBadge}>
+                              <Snowflake
+                                size={10}
+                                color="#000"
+                                strokeWidth={3}
+                              />
+                              <Text style={styles.freezeText}>{streakFreezes}</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={styles.scanBannerSubtext}>
+                          Check today&apos;s recovery changes
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.scanBannerAction}>
+                      <Text style={styles.scanBannerActionText}>Run</Text>
+                    </View>
+                  </LinearGradient>
+                </TouchableOpacity>
+              )}
+
+              <View style={styles.sosButtonContainer}>
+                <LinearGradient
+                  colors={[Colors.cautionAmber, Colors.damageOrange]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.sosButton}
+                >
+                  <Button
+                    title="SOS / CRAVING"
+                    onPress={() => router.push('/(main)/sos')}
+                    variant="ghost"
+                    icon={
+                      <AlertTriangle
+                        size={20}
+                        color="#000"
+                        strokeWidth={2.5}
+                      />
+                    }
+                    style={styles.sosButtonInner}
+                    textStyle={styles.sosButtonText}
                   />
-                }
-                style={styles.logsButton}
-              />
-            </View>
+                </LinearGradient>
+                {/* Glow effect under SOS button */}
+                <View style={styles.sosGlow} />
+              </View>
 
-            {/* Share my progress — low-key link-level button. Organic word-of-
+              <View style={styles.logsButtonContainer}>
+                <Button
+                  title="Daily Logs"
+                  onPress={() => router.push('/(main)/logs')}
+                  variant="secondary"
+                  icon={
+                    <List
+                      size={20}
+                      color={Colors.white}
+                    />
+                  }
+                  style={styles.logsButton}
+                />
+              </View>
+
+              {/* Share my progress — low-key link-level button. Organic word-of-
                 mouth is our cheapest acquisition channel; surface it once the
                 user has a streak or clean days to show off, without nagging. */}
-            <TouchableOpacity
-              onPress={handleShare}
-              style={styles.shareButton}
-              accessibilityRole="button"
-              accessibilityLabel="Share my progress"
-            >
-              <Share2
-                size={14}
-                color={Colors.subtleText}
-              />
-              <Text style={styles.shareButtonText}>Share my progress</Text>
-            </TouchableOpacity>
-          </View>
+              <TouchableOpacity
+                onPress={handleShare}
+                style={styles.shareButton}
+                accessibilityRole="button"
+                accessibilityLabel="Share my progress"
+              >
+                <Share2
+                  size={14}
+                  color={Colors.subtleText}
+                />
+                <Text style={styles.shareButtonText}>Share my progress</Text>
+              </TouchableOpacity>
+            </View>
 
-          <Text style={styles.disclaimer}>
-            General wellness information only — not medical advice. Consult your doctor before
-            making health decisions.
-          </Text>
-        </View>
-      </Animated.ScrollView>
+            <Text style={styles.disclaimer}>
+              General wellness information only — not medical advice. Consult your doctor before
+              making health decisions.
+            </Text>
+          </View>
+        </Animated.ScrollView>
+      </View>
+
+      {/* Post-onboarding lock: a full-screen real blur (expo-blur) that blocks
+          all interaction with the dashboard underneath until the gate in
+          `(main)/_layout.tsx` unlocks. The user can still make out their real
+          Bio-Twin result through the blur ("this is mine") but can't touch it —
+          the hard gate. Rendered last so it sits above the scroll content; the
+          BlurView absorbs touches by default (pointerEvents="auto"). A faint
+          scrim on top of the blur keeps the spinner legible.
+
+          NOTE: no a11y-hiding props here — they belong on the content wrapper
+          above. The overlay's own controls must stay reachable. */}
+      {isLocked && (
+        <BlurView
+          intensity={48}
+          tint="dark"
+          experimentalBlurMethod="dimezisBlurView"
+          style={styles.lockOverlay}
+        >
+          {gateTimedOut ? (
+            <View style={styles.lockErrorWrap}>
+              <Text style={styles.lockErrorText}>
+                Unable to verify your subscription. Check your connection and try again.
+              </Text>
+              <TouchableOpacity
+                onPress={handleGateRetry}
+                style={styles.lockRetryButton}
+                accessibilityRole="button"
+                accessibilityLabel="Try again"
+              >
+                <Text style={styles.lockRetryText}>Try Again</Text>
+              </TouchableOpacity>
+              {/* Apple requires a restore path, and a subscriber whose status
+                  won't resolve (offline fresh install) has no other way back
+                  in — retry alone can't help if the receipt was never synced. */}
+              <TouchableOpacity
+                onPress={() => void handleGateRestore()}
+                style={styles.lockRestoreButton}
+                accessibilityRole="button"
+                accessibilityLabel="Restore purchases"
+              >
+                <Text style={styles.lockRestoreText}>Restore Purchases</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <ActivityIndicator
+              size="small"
+              color={Colors.neonCyan}
+            />
+          )}
+        </BlurView>
+      )}
     </SafeAreaView>
   )
 }
@@ -602,6 +683,55 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#090B10',
+  },
+  contentWrap: {
+    flex: 1,
+  },
+  lockOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    // Faint scrim over the blur — deepens the dim and keeps the spinner legible
+    // without fully hiding the Bio-Twin result behind it.
+    backgroundColor: 'rgba(9, 11, 16, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+  lockErrorWrap: {
+    alignItems: 'center',
+    paddingHorizontal: 40,
+    gap: 20,
+  },
+  lockErrorText: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: Colors.white,
+    textAlign: 'center',
+    opacity: 0.85,
+  },
+  lockRetryButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0, 240, 255, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 240, 255, 0.4)',
+  },
+  lockRetryText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.neonCyan,
+    letterSpacing: 0.5,
+  },
+  lockRestoreButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  lockRestoreText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.subtleText,
+    letterSpacing: 0.3,
+    textDecorationLine: 'underline',
   },
   scrollView: {
     flex: 1,

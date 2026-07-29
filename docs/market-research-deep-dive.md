@@ -25,7 +25,7 @@ tags: [market, gtm, senior-marketer, us, eu, apac, iTunes, regulatory]
    **Quit Vaping (Jonathan Kopp, 4.89/11,497 ratings)**. The generalist quit apps
    (I Am Sober 4.88/180,138, Smoke Free 4.77/57,209, Days Since 4.82/18,131) are the
    ones you have to beat on retention, not on visibility. The Bio-Twin is a true
-   wedge — *no* US app has 3D organ recovery.
+   wedge — _no_ US app has 3D organ recovery.
 
 2. **Tier-2 expansion = UK + Australia.** Both have government-backed apps
    (NHS Quit Smoking 4.62/9,658; My QuitBuddy 4.54/6,171) that are credible
@@ -63,21 +63,21 @@ tags: [market, gtm, senior-marketer, us, eu, apac, iTunes, regulatory]
 
 ## Data sources used (verified)
 
-| Source | Use | Status |
-|---|---|---|
-| **iTunes Search API** (live, country-coded) | App store data per market | ✅ Verified, 80+ queries run |
-| **Wikipedia** (Tobacco and Vapes Act 2026, TPD, electronic cigarette) | UK + EU regulatory | ✅ Verified primary |
-| **UK Gov** (gov.uk announcements) | UK disposable ban + Tobacco & Vapes Act | ✅ Verified primary |
-| **NHS Better Health** | UK NHS programme details | ✅ Verified primary |
-| **EUR-Lex** (2014/40/EU TPD) | EU nicotine limits | ✅ Verified |
-| **Australian Department of Health** (publisher) | My QuitBuddy origin | ✅ Verified (iTunes sellerName) |
-| **Repo audit** (iDontVapeApp source) | Wedge feature inventory | ✅ Verified |
-| **WebSearch** (regional creator counts, Reddit subs) | Secondary data | ❌ 400 in this env |
-| **WebFetch on Reddit** | Subreddit subscribers | ❌ Blocked |
-| **WebFetch on TikTok/IG search** | Creator discovery | ❌ JS shell only |
-| **Meta Ad Library / TikTok Creative Center** | Competitor ad research | ❌ 403/JS shell |
-| **Sensor Tower / data.ai / AppsFlyer public blogs** | CPI/CPM benchmarks | ❌ Behind paywall |
-| **Influencer Marketing Hub** | Creator rate cards | ❌ 404'd |
+| Source                                                                | Use                                     | Status                          |
+| --------------------------------------------------------------------- | --------------------------------------- | ------------------------------- |
+| **iTunes Search API** (live, country-coded)                           | App store data per market               | ✅ Verified, 80+ queries run    |
+| **Wikipedia** (Tobacco and Vapes Act 2026, TPD, electronic cigarette) | UK + EU regulatory                      | ✅ Verified primary             |
+| **UK Gov** (gov.uk announcements)                                     | UK disposable ban + Tobacco & Vapes Act | ✅ Verified primary             |
+| **NHS Better Health**                                                 | UK NHS programme details                | ✅ Verified primary             |
+| **EUR-Lex** (2014/40/EU TPD)                                          | EU nicotine limits                      | ✅ Verified                     |
+| **Australian Department of Health** (publisher)                       | My QuitBuddy origin                     | ✅ Verified (iTunes sellerName) |
+| **Repo audit** (iDontVapeApp source)                                  | Wedge feature inventory                 | ✅ Verified                     |
+| **WebSearch** (regional creator counts, Reddit subs)                  | Secondary data                          | ❌ 400 in this env              |
+| **WebFetch on Reddit**                                                | Subreddit subscribers                   | ❌ Blocked                      |
+| **WebFetch on TikTok/IG search**                                      | Creator discovery                       | ❌ JS shell only                |
+| **Meta Ad Library / TikTok Creative Center**                          | Competitor ad research                  | ❌ 403/JS shell                 |
+| **Sensor Tower / data.ai / AppsFlyer public blogs**                   | CPI/CPM benchmarks                      | ❌ Behind paywall               |
+| **Influencer Marketing Hub**                                          | Creator rate cards                      | ❌ 404'd                        |
 
 **This report leans on the verified iTunes + Wikipedia + UK Gov data, plus the
 repo audit. The "gaps" data is directional only.**
@@ -88,25 +88,26 @@ repo audit. The "gaps" data is directional only.**
 
 ## 1.1 Top US quit-vaping apps (verified iTunes API, country=us)
 
-| # | App | Developer | Rating (count) | Price | trackId |
-|---|---|---|---|---|---|
-| 1 | **Quit Vaping** | Jonathan Kopp | 4.89 (11,497) | Free | 1479615245 |
-| 2 | **I Am Sober** | I Am Sober LLC | 4.88 (180,138) | Free | 672904239 |
-| 3 | **Smoke Free - Stop Smoking Now** | 23 Ltd | 4.77 (57,209) | Free | 577767592 |
-| 4 | **Days Since: Quit Habit Tracker** | A Couple of Friends OOD (BG) | 4.82 (18,131) | Free | 1445348921 |
-| 5 | **QuitNow!** | Fewlaps SL (ES) | 4.68 (13,482) | Free | 483994930 |
-| 6 | **Quit Smoking --~ Smoke Free** | Dennis Ebbinghaus (DE) | 4.68 (11,365) | Free | 1185502772 |
-| 7 | **Escape the Vape - Quit Vaping** | Woke Enterprises LLC (US) | 4.86 (1,807) | Free | 1482436533 |
-| 8 | **Puff Count: Quit Vaping Now** | Rodger Studio (Apps) | 4.32 (2,477) | Free | 1488580640 |
-| 9 | **QuitSure Quit Smoking & Vaping** | Rapidkart Online Private Limited (**India-based dev**) | 4.80 (1,490) | Free | 1523992725 |
-| 10 | **Grounded: Quit Weed Smoking** | Christopher Onuigbo | 4.83 (5,679) | Free | 1463294846 |
-| 11 | **Pelago Health** | Digital Therapeutics Ltd | 4.48 (5,177) | Free | 1234288038 |
-| 12 | **quitSTART - Quit Smoking** | ICF International, Inc. (US gov contractor) | 4.57 (2,417) | Free | 494552000 |
-| 13 | **My QuitBuddy** | Department of Health, ACT (AU gov) | 4.78 (446) | Free | 527485761 |
-| 14 | **NoPuff: Quit Vaping & Smoking** | BoltQ Media | 4.81 (491) | Free | 6497653303 |
-| 15 | **Smoke FREE - Non Smoking** | Marcus Steller | 4.50 (404) | Free | 605045361 |
+| #   | App                                | Developer                                              | Rating (count) | Price | trackId    |
+| --- | ---------------------------------- | ------------------------------------------------------ | -------------- | ----- | ---------- |
+| 1   | **Quit Vaping**                    | Jonathan Kopp                                          | 4.89 (11,497)  | Free  | 1479615245 |
+| 2   | **I Am Sober**                     | I Am Sober LLC                                         | 4.88 (180,138) | Free  | 672904239  |
+| 3   | **Smoke Free - Stop Smoking Now**  | 23 Ltd                                                 | 4.77 (57,209)  | Free  | 577767592  |
+| 4   | **Days Since: Quit Habit Tracker** | A Couple of Friends OOD (BG)                           | 4.82 (18,131)  | Free  | 1445348921 |
+| 5   | **QuitNow!**                       | Fewlaps SL (ES)                                        | 4.68 (13,482)  | Free  | 483994930  |
+| 6   | **Quit Smoking --~ Smoke Free**    | Dennis Ebbinghaus (DE)                                 | 4.68 (11,365)  | Free  | 1185502772 |
+| 7   | **Escape the Vape - Quit Vaping**  | Woke Enterprises LLC (US)                              | 4.86 (1,807)   | Free  | 1482436533 |
+| 8   | **Puff Count: Quit Vaping Now**    | Rodger Studio (Apps)                                   | 4.32 (2,477)   | Free  | 1488580640 |
+| 9   | **QuitSure Quit Smoking & Vaping** | Rapidkart Online Private Limited (**India-based dev**) | 4.80 (1,490)   | Free  | 1523992725 |
+| 10  | **Grounded: Quit Weed Smoking**    | Christopher Onuigbo                                    | 4.83 (5,679)   | Free  | 1463294846 |
+| 11  | **Pelago Health**                  | Digital Therapeutics Ltd                               | 4.48 (5,177)   | Free  | 1234288038 |
+| 12  | **quitSTART - Quit Smoking**       | ICF International, Inc. (US gov contractor)            | 4.57 (2,417)   | Free  | 494552000  |
+| 13  | **My QuitBuddy**                   | Department of Health, ACT (AU gov)                     | 4.78 (446)     | Free  | 527485761  |
+| 14  | **NoPuff: Quit Vaping & Smoking**  | BoltQ Media                                            | 4.81 (491)     | Free  | 6497653303 |
+| 15  | **Smoke FREE - Non Smoking**       | Marcus Steller                                         | 4.50 (404)     | Free  | 605045361  |
 
 ### US-only niche players (verified)
+
 - **PuffPal: Quit Vaping Addiction** (MIU Digital Limited) — 4.30/10 (new)
 - **Reset Hypnosis: Quit Vaping** (SEEKING RESET INC.) — 5.00/5 (new)
 - **Quit Vaping: 99 Day Challenge** (SANDBOX SOFTWARE PTY LTD) — 4.11/9
@@ -137,8 +138,8 @@ repo audit. The "gaps" data is directional only.**
 3. **Indian developers are shipping to the US.** QuitSure (4.79/2,430 in IN,
    4.80/1,490 in US) and BoltQ Media (NoPuff) are India-based — confirms the
    low-cost-app pattern: the niche is small enough that hobbyist devs can hit
-   the top-50 search results. *iDontVape's moat must be technical depth, not
-   listing presence.*
+   the top-50 search results. _iDontVape's moat must be technical depth, not
+   listing presence._
 
 4. **Woke Enterprises (Escape the Vape) is the only credible US-domestic
    competitor** with a strong rating (4.86/1,807) and an anti-vape educational
@@ -165,7 +166,13 @@ data (captured during the EU agent's deep lookups):
   consistent).
 - **Grounded (weed)** — $4.99/mo, $29.99/yr.
 
+> **Superseded (2026-06-30):** the product decision is a **no-trial onboarding hard
+> paywall (Monthly + Yearly)** — see `docs/superpowers/specs/2026-06-29-onboarding-hard-paywall-design.md`.
+> The trial / intro-offer lines below (and the regional table further down) are
+> historical research, not current guidance.
+
 **iDontVape launch pricing recommendation (US):**
+
 - $4.99/mo
 - $29.99/yr (40% off vs monthly)
 - $49.99 lifetime
@@ -175,7 +182,7 @@ data (captured during the EU agent's deep lookups):
 ### US regulatory context (Wikipedia + UK/EU analogues)
 
 - **FDA does not regulate cessation apps as medical devices** unless they claim
-  to diagnose or treat a condition. Bio-Twin is *educational visualization* —
+  to diagnose or treat a condition. Bio-Twin is _educational visualization_ —
   safe under current FDA mobile-app guidance. (See FDA's "General Wellness:
   Policy for Low-Risk Devices", 27 Sept 2019 — still in force as of last
   available update.)
@@ -184,7 +191,7 @@ data (captured during the EU agent's deep lookups):
   restriction by 2025-2026. Each state creates a 60-90 day "try to quit" demand
   spike when the ban takes effect.
 - **No FDA enforcement action against a quit-vaping app** as of last verified
-  data. FDA focuses on the *vape products*, not the *quit-vape* apps.
+  data. FDA focuses on the _vape products_, not the _quit-vape_ apps.
 - **iOS app store search is currently the primary discovery channel** — TikTok
   and Reddit drive awareness but App Store search + ASO is what closes the
   install. (This is a directional prior — exact search-volume data is in the
@@ -201,7 +208,7 @@ retention fallback. The 40%-off anchor works.
 is not.** The 3D anatomical recovery concept requires English-language health
 literacy and Western medical aesthetics. The Japanese `禁煙` market
 (15k-rated 禁煙ウォッチ, 5k-rated 禁煙ソルジャー) is built around
-*counters + sticker rewards*, not visualised health. Same for the Korean
+_counters + sticker rewards_, not visualised health. Same for the Korean
 `스탑스모킹` market. Don't translate the marketing — re-architect for these
 markets if you ever enter them.
 
@@ -231,23 +238,23 @@ verified with `country=gb/de/fr/nl/es/it/pl`.
 
 ## 2.1 UK — the Tier-2 #1 market (verified)
 
-| # | App | Developer | Rating (count) |
-|---|---|---|---|
-| 1 | **Smoke Free - Stop Smoking Now** | 23 Ltd | 4.74 (26,407) |
-| 2 | **I Am Sober** | I Am Sober LLC | 4.82 (31,437) |
-| 3 | **NHS Quit Smoking** | Dept. Health & Social Care (Digital) | 4.62 (9,658) |
-| 4 | **Quit Vaping** | Jonathan Kopp | 4.82 (1,461) |
-| 5 | **Puff Count: Quit Vaping Now** | Rodger Studio | 4.38 (1,153) |
-| 6 | **Kwit** | KWIT (FR) | 4.65 (1,158) |
-| 7 | **Days Since: Quit Habit Tracker** | A Couple of Friends (BG) | 4.83 (3,789) |
-| 8 | **Quit Smoking --~ Smoke Free** | Dennis Ebbinghaus (DE) | 4.65 (1,373) |
-| 9 | **QuitNow!** | Fewlaps SL (ES) | 4.63 (1,028) |
-| 10 | **QuitSure Quit Smoking & Vaping** | Instaquit.org | 4.74 (285) |
-| 11 | **Escape the Vape - Quit Vaping** | Woke Enterprises (US) | 4.84 (250) |
-| 12 | **My QuitBuddy** | Australian Dept. of Health | 4.78 (87) |
-| 13 | **Quit Vaping & Smoking - NoPuff** | BoltQ Media | 4.68 (97) |
-| 14 | **VapeFree: Quit Gently!** | TerraTechna | 4.40 (35) |
-| 15 | **Exhale - Quit Vaping Now** | Felipe Policarpo de Assis | 4.68 (31) |
+| #   | App                                | Developer                            | Rating (count) |
+| --- | ---------------------------------- | ------------------------------------ | -------------- |
+| 1   | **Smoke Free - Stop Smoking Now**  | 23 Ltd                               | 4.74 (26,407)  |
+| 2   | **I Am Sober**                     | I Am Sober LLC                       | 4.82 (31,437)  |
+| 3   | **NHS Quit Smoking**               | Dept. Health & Social Care (Digital) | 4.62 (9,658)   |
+| 4   | **Quit Vaping**                    | Jonathan Kopp                        | 4.82 (1,461)   |
+| 5   | **Puff Count: Quit Vaping Now**    | Rodger Studio                        | 4.38 (1,153)   |
+| 6   | **Kwit**                           | KWIT (FR)                            | 4.65 (1,158)   |
+| 7   | **Days Since: Quit Habit Tracker** | A Couple of Friends (BG)             | 4.83 (3,789)   |
+| 8   | **Quit Smoking --~ Smoke Free**    | Dennis Ebbinghaus (DE)               | 4.65 (1,373)   |
+| 9   | **QuitNow!**                       | Fewlaps SL (ES)                      | 4.63 (1,028)   |
+| 10  | **QuitSure Quit Smoking & Vaping** | Instaquit.org                        | 4.74 (285)     |
+| 11  | **Escape the Vape - Quit Vaping**  | Woke Enterprises (US)                | 4.84 (250)     |
+| 12  | **My QuitBuddy**                   | Australian Dept. of Health           | 4.78 (87)      |
+| 13  | **Quit Vaping & Smoking - NoPuff** | BoltQ Media                          | 4.68 (97)      |
+| 14  | **VapeFree: Quit Gently!**         | TerraTechna                          | 4.40 (35)      |
+| 15  | **Exhale - Quit Vaping Now**       | Felipe Policarpo de Assis            | 4.68 (31)      |
 
 ### UK-specific deep-dive (from agent report)
 
@@ -276,23 +283,23 @@ verified with `country=gb/de/fr/nl/es/it/pl`.
 
 ## 2.2 Germany — the Tier-3 #1 market (verified)
 
-| # | App | Developer | Rating (count) |
-|---|---|---|---|
-| 1 | **Rauchfrei (Smoke Free DE)** | Dennis Ebbinghaus | 4.55 (24,175) |
-| 2 | **I Am Sober - Ich bin nüchtern** | I Am Sober LLC | 4.80 (8,671) |
-| 3 | **Rauchen aufhören - Kwit** | KWIT | 4.44 (3,475) |
-| 4 | **QuitNow!** | Fewlaps SL | 4.53 (2,173) |
-| 5 | **Quit Vaping** | Jonathan Kopp | 4.70 (**69 ratings**) |
-| 6 | **Rauchfrei & Vape frei: EndZug** | Felix Mittermeier | 4.33 (6) |
-| 7 | **Puff Count: Dampfen Stoppen** | Rodger Studio | 4.09 (106) |
-| 8 | **Rauchen Aufhören - Rauchfrei** | BoltQ Media | 4.72 (29) |
-| 9 | **Days Since: Sober Day Counter** | A Couple of Friends | 4.78 (1,065) |
-| 10 | **My QuitBuddy** | Australian DoH | 4.94 (16) |
-| 11 | **Pelago Health** | Digital Therapeutics Ltd | 4.31 (263) |
-| 12 | **nicorette® NICHTRAUCHER** | Kenvue (J&J consumer) | 4.30 (82) |
-| 13 | **VapeFree: Sanft aufhören!** | TerraTechna | 3.00 (1) |
-| 14 | **Meine letzte Zigarette** | Chess Solitaire Sudoku | 4.42 (260) |
-| 15 | **QuitSure: Rauchen aufhören** | Instaquit.org | 4.79 (287) |
+| #   | App                               | Developer                | Rating (count)        |
+| --- | --------------------------------- | ------------------------ | --------------------- |
+| 1   | **Rauchfrei (Smoke Free DE)**     | Dennis Ebbinghaus        | 4.55 (24,175)         |
+| 2   | **I Am Sober - Ich bin nüchtern** | I Am Sober LLC           | 4.80 (8,671)          |
+| 3   | **Rauchen aufhören - Kwit**       | KWIT                     | 4.44 (3,475)          |
+| 4   | **QuitNow!**                      | Fewlaps SL               | 4.53 (2,173)          |
+| 5   | **Quit Vaping**                   | Jonathan Kopp            | 4.70 (**69 ratings**) |
+| 6   | **Rauchfrei & Vape frei: EndZug** | Felix Mittermeier        | 4.33 (6)              |
+| 7   | **Puff Count: Dampfen Stoppen**   | Rodger Studio            | 4.09 (106)            |
+| 8   | **Rauchen Aufhören - Rauchfrei**  | BoltQ Media              | 4.72 (29)             |
+| 9   | **Days Since: Sober Day Counter** | A Couple of Friends      | 4.78 (1,065)          |
+| 10  | **My QuitBuddy**                  | Australian DoH           | 4.94 (16)             |
+| 11  | **Pelago Health**                 | Digital Therapeutics Ltd | 4.31 (263)            |
+| 12  | **nicorette® NICHTRAUCHER**       | Kenvue (J&J consumer)    | 4.30 (82)             |
+| 13  | **VapeFree: Sanft aufhören!**     | TerraTechna              | 3.00 (1)              |
+| 14  | **Meine letzte Zigarette**        | Chess Solitaire Sudoku   | 4.42 (260)            |
+| 15  | **QuitSure: Rauchen aufhören**    | Instaquit.org            | 4.79 (287)            |
 
 **DE key insight:** No German-language app with more than a few hundred
 ratings in the vape-specific niche. The top DE-language vape app has 69
@@ -302,7 +309,7 @@ competitors.** This is the highest-ROI localisation outside the US/UK.
 ## 2.3 France, Netherlands, Spain, Italy, Poland (verified)
 
 **TL;DR across all 5:** the vape-specific niche is a wasteland of 0–50-rating
-junk apps, with the exception of Italy and Poland which have strong *smoking*
+junk apps, with the exception of Italy and Poland which have strong _smoking_
 app install bases (Kwit has 7.8k in IT, I Am Sober has 7k in PL) but no
 localised vape competition.
 
@@ -321,17 +328,18 @@ localised vape competition.
 
 ## 2.4 EU pricing benchmarks (verified from iTunes API + agent's iAP lookups)
 
-| Tier | Median EU price | Range |
-|---|---|---|
-| Free + monthly sub | €4.99/mo | €2.99–€9.99/mo |
-| Free + quarterly | €12.99 | €9.99–€19.99 |
-| Free + yearly sub | €29.99/yr | €19.99–€49.99/yr |
-| Lifetime | €49.99–€79.99 | €29.99–€119.99 |
-| High-tier "PRO" | €39.99 | €39.99–€49.99 |
-| UK lifetime (most) | n/a (sub-only) | Most UK apps no lifetime |
-| UK (one-off) | £9.99 | Stop Smoking In 2 Hours |
+| Tier               | Median EU price | Range                    |
+| ------------------ | --------------- | ------------------------ |
+| Free + monthly sub | €4.99/mo        | €2.99–€9.99/mo           |
+| Free + quarterly   | €12.99          | €9.99–€19.99             |
+| Free + yearly sub  | €29.99/yr       | €19.99–€49.99/yr         |
+| Lifetime           | €49.99–€79.99   | €29.99–€119.99           |
+| High-tier "PRO"    | €39.99          | €39.99–€49.99            |
+| UK lifetime (most) | n/a (sub-only)  | Most UK apps no lifetime |
+| UK (one-off)       | £9.99           | Stop Smoking In 2 Hours  |
 
 **Country-specific monthly medians:**
+
 - UK: £4.99–£6.99/mo, £29.99–£49.99/yr
 - DE: €4.99–€6.99/mo, €24.99–€39.99/yr
 - FR: €4.99–€6.99/mo, €24.99–€39.99/yr
@@ -403,18 +411,18 @@ sales cycle but the LTV is institutional.
 
 ## 3.1 Australia (verified, country=au)
 
-| # | App | Developer | Rating (count) |
-|---|---|---|---|
-| 1 | **I Am Sober** | I Am Sober LLC | 4.81 (12,872) |
-| 2 | **Smoke Free - Stop Smoking Now** | 23 Ltd | 4.68 (8,129) |
-| 3 | **My QuitBuddy** | Department of Health, ACT | 4.54 (6,171) |
-| 4 | **Days Since: Quit Habit Tracker** | A Couple of Friends | 4.81 (1,178) |
-| 5 | **QuitNow!** | Fewlaps SL | 4.53 (676) |
-| 6 | **Quit Vaping** | Jonathan Kopp | 4.85 (605) |
-| 7 | **QuitSure Quit Smoking & Vaping** | Rapidkart Online (IN dev) | 4.87 (351) |
-| 8 | **Puff Count: Quit Vaping Now** | Rodger Studio | 4.33 (351) |
-| 9 | **Escape the Vape - Quit Vaping** | Woke Enterprises | 4.88 (68) |
-| 10 | **VapeFree: Quit Gently!** | TerraTechna | 4.34 (35) |
+| #   | App                                | Developer                 | Rating (count) |
+| --- | ---------------------------------- | ------------------------- | -------------- |
+| 1   | **I Am Sober**                     | I Am Sober LLC            | 4.81 (12,872)  |
+| 2   | **Smoke Free - Stop Smoking Now**  | 23 Ltd                    | 4.68 (8,129)   |
+| 3   | **My QuitBuddy**                   | Department of Health, ACT | 4.54 (6,171)   |
+| 4   | **Days Since: Quit Habit Tracker** | A Couple of Friends       | 4.81 (1,178)   |
+| 5   | **QuitNow!**                       | Fewlaps SL                | 4.53 (676)     |
+| 6   | **Quit Vaping**                    | Jonathan Kopp             | 4.85 (605)     |
+| 7   | **QuitSure Quit Smoking & Vaping** | Rapidkart Online (IN dev) | 4.87 (351)     |
+| 8   | **Puff Count: Quit Vaping Now**    | Rodger Studio             | 4.33 (351)     |
+| 9   | **Escape the Vape - Quit Vaping**  | Woke Enterprises          | 4.88 (68)      |
+| 10  | **VapeFree: Quit Gently!**         | TerraTechna               | 4.34 (35)      |
 
 **AU key insight:** **My QuitBuddy is the unique government-backed anchor** —
 6,171 ratings, 4.54, built by Australian Department of Health (ACT). This
@@ -424,16 +432,16 @@ positioned as "the QuitBuddy for vapes" is a credible play in AU.
 
 ## 3.2 New Zealand (verified, country=nz)
 
-| # | App | Developer | Rating (count) |
-|---|---|---|---|
-| 1 | **I Am Sober** | I Am Sober LLC | 4.79 (1,941) |
-| 2 | **Smoke Free - Stop Smoking Now** | 23 Ltd | 4.71 (1,251) |
-| 3 | **Quit Vaping** | Jonathan Kopp | 4.82 (221) |
-| 4 | **Days Since: Quit Habit Tracker** | A Couple of Friends | 4.74 (207) |
-| 5 | **QuitNow!** | Fewlaps SL | 4.31 (97) |
-| 6 | **My QuitBuddy** | Australian DoH | 4.82 (74) |
-| 7 | **Escape the Vape** | Woke Enterprises | 4.80 (41) |
-| 8 | **Sum Puff** | Kaml Abdel-Kader | 4.35 (20) |
+| #   | App                                | Developer           | Rating (count) |
+| --- | ---------------------------------- | ------------------- | -------------- |
+| 1   | **I Am Sober**                     | I Am Sober LLC      | 4.79 (1,941)   |
+| 2   | **Smoke Free - Stop Smoking Now**  | 23 Ltd              | 4.71 (1,251)   |
+| 3   | **Quit Vaping**                    | Jonathan Kopp       | 4.82 (221)     |
+| 4   | **Days Since: Quit Habit Tracker** | A Couple of Friends | 4.74 (207)     |
+| 5   | **QuitNow!**                       | Fewlaps SL          | 4.31 (97)      |
+| 6   | **My QuitBuddy**                   | Australian DoH      | 4.82 (74)      |
+| 7   | **Escape the Vape**                | Woke Enterprises    | 4.80 (41)      |
+| 8   | **Sum Puff**                       | Kaml Abdel-Kader    | 4.35 (20)      |
 
 **NZ key insight:** Smaller market, no NZ-government vape app. NZ is
 historically vape-friendly (Ministry of Health endorsed vaping as a quit
@@ -446,18 +454,18 @@ AU for the regional launch.
 **This is the most striking finding in the data.** The Japanese 禁煙
 (smoking-quit) market is **mature and big**, but **100% smoking-focused**.
 
-| # | App (日本語) | Developer | Rating (count) |
-|---|---|---|---|
-| 1 | **禁煙ウォッチ - 禁煙時間が一目でわかる** | Isao Miyagawa | 4.61 (15,895) |
-| 2 | **禁煙ソルジャー - たのしく続く禁煙タイマー** | NAKASHIN, K.K. | 4.71 (5,034) |
-| 3 | **禁煙SWAN 卒煙の正しい知識を** | Rigato inc | 4.61 (6,291) |
-| 4 | **禁煙駅伝** | YUTAKA MATSUI | 4.48 (2,705) |
-| 5 | **喫煙カレンダー** | Tomohiro Sasaki | 4.53 (592) |
-| 6 | **禁煙＋** | Daikuzono Takuma | 4.50 (553) |
-| 7 | **禁煙貯金** | Kazuya Kobayashi | 4.34 (92) |
-| 8 | **I Am Sober：タバコ依存症・ギャンブル中毒対策＆管理** | I Am Sober LLC | 4.74 (279) |
-| 9 | **Kwit (喫煙をやめる)** | KWIT | 4.27 (289) |
-| 10 | **QuitNow!** | Fewlaps SL | 4.55 (64) |
+| #   | App (日本語)                                           | Developer        | Rating (count) |
+| --- | ------------------------------------------------------ | ---------------- | -------------- |
+| 1   | **禁煙ウォッチ - 禁煙時間が一目でわかる**              | Isao Miyagawa    | 4.61 (15,895)  |
+| 2   | **禁煙ソルジャー - たのしく続く禁煙タイマー**          | NAKASHIN, K.K.   | 4.71 (5,034)   |
+| 3   | **禁煙SWAN 卒煙の正しい知識を**                        | Rigato inc       | 4.61 (6,291)   |
+| 4   | **禁煙駅伝**                                           | YUTAKA MATSUI    | 4.48 (2,705)   |
+| 5   | **喫煙カレンダー**                                     | Tomohiro Sasaki  | 4.53 (592)     |
+| 6   | **禁煙＋**                                             | Daikuzono Takuma | 4.50 (553)     |
+| 7   | **禁煙貯金**                                           | Kazuya Kobayashi | 4.34 (92)      |
+| 8   | **I Am Sober：タバコ依存症・ギャンブル中毒対策＆管理** | I Am Sober LLC   | 4.74 (279)     |
+| 9   | **Kwit (喫煙をやめる)**                                | KWIT             | 4.27 (289)     |
+| 10  | **QuitNow!**                                           | Fewlaps SL       | 4.55 (64)      |
 
 **JP key insight:** **Vape-specific quit apps in Japanese = 0 (zero).**
 Even the Western apps (Quit Vaping, Puff Count) have <5 ratings in JP.
@@ -473,16 +481,16 @@ or skip entirely.
 
 ## 3.4 India (verified, country=in)
 
-| # | App | Developer | Rating (count) |
-|---|---|---|---|
-| 1 | **QuitSure Quit Smoking & Vaping** | Rapidkart Online (IN dev) | 4.79 (2,430) |
-| 2 | **Smoke Free - Stop Smoking Now** | 23 Ltd | 4.77 (2,137) |
-| 3 | **I Am Sober** | I Am Sober LLC | 4.88 (447) |
-| 4 | **Days Since** | A Couple of Friends | 4.80 (992) |
-| 5 | **QuitNow!** | Fewlaps SL | 4.68 (707) |
-| 6 | **Kwit** | KWIT | 4.64 (376) |
-| 7 | **Puff Count: Quit Vaping Now** | Rodger Studio | 4.14 (88) |
-| 8 | **Quit Vaping** | Jonathan Kopp | 4.77 (13) |
+| #   | App                                | Developer                 | Rating (count) |
+| --- | ---------------------------------- | ------------------------- | -------------- |
+| 1   | **QuitSure Quit Smoking & Vaping** | Rapidkart Online (IN dev) | 4.79 (2,430)   |
+| 2   | **Smoke Free - Stop Smoking Now**  | 23 Ltd                    | 4.77 (2,137)   |
+| 3   | **I Am Sober**                     | I Am Sober LLC            | 4.88 (447)     |
+| 4   | **Days Since**                     | A Couple of Friends       | 4.80 (992)     |
+| 5   | **QuitNow!**                       | Fewlaps SL                | 4.68 (707)     |
+| 6   | **Kwit**                           | KWIT                      | 4.64 (376)     |
+| 7   | **Puff Count: Quit Vaping Now**    | Rodger Studio             | 4.14 (88)      |
+| 8   | **Quit Vaping**                    | Jonathan Kopp             | 4.77 (13)      |
 
 **IN key insight:** The Indian market is **Android-first and price-zero.**
 All listed apps are free; IAPs in INR are 1/3 the US equivalent on average.
@@ -496,15 +504,15 @@ reduction broadly.
 
 ## 3.5 Korea (verified, country=kr)
 
-| # | App (한국어) | Developer | Rating (count) |
-|---|---|---|---|
-| 1 | **스탑스모킹 - 금연 시간 추적** | INJUN CHOI | 4.76 (3,171) |
-| 2 | **QuitNow!** | Fewlaps SL | 4.60 (1,959) |
-| 3 | **맑은정신 (I Am Sober)** | I Am Sober LLC | 4.80 (99) |
-| 4 | **금연중** | Eunhye Jang | 4.89 (401) |
-| 5 | **금연 히어로** | NAKASHIN, K.K. | 4.88 (66) |
-| 6 | **노담인생 (reward-based quit)** | Sanghoon Im | 4.20 (10) |
-| 7 | **담타 - 금연 앱, 흡연 기록, 위젯, 워치** | Hyunsuk Shin | 4.51 (43) |
+| #   | App (한국어)                              | Developer      | Rating (count) |
+| --- | ----------------------------------------- | -------------- | -------------- |
+| 1   | **스탑스모킹 - 금연 시간 추적**           | INJUN CHOI     | 4.76 (3,171)   |
+| 2   | **QuitNow!**                              | Fewlaps SL     | 4.60 (1,959)   |
+| 3   | **맑은정신 (I Am Sober)**                 | I Am Sober LLC | 4.80 (99)      |
+| 4   | **금연중**                                | Eunhye Jang    | 4.89 (401)     |
+| 5   | **금연 히어로**                           | NAKASHIN, K.K. | 4.88 (66)      |
+| 6   | **노담인생 (reward-based quit)**          | Sanghoon Im    | 4.20 (10)      |
+| 7   | **담타 - 금연 앱, 흡연 기록, 위젯, 워치** | Hyunsuk Shin   | 4.51 (43)      |
 
 **KR key insight:** Korean market is **smoking-only, reward-based, and
 widget-heavy**. INJUN CHOI's app (3,171 ratings) dominates with a counter
@@ -514,15 +522,16 @@ launch** — wrong culture fit, low monetization ceiling.
 
 ## 3.6 Singapore, Hong Kong, China (verified, country=sg/hk)
 
-| Market | Top apps (verified) | Insight |
-|---|---|---|
-| **SG** | Smoke Free (4.75/379), I Am Sober (4.81/349), QuitNow! (4.70/130), Quit Vaping (4.58/12) | Tiny English-speaking market; piggyback on AU/UK app. |
-| **HK** | I Am Sober (4.82/116), Smoke Free (4.79/103), Kwit (4.64/36), Quit Vaping (4.71/7) | Even smaller. Notable: VapeFree (1 rating) localises to 繁體中文. |
-| **CN** | iTunes data not available (Apple services geo-restricted in mainland CN). | Need WeChat小程序 / 抖音 strategy, not iOS. **Different platform entirely.** |
+| Market | Top apps (verified)                                                                      | Insight                                                                      |
+| ------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **SG** | Smoke Free (4.75/379), I Am Sober (4.81/349), QuitNow! (4.70/130), Quit Vaping (4.58/12) | Tiny English-speaking market; piggyback on AU/UK app.                        |
+| **HK** | I Am Sober (4.82/116), Smoke Free (4.79/103), Kwit (4.64/36), Quit Vaping (4.71/7)       | Even smaller. Notable: VapeFree (1 rating) localises to 繁體中文.            |
+| **CN** | iTunes data not available (Apple services geo-restricted in mainland CN).                | Need WeChat小程序 / 抖音 strategy, not iOS. **Different platform entirely.** |
 
 **Strategic verdict for HK/SG/CN:** Skip. Not because of opportunity (HK
 is interesting) but because of resource cost. The Tier-1 launch (US + UK
-+ AU) is the priority.
+
+- AU) is the priority.
 
 ## 3.7 APAC strategic insights
 
@@ -590,7 +599,7 @@ backed          | 2.4k        | Smoking     |             | 6.2k ★      |     
    conversation to start.
 
 4. **Germany** — biggest European gap for vape-specific. The 24k-rated
-   Smoke Free DE is a strong competitor for the *smoking* market; the
+   Smoke Free DE is a strong competitor for the _smoking_ market; the
    vape-specific DE niche is empty. German-language i18n unlocks the
    biggest untapped EU market.
 
@@ -609,7 +618,7 @@ backed          | 2.4k        | Smoking     |             | 6.2k ★      |     
 3. **Korea** — counter-and-widget culture. Low ARPU. Defer.
 
 4. **France (long-term)** — exists but is saturated with 0-rating junk
-   apps. The "wasteland" is not a *positive* gap; the audience has
+   apps. The "wasteland" is not a _positive_ gap; the audience has
    been trained to ignore them. Build trust via the UK + DE neighbours
    first, then expand FR.
 
@@ -618,13 +627,13 @@ backed          | 2.4k        | Smoking     |             | 6.2k ★      |     
 
 ## 4.4 Pricing strategy (iTunes verified, all 10+ markets)
 
-| Tier | Recommended (US) | Recommended (UK) | Recommended (DE/FR/IT) | Recommended (AU) | Recommended (JP) | Recommended (IN) |
-|---|---|---|---|---|---|---|
-| **Monthly** | $4.99 | £4.99 | €4.99 | A$6.99 | ¥800 | ₹199 |
-| **Yearly** | $29.99 | £29.99 | €29.99 | A$44.99 | ¥4,800 | ₹999 |
-| **Lifetime** | $49.99 | £39.99 | €49.99 | A$79.99 | ¥6,800 | ₹1,999 |
-| **Free trial** | 7 days | 7 days | 7 days | 7 days | 7 days | 7 days |
-| **Intro (first 30 days)** | $19.99/yr | £19.99/yr | €19.99/yr | A$29.99/yr | ¥3,000/yr | ₹499/yr |
+| Tier                      | Recommended (US) | Recommended (UK) | Recommended (DE/FR/IT) | Recommended (AU) | Recommended (JP) | Recommended (IN) |
+| ------------------------- | ---------------- | ---------------- | ---------------------- | ---------------- | ---------------- | ---------------- |
+| **Monthly**               | $4.99            | £4.99            | €4.99                  | A$6.99           | ¥800             | ₹199             |
+| **Yearly**                | $29.99           | £29.99           | €29.99                 | A$44.99          | ¥4,800           | ₹999             |
+| **Lifetime**              | $49.99           | £39.99           | €49.99                 | A$79.99          | ¥6,800           | ₹1,999           |
+| **Free trial**            | 7 days           | 7 days           | 7 days                 | 7 days           | 7 days           | 7 days           |
+| **Intro (first 30 days)** | $19.99/yr        | £19.99/yr        | €19.99/yr              | A$29.99/yr       | ¥3,000/yr        | ₹499/yr          |
 
 Note: IN/JP pricing is given for completeness but those markets are not
 the launch priority.
@@ -752,6 +761,7 @@ in full in `docs/market-research-supplement-2.md` §1. Summary:
   as an acquisition channel for this niche in 2026.
 
 When WebSearch is healthy again, the first 4 things to re-probe are:
+
 1. `WebSearch('quit vaping app tiktok creator 2026')` — was HTTP 400
 2. `WebSearch('appsflyer performance index 2026 health fitness CPI')` — was 400
 3. `WebFetch('reddit.com/r/QuitVaping/about.json')` with a valid browser UA
@@ -766,15 +776,15 @@ discipline (declaring blocked instead of inventing) must continue.
 Direct WebFetch on Reddit was blocked. Estimated based on public
 knowledge (pre-cutoff):
 
-| Subreddit | Estimated subs |
-|---|---|
-| r/StopSmoking | ~100k |
-| r/QuitVaping | ~30-50k (quarantined in past) |
-| r/electronic_cigarette | ~280k |
-| r/ukvaping | ~10-20k |
-| r/Dampfen (DE) | ~30-50k |
-| r/vapotage (FR) | very small / inactive |
-| r/QuitSmoking | n/a (small) |
+| Subreddit              | Estimated subs                |
+| ---------------------- | ----------------------------- |
+| r/StopSmoking          | ~100k                         |
+| r/QuitVaping           | ~30-50k (quarantined in past) |
+| r/electronic_cigarette | ~280k                         |
+| r/ukvaping             | ~10-20k                       |
+| r/Dampfen (DE)         | ~30-50k                       |
+| r/vapotage (FR)        | very small / inactive         |
+| r/QuitSmoking          | n/a (small)                   |
 
 **Action:** Re-verify by direct WebFetch on `old.reddit.com/r/[name]/`
 when WebSearch recovers, or via Pushshift API.
@@ -786,6 +796,7 @@ names, follower counts, view counts, or brand-deal rates could be
 gathered in this session.
 
 **Action:** Manual creator discovery is the right next step. Try:
+
 - TikTok Creative Center → top ads in "wellness" / "smoking cessation"
 - Grin / Aspire / Upfluence creator databases (paid)
 - Manual keyword search for #quittingvaping + #vapefree + #biotwin
@@ -831,7 +842,7 @@ copy has compliance considerations that generalist translators miss.
 
 The NHS Better Health / Stoptober distribution path is a real
 opportunity but no valuation exists. Public health deals are
-typically *exposure* deals (free listing on a public-health page)
+typically _exposure_ deals (free listing on a public-health page)
 not revenue. The LTV of an NHS-referred user is institutional.
 
 **Action:** Stoptober 2026 partnership outreach should start in
@@ -843,6 +854,7 @@ campaign partnerships).
 # Part 6 — Sources
 
 ## Verified (live, in this session)
+
 - iTunes Search API: 80+ queries across `country=us/gb/de/fr/nl/es/it/pl/au/nz/in/jp/kr/sg/hk`
   - US: 7 queries (`quit+vaping`, `stop+vaping`, `vape+tracker`, `vape+detox`,
     `quit+nicotine`, `vape+free`, `smoke+free`) × 15 results each
@@ -863,7 +875,9 @@ campaign partnerships).
   - `components/BioTwin/BioTwinScene.tsx` — 3D wireframe, damage-opacity decay
 
 ## EU agent report (full transcript retained in
+
 `/private/tmp/claude-501/.../tasks/a70b472d4edb38d55.output`)
+
 - Full UK NHS app deep-dive
 - Full DE/FR/NL/ES/IT/PL iTunes per-country tables
 - Full EU pricing benchmarks
@@ -873,6 +887,7 @@ campaign partnerships).
 - ~3,000 words of narrative analysis
 
 ## Blocked / not verified (directional only)
+
 - WebSearch HTTP 400 in this environment
 - Reddit direct WebFetch blocked
 - TikTok / IG search via WebFetch returned JS shell
@@ -892,6 +907,7 @@ priors**, not live data.
 **If you want the full senior-marketer deliverable, the next step is a
 working WebSearch** (or a Sensor Tower / data.ai / AppsFlyer / Adjust
 account) so I can pull live:
+
 - Reddit subscriber counts (for accurate community-sizing)
 - TikTok / Instagram creator names + followers (for the creator outreach
   list)

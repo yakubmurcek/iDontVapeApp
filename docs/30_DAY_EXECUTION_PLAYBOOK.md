@@ -17,8 +17,8 @@
 
 - Name: **"I Don't Vape"** is the product; **"Bio-Twin"** is the feature noun.
   Subtitle: **"Quit Vaping — Bio-Twin Recovery."**
-- Positioning line: *"A vaper who got hurt built a way to see your body heal —
-  because he needed to see his own."*
+- Positioning line: _"A vaper who got hurt built a way to see your body heal —
+  because he needed to see his own."_
 - The moat is the Bio-Twin visualization + the founder story. Everything sold
   this month is one of those two things, packaged.
 
@@ -35,11 +35,11 @@
 
 **Still unknown (each has a branch in the plan — nothing blocks on them):**
 
-| Unknown | Branch A | Branch B |
-|---|---|---|
+| Unknown          | Branch A                                                        | Branch B                                                                                                       |
+| ---------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | App Store status | **Live/approved** → IAP is engine #2, buyers get instant access | **Not submitted/in review** → submit Day 1–2; sell off-platform only; buyers get TestFlight + founding promise |
-| Budget | **$0** → skip Day 15 influencer drop | **$150–300** → one micro-creator drop Day 15 |
-| Audience | **~0** → plan as written | **>1k engaged anywhere** → Day 4 announcement goes to them first; expect 2× conversion |
+| Budget           | **$0** → skip Day 15 influencer drop                            | **$150–300** → one micro-creator drop Day 15                                                                   |
+| Audience         | **~0** → plan as written                                        | **>1k engaged anywhere** → Day 4 announcement goes to them first; expect 2× conversion                         |
 
 ---
 
@@ -55,17 +55,17 @@ its real job is anchoring and month 2+.
 
 ### The offer stack (prices reconciled across docs)
 
-| Offer | Price | Where | Role |
-|---|---|---|---|
-| Monthly | $4.99 | In-app IAP | Undercut category ($6.99–20/mo); impulse tier |
-| Yearly | $29.99 | In-app IAP | Volume tier; half the $59.99 category median |
-| Lifetime | **$99.99** | In-app IAP | **The anchor.** Its job is to make $39 look like theft |
-| **Founding Lifetime** | **$39** | **Stripe, first 100 only** | **Primary cash engine.** Honest discount: "lifetime will be $99.99 at launch" |
-| **30-Day Quit Challenge cohort** | **$59** | Stripe, 10 seats | Highest-margin cash; accountability is the product, app is the proof layer |
-| Founder 1:1 coaching | $149 | Stripe, by DM only | 2–3 sales carry a big chunk; sell only to hot leads |
+| Offer                            | Price      | Where                      | Role                                                                          |
+| -------------------------------- | ---------- | -------------------------- | ----------------------------------------------------------------------------- |
+| Monthly                          | $4.99      | In-app IAP                 | Undercut category ($6.99–20/mo); impulse tier                                 |
+| Yearly                           | $29.99     | In-app IAP                 | Volume tier; half the $59.99 category median                                  |
+| Lifetime                         | **$99.99** | In-app IAP                 | **The anchor.** Its job is to make $39 look like theft                        |
+| **Founding Lifetime**            | **$39**    | **Stripe, first 100 only** | **Primary cash engine.** Honest discount: "lifetime will be $99.99 at launch" |
+| **30-Day Quit Challenge cohort** | **$59**    | Stripe, 10 seats           | Highest-margin cash; accountability is the product, app is the proof layer    |
+| Founder 1:1 coaching             | $149       | Stripe, by DM only         | 2–3 sales carry a big chunk; sell only to hot leads                           |
 
-The in-app $99.99 lifetime is what makes the $39 founding price *credible
-rather than cheap* — it's the same entitlement with a real, visible anchor.
+The in-app $99.99 lifetime is what makes the $39 founding price _credible
+rather than cheap_ — it's the same entitlement with a real, visible anchor.
 
 ### Entitlement delivery for off-platform buyers (pick by App Store status)
 
@@ -91,20 +91,13 @@ Rule: every item below exists to sell. Anything else from
       `utils/shareCard.ts` path instead of `Share.share({message})`. Every
       user share is a free ad; text shares are wasted impressions.
 - [ ] **B2 — Sales page** (~2 days). Replace `docs/idontvapeweb/index.html`
-      support page with a single-scroll sales page, deployed on the real domain:
-      1. Autoplaying 10s Bio-Twin scan clip (screen recording, no sound needed)
-      2. H1: **"See yourself heal."** Sub: the decided positioning line
-      3. Founder story block, 120 words, first person, chest-pain story
-      4. Two buy buttons (Founding Lifetime $39 / Quit Challenge $59) with the
-         $99.99 anchor shown struck through
-      5. 30-day money-back guarantee line
-      6. "Founding member __ / 100" counter (update manually daily — it's real)
-      7. Citations strip: "Recovery timeline based on NHS/NIH data" → links
+      support page with a single-scroll sales page, deployed on the real domain: 1. Autoplaying 10s Bio-Twin scan clip (screen recording, no sound needed) 2. H1: **"See yourself heal."** Sub: the decided positioning line 3. Founder story block, 120 words, first person, chest-pain story 4. Two buy buttons (Founding Lifetime $39 / Quit Challenge $59) with the
+      $99.99 anchor shown struck through 5. 30-day money-back guarantee line 6. "Founding member \_\_ / 100" counter (update manually daily — it's real) 7. Citations strip: "Recovery timeline based on NHS/NIH data" → links
 - [ ] **B3 — Checkout** (~half day). Lemon Squeezy (merchant of record —
       handles VAT/sales tax, right call for EU founder) or Stripe Payment
       Links. Two products, receipts on, redirect to a thank-you page that
-      says exactly what happens next and asks one question: *"What made you
-      buy?"* (this line is your future ad copy).
+      says exactly what happens next and asks one question: _"What made you
+      buy?"_ (this line is your future ad copy).
 - [ ] **B4 — ASO lock** (~half day, only if app not yet submitted/live).
       Apply decided metadata: name "I Don't Vape", subtitle "Quit Vaping —
       Bio-Twin Recovery", keyword field + 5 screenshots + 15s preview per the
@@ -129,8 +122,8 @@ but-working or cut it. Days 8–30 are selling days, not building days.
 4. **Update the scoreboard** (one spreadsheet: date, visitors, DMs sent,
    replies, sales, $ collected, founding counter)
 5. **DM every non-buyer who clicked checkout** (visible in Lemon Squeezy/
-   Stripe): *"Hey — saw you checked out the founding deal but didn't grab it.
-   Anything holding you back? Genuine question, I'm the builder."* Expect to
+   Stripe): _"Hey — saw you checked out the founding deal but didn't grab it.
+   Anything holding you back? Genuine question, I'm the builder."_ Expect to
    recover 1 in 5.
 
 The single tracked metric is **$ collected**. Views, followers, installs are
@@ -211,7 +204,7 @@ diagnostics, not goals.
 > to its source. And if you slip, it doesn't reset you to zero and shame you —
 > it shows the damage honestly, then resumes healing. [10s clip]
 > It's pre-launch. I'm letting in founding members cheap to fund finishing it.
-> Not selling hard — if watching the damage *un-happen* would help you the way
+> Not selling hard — if watching the damage _un-happen_ would help you the way
 > it helped me, it's in my profile. AMA about the science or the build.
 
 **DM to someone struggling (day 2–4 of their quit):**
@@ -219,7 +212,7 @@ diagnostics, not goals.
 > Hey — saw your post. Day 3 is the physical peak (nicotine fully clears ~72h,
 > then it genuinely eases). I'm a vaper who built an app that shows your lungs
 > and heart healing hour by hour — built it during my own quit because I needed
-> to *see* it. Want a founding code? Happy to just send you one if it helps you
+> to _see_ it. Want a founding code? Happy to just send you one if it helps you
 > through this week. No catch.
 
 (Give ~1 in 3 away free. A free user who posts their Bio-Twin is worth more
@@ -241,12 +234,12 @@ than $39.)
 
 **TikTok formats (rotate; Bio-Twin on screen within 1.5s, always):**
 
-1. *The reveal* — "This is what my lungs look like [N] days off vapes" → scan
-2. *Day 1 vs now* — split-screen organs
-3. *The craving* — real urge, open SOS, breathe, scan
-4. *Why I built it* — chest-pain story, raw, 30s, no music
-5. *Receipts* — "is the science real?" → tap stats → NHS/NIH citations
-6. *Member proof* (week 3+) — founding member before/after
+1. _The reveal_ — "This is what my lungs look like [N] days off vapes" → scan
+2. _Day 1 vs now_ — split-screen organs
+3. _The craving_ — real urge, open SOS, breathe, scan
+4. _Why I built it_ — chest-pain story, raw, 30s, no music
+5. _Receipts_ — "is the science real?" → tap stats → NHS/NIH citations
+6. _Member proof_ (week 3+) — founding member before/after
 
 CTA soft, always the same: "founding access in bio."
 
@@ -254,14 +247,14 @@ CTA soft, always the same: "founding access in bio."
 
 ## 6. Scoreboard (copy into a spreadsheet Day 1)
 
-| Col | Definition |
-|---|---|
-| $ collected (cum.) | The metric. Everything else is a diagnostic |
-| Sales by SKU | Lifetime / cohort / coaching / IAP |
-| Visitors → checkout clicks → sales | Conversion chain; fix the weakest link |
-| DMs sent / replies / sales-from-DMs | Outreach engine health |
-| Content posted / best hold-rate | Creative engine health |
-| Founding counter | Public scarcity number |
+| Col                                 | Definition                                  |
+| ----------------------------------- | ------------------------------------------- |
+| $ collected (cum.)                  | The metric. Everything else is a diagnostic |
+| Sales by SKU                        | Lifetime / cohort / coaching / IAP          |
+| Visitors → checkout clicks → sales  | Conversion chain; fix the weakest link      |
+| DMs sent / replies / sales-from-DMs | Outreach engine health                      |
+| Content posted / best hold-rate     | Creative engine health                      |
+| Founding counter                    | Public scarcity number                      |
 
 Benchmarks to expect: page → purchase ~1%; DM → reply ~20–30%;
 reply → sale ~10–20%; Reddit post → 100–600 visitors if it lands.
@@ -269,17 +262,17 @@ reply → sale ~10–20%; Reddit post → 100–600 visitors if it lands.
 ## 7. Checkpoints — if/then, no feelings
 
 **Day 7 — Is the machine on?** Page live, checkout works, ≥1 sale (even warm).
-*If $0 and zero checkout clicks:* traffic problem — double DM volume, post
-Reddit #1 immediately. *If clicks but $0 sales:* offer problem — add
+_If $0 and zero checkout clicks:_ traffic problem — double DM volume, post
+Reddit #1 immediately. _If clicks but $0 sales:_ offer problem — add
 pay-what-you-want ($39 anchor, $19 floor) for 72h and DM every clicker.
 
 **Day 14 — Which channel is working?** ≥$300 cumulative expected. Rank
 $/hour by channel (DMs vs Reddit vs TikTok) and shift 70% of daily time into
-the top one. *If <$150:* cut the cohort (don't run it for 2 people — refund
+the top one. _If <$150:_ cut the cohort (don't run it for 2 people — refund
 and fold them into coaching), go all-in on lifetime volume + DMs.
 
-**Day 21 — Scale or grind?** ≥$600 expected. *If a TikTok broke 50k views:*
-aggressive path is live — prep Spark Ads for Day 28. *If not:* the grind path
+**Day 21 — Scale or grind?** ≥$600 expected. _If a TikTok broke 50k views:_
+aggressive path is live — prep Spark Ads for Day 28. _If not:_ the grind path
 still reaches $1k on DMs + deadline week; increase to 15 DMs/day.
 
 **Day 30 — honest accounting.** $ collected, refund rate (<10% healthy),

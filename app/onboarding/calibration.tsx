@@ -4,6 +4,7 @@
 
 import { CalibrationAnim } from '@/components/Onboarding/CalibrationAnim'
 import { useLogsStore } from '@/store/logsStore'
+import { useOnboardingHandoffStore } from '@/store/onboardingHandoffStore'
 import { useOnboardingStore } from '@/store/onboardingStore'
 import { useUserStore } from '@/store/userStore'
 import { calculateInitialDamage } from '@/utils/recoveryCalculator'
@@ -14,6 +15,9 @@ export default function CalibrationStep() {
   const router = useRouter()
   const completeOnboarding = useUserStore((state) => state.completeOnboarding)
   const addLog = useLogsStore((state) => state.addLog)
+  const markJustCompletedOnboarding = useOnboardingHandoffStore(
+    (state) => state.markJustCompletedOnboarding,
+  )
 
   // Get collected data from store
   const {
@@ -47,7 +51,13 @@ export default function CalibrationStep() {
     // Clear temp data
     resetOnboarding()
 
-    // Navigate to main dashboard
+    // Locked-screen-then-wall: the hard-gate paywall no longer fires here.
+    // Instead we flag this session as "just completed onboarding" and navigate
+    // into the app unconditionally. The main screen renders in a locked state
+    // and slides the `onboarding` paywall up over it ~1s later (see
+    // app/(main)/index.tsx). The transient flag guarantees the wall fires once,
+    // right after onboarding, and never on a later app reopen.
+    markJustCompletedOnboarding()
     router.replace('/(main)')
   }
 

@@ -1,7 +1,7 @@
 # I Don't Vape — 30-Day Path to First $1,000 in Cash
 
 > Goal: collect **$1,000 in actual cash within 30 days** (by 2026-07-13), from the
-> app *or the business around it*. Optimized for cash collected, not installs,
+> app _or the business around it_. Optimized for cash collected, not installs,
 > signups, or views.
 >
 > This document is deliberately blunt. It assumes nothing about the current plan
@@ -15,7 +15,7 @@
 plumbing fights you on every axis that matters for a 30-day cash goal.**
 
 The current monetization is Superwall + RevenueCat IAP with a day-3 paywall. That
-is the right *long-term* engine and the wrong *30-day cash* engine, because:
+is the right _long-term_ engine and the wrong _30-day cash_ engine, because:
 
 1. **The app may not even be live.** It is on TestFlight. App Store review for a
    health app that visually claims "your lungs are healing / damaged" invites a
@@ -23,12 +23,14 @@ is the right *long-term* engine and the wrong *30-day cash* engine, because:
    3–10 days of your 30.
 2. **Apple holds your money.** IAP revenue is paid out on Apple's schedule
    (monthly, ~30–45 day lag after the fiscal month). Cash you "earn" on day 20
-   may not land in your bank within the 30-day window *at all*.
+   may not land in your bank within the 30-day window _at all_.
 3. **Apple/Google take 15–30%.** You'd need ~$1,180–$1,430 of gross IAP to net
    $1,000.
-4. **Day-3 paywall + 7-day trial = you literally cannot collect trial cash for
-   3–10 days after each install.** That structurally pushes most revenue past
-   day 30 for anyone you acquire in weeks 2–4.
+4. **Slow cash even with a day-0 hard wall.** The onboarding hard paywall now
+   charges immediately (no free trial, so no 3–10 day trial-conversion delay) —
+   but Apple's payout lag (point 2) and the 15–30% cut (point 3) still push the
+   _net, in-your-bank_ timing well past day 30 for anyone you acquire in weeks
+   2–4. Faster than a trial model, still too slow for a 30-day cash goal.
 
 **The fix: collect cash off-platform via Stripe, against a landing page, and
 deliver the entitlement in-app later via a RevenueCat promo/redeem code or a
@@ -45,8 +47,8 @@ near-impossible.
 founder grinding daily and the Stripe pre-sale + cohort model below, base-rate
 probability is roughly **35–45%** (full reasoning in §7). The reason it isn't
 70%+ is simple: you have **no proven audience yet**, and revenue in 30 days is
-almost entirely a function of *how many warm humans you can put in front of an
-offer*, not product quality.
+almost entirely a function of _how many warm humans you can put in front of an
+offer_, not product quality.
 
 **The three biggest obstacles, in order:**
 
@@ -74,13 +76,13 @@ offer*, not product quality.
 
 **Missing information that materially changes the plan** (please confirm):
 
-| # | Unknown | Why it changes the plan |
-|---|---------|--------------------------|
-| 1 | Founder's **current audience** (TikTok followers, email list, Reddit account age/karma, IG) | If you already have 1k+ engaged followers or a 500-person list, $1,000 jumps to ~70% and the plan leads with that list. If truly zero, halve all probabilities and lead with manual DM outreach. |
-| 2 | Is the app **live on the App Store**, or TestFlight-only? | Determines whether *any* IAP cash is even possible in-window, and whether buyers get instant access or a "founding member, access in N days" promise. |
-| 3 | **Budget** available (ads/influencers/tools) | $0 → pure organic grind. $300 → add one micro-influencer drop. $1k → paid creative testing becomes viable. |
-| 4 | **Payment/legal**: can you take card payments today? Business entity? Country? | Stripe availability and tax/AppStore-policy framing differ by region. Determines Stripe vs. Lemon Squeezy/Gumroad (merchant-of-record handles tax/VAT for you). |
-| 5 | Founder's **weekly time budget** | The entire plan is labor, not capital. 30 min/day → abandon the $1k target, aim $300. 3 hr/day → $1k is live. |
+| #   | Unknown                                                                                     | Why it changes the plan                                                                                                                                                                          |
+| --- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Founder's **current audience** (TikTok followers, email list, Reddit account age/karma, IG) | If you already have 1k+ engaged followers or a 500-person list, $1,000 jumps to ~70% and the plan leads with that list. If truly zero, halve all probabilities and lead with manual DM outreach. |
+| 2   | Is the app **live on the App Store**, or TestFlight-only?                                   | Determines whether _any_ IAP cash is even possible in-window, and whether buyers get instant access or a "founding member, access in N days" promise.                                            |
+| 3   | **Budget** available (ads/influencers/tools)                                                | $0 → pure organic grind. $300 → add one micro-influencer drop. $1k → paid creative testing becomes viable.                                                                                       |
+| 4   | **Payment/legal**: can you take card payments today? Business entity? Country?              | Stripe availability and tax/AppStore-policy framing differ by region. Determines Stripe vs. Lemon Squeezy/Gumroad (merchant-of-record handles tax/VAT for you).                                  |
+| 5   | Founder's **weekly time budget**                                                            | The entire plan is labor, not capital. 30 min/day → abandon the $1k target, aim $300. 3 hr/day → $1k is live.                                                                                    |
 
 ---
 
@@ -97,27 +99,27 @@ offer*, not product quality.
    That pushes you to low-ticket volume (lifetime $29–49) or service bundles.
 3. **Value proposition.** "See yourself heal" — proof your body is recovering,
    visible daily. Emotionally strong, demo-able in 3 seconds (the whole point).
-   This is your best asset for *cheap* attention.
+   This is your best asset for _cheap_ attention.
 4. **Competitors.** Smoke Free, QuitNow, Quitter, Puffcount, Quit Vaping (various).
    All streak/money-saved/clinical. None has the Bio-Twin. You don't compete on
-   features; you compete on the *visual*. Their existence proves willingness to
+   features; you compete on the _visual_. Their existence proves willingness to
    pay (Smoke Free monetizes fine), which de-risks demand.
 5. **Distribution channels (ranked by 30-day cash leverage):**
    - **A. Manual founder outreach / DMs** (Reddit, TikTok comments, Discord) —
-     highest conversion, lowest reach, available day 1, free. *Start here.*
-   - **B. Founder TikTok/Reels** — highest *potential* reach, unpredictable,
+     highest conversion, lowest reach, available day 1, free. _Start here._
+   - **B. Founder TikTok/Reels** — highest _potential_ reach, unpredictable,
      compounding. The Bio-Twin demo is tailor-made for it.
    - **C. Reddit founder-story posts** (r/QuitVaping ~300k, r/stopsmoking ~120k,
      r/Vaping) — concentrated buyers, must be authentic, not spammy.
    - **D. Discord quit servers** — small, warm, admin-gated.
    - **E. Micro-influencer paid drops** — only with budget.
-   - **F. Paid ads** — *do not use for first $1k.* Too slow to optimize, burns
+   - **F. Paid ads** — _do not use for first $1k._ Too slow to optimize, burns
      cash before you have a converting creative.
 6. **Monetization opportunities (fastest cash first):**
    - Stripe **lifetime "Founder's Circle"** pre-sale (low-ticket, high-volume).
    - Paid **30-Day Quit Challenge cohort** (service attached — highest WTP).
    - 1:1 **founder quit-coaching** (a few high-ticket sales can carry the month).
-   - IAP subscriptions (the *slow* tail; counts but won't get you to $1k alone).
+   - IAP subscriptions (the _slow_ tail; counts but won't get you to $1k alone).
 7. **Speed-to-revenue.** Stripe link + DM can produce a sale on **day 2–3**.
    Cohort can pre-sell before it's even built ("starts July 1, founding cohort").
    This is the entire reason to bypass IAP.
@@ -129,9 +131,9 @@ offer*, not product quality.
    risk on pre-sales (mitigated by guarantee + honest "founding member" framing).
    Reddit bans for self-promo (mitigated by being a genuine member first).
 10. **Alternative business models that generate cash faster than SaaS subs:**
-    - **Service-led (coaching/cohort)** — *recommended secondary engine.* People
+    - **Service-led (coaching/cohort)** — _recommended secondary engine._ People
       pay 5–10× more for accountability than for an app.
-    - **Lifetime license pre-sale** — *recommended primary engine.* Trades future
+    - **Lifetime license pre-sale** — _recommended primary engine._ Trades future
       ARPU for cash now. Correct trade for this goal.
     - **"Build in public" sponsorship / affiliate** — too slow at your audience size.
     - **B2B/white-label of the Bio-Twin tech** — real long-term, far too slow for 30 days.
@@ -140,18 +142,18 @@ offer*, not product quality.
 
 **Multi-perspective stress test:**
 
-- **Founder:** "I want recurring SaaS revenue." → Wrong objective for *this month*.
+- **Founder:** "I want recurring SaaS revenue." → Wrong objective for _this month_.
   Optimize cash now; recurring is months 2–6.
 - **Customer:** "Why pay a stranger's pre-launch app?" → Needs guarantee + story +
   founding-member status + a price low enough to be impulse ($29–49) or a service
   valuable enough to justify $59–99 (accountability).
 - **Investor:** "Show me a repeatable channel, not a one-off." → For 30 days,
   ignore them. Repeatability is a month-2 question.
-- **Salesperson:** "Who can I talk to *today*?" → Reddit/Discord/TikTok-comment
+- **Salesperson:** "Who can I talk to _today_?" → Reddit/Discord/TikTok-comment
   quitters in active distress. Sell the outcome (quit + see proof), not the app.
 - **Growth marketer:** "Where's the viral loop?" → The share card. Real, but it
-  compounds *after* you have users. Not a week-1 revenue driver.
-- **Product manager:** "Is it ready?" → Ready *enough*. Shipping more features
+  compounds _after_ you have users. Not a week-1 revenue driver.
+- **Product manager:** "Is it ready?" → Ready _enough_. Shipping more features
   this month is a trap; it produces $0. Sell what exists.
 
 ---
@@ -165,53 +167,53 @@ pre-launch health offer.
 
 ### Conservative — target ~$500 (the floor you should treat as non-negotiable)
 
-| Lever | Units | Price | Gross |
-|-------|-------|-------|-------|
-| Lifetime pre-sales | 8 | $39 | $312 |
-| Cohort seats (30-day challenge) | 3 | $59 | $177 |
-| **Total** | | | **~$489** |
+| Lever                           | Units | Price | Gross     |
+| ------------------------------- | ----- | ----- | --------- |
+| Lifetime pre-sales              | 8     | $39   | $312      |
+| Cohort seats (30-day challenge) | 3     | $59   | $177      |
+| **Total**                       |       |       | **~$489** |
 
 - Customers required: ~11 paying humans.
 - Conversion math: at a **1.0%** landing-page purchase rate, you need ~1,100
   visitors across 30 days — i.e., ~37/day. Achievable from Reddit posts + TikTok
-  + DMs *without* any viral moment.
+  - DMs _without_ any viral moment.
 - This is the "founder grinds, nothing goes viral" world. **You should expect at
   least this.**
 
 ### Expected — target ~$1,000 (the goal)
 
-| Lever | Units | Price | Gross |
-|-------|-------|-------|-------|
-| Lifetime pre-sales | 16 | $39 | $624 |
-| Cohort seats | 6 | $59 | $354 |
-| 1 coaching/"founder" upsell | 1 | $149 | $149 |
-| **Total** | | | **~$1,127** (≈$1,095 net) |
+| Lever                       | Units | Price | Gross                     |
+| --------------------------- | ----- | ----- | ------------------------- |
+| Lifetime pre-sales          | 16    | $39   | $624                      |
+| Cohort seats                | 6     | $59   | $354                      |
+| 1 coaching/"founder" upsell | 1     | $149  | $149                      |
+| **Total**                   |       |       | **~$1,127** (≈$1,095 net) |
 
 - Customers required: ~23 paying humans over 30 days (≈0.8/day).
 - Traffic math: at **1.2%** purchase conversion → ~1,900 visitors (~63/day).
   This needs **one modestly-performing TikTok** (a single 30–80k-view video
   sending a few hundred clicks) **OR** ~3 strong Reddit posts **OR** sustained
-  daily DM outreach. No single miracle required — a *portfolio* of small wins.
+  daily DM outreach. No single miracle required — a _portfolio_ of small wins.
 - This is the realistic target if the founder executes daily for 30 days.
 
 ### Aggressive — target ~$2,000+ (needs one channel to pop)
 
-| Lever | Units | Price | Gross |
-|-------|-------|-------|-------|
-| Lifetime pre-sales | 30 | $39 | $1,170 |
-| Cohort seats (raise price after fills) | 10 | $79 | $790 |
-| Coaching | 2 | $149 | $298 |
-| **Total** | | | **~$2,258** |
+| Lever                                  | Units | Price | Gross       |
+| -------------------------------------- | ----- | ----- | ----------- |
+| Lifetime pre-sales                     | 30    | $39   | $1,170      |
+| Cohort seats (raise price after fills) | 10    | $79   | $790        |
+| Coaching                               | 2     | $149  | $298        |
+| **Total**                              |       |       | **~$2,258** |
 
 - Customers required: ~42 paying humans (~1.4/day).
 - Traffic math: needs **one TikTok to clear ~150k–300k views** (sending
-  1,500–4,000 clicks at ~1% buy) *or* a budget-backed micro-influencer drop that
+  1,500–4,000 clicks at ~1% buy) _or_ a budget-backed micro-influencer drop that
   lands. This is the "got lucky once + executed" world. Possible, not plannable.
 
-**Sensitivity:** revenue ≈ *traffic × conversion × price*. You control price (set
+**Sensitivity:** revenue ≈ _traffic × conversion × price_. You control price (set
 it) and conversion (guarantee, story, founding frame). **Traffic is the swing
 variable and the one you can't fully control** — which is exactly why the plan
-front-loads the channels with the *least* variance (manual DMs, Reddit) and
+front-loads the channels with the _least_ variance (manual DMs, Reddit) and
 treats TikTok virality as upside, not the base case.
 
 ---
@@ -226,20 +228,21 @@ with IAP switched off as the primary cash path for this 30-day window.**
 **Why this beats every alternative:**
 
 - **vs. pure IAP subscriptions:** removes App-Store-review risk, the 15–30% cut,
-  the payout lag, and the 3–10 day trial delay. Converts day-1 effort into day-2
+  and the payout lag. (The hard wall already removed the old trial delay, but the
+  cut and payout lag remain.) Converts day-1 effort into day-2
   cash. (See §0 — this is decisive.)
 - **vs. waiting to "finish the product":** the product is already sellable; more
   features this month produce $0 and consume your only scarce resource (time).
 - **vs. paid ads first:** ads need a proven converting creative and days of
-  optimization; you'd spend your budget *before* learning what converts. Organic
-  founder content *is* your free creative lab.
+  optimization; you'd spend your budget _before_ learning what converts. Organic
+  founder content _is_ your free creative lab.
 - **vs. lifetime-only:** the **cohort/service** is what gets you over the line.
-  People pay 2–5× more for *accountability + a person* than for software. 6 cohort
+  People pay 2–5× more for _accountability + a person_ than for software. 6 cohort
   seats ≈ 9 lifetime sales of effort for similar cash, and the buyers are easier
-  to find (they're actively asking for help in r/QuitVaping *today*).
+  to find (they're actively asking for help in r/QuitVaping _today_).
 - **vs. coaching-only:** coaching doesn't scale past a few sales and is hard to
   sell cold from zero reputation; lifetime gives you volume and social proof
-  ("47 founding members") that *feeds* the cohort and coaching sales.
+  ("47 founding members") that _feeds_ the cohort and coaching sales.
 
 The two engines reinforce each other: the **lifetime pre-sale** creates volume,
 social proof, and testimonials; the **cohort** creates high-margin cash and
@@ -257,6 +260,7 @@ Daily non-negotiable from day 1: **founder posts ≥1 piece of content and sends
 ### Week 1 (Days 1–7) — Stand up the cash machine. Target: first $100–200.
 
 **Deliverables:**
+
 - Day 1–2: Stripe (or Lemon Squeezy/Gumroad for auto-VAT) live; two products:
   `Lifetime Founding Member — $39` and `30-Day Quit Challenge — $59`. Add a
   30-day money-back guarantee to both (kills purchase fear, refund rate on
@@ -292,7 +296,7 @@ target: cumulative ~$400–500.**
 
 - **Run the cohort live** (group chat, daily check-in, weekly call). This is now
   your testimonial factory. Capture quit stories and Bio-Twin before/after shots
-  *with permission*.
+  _with permission_.
 - Turn early members into content: "Member day 7 vs day 1 Bio-Twin." Real proof
   converts far better than founder claims.
 - Raise the lifetime price to **$49** once you cross ~20 founding members
@@ -311,7 +315,7 @@ target: cumulative ~$700–800.**
   personal "anything holding you back?" recovers a meaningful slice.
 - Open the **next cohort** for pre-sale (cash now, deliver in month 2).
 - Post your strongest case study; if one TikTok popped, put $50–100 behind it as
-  a *spark* (only now that you know it converts).
+  a _spark_ (only now that you know it converts).
 
 **KPIs:** **cumulative cash ≥ $1,000.** Refund rate < 10%. Pipeline for month 2.
 
@@ -319,9 +323,9 @@ target: cumulative ~$700–800.**
 
 ## 6. Customer acquisition plan (with exact copy)
 
-**Positioning line (use everywhere):** *"I'm a vaper who got scared, so I built an
+**Positioning line (use everywhere):** _"I'm a vaper who got scared, so I built an
 app that shows you your lungs and heart healing in real time as you quit. See
-yourself heal."*
+yourself heal."_
 
 ### Outreach — Reddit (highest-certainty channel)
 
@@ -337,7 +341,7 @@ Be a real member for 2–3 days first (comment helpfully, no links). Then post.
 > you've been off, using real NHS/NIH recovery timelines. [10s clip]. It's
 > pre-launch — I'm letting the first founding members in for $39 lifetime (and
 > running a small paid 30-day quit cohort) to fund finishing it. Not for everyone,
-> but if seeing the damage *un-happen* would help you, comment or DM. AMA about
+> but if seeing the damage _un-happen_ would help you, comment or DM. AMA about
 > the build or the science.
 
 Rules: reply to **every** comment, link only when asked or in profile, never
@@ -358,6 +362,7 @@ that produce a quit story are worth more than $39.
 ### Content strategy — TikTok/Reels (5–7/week)
 
 Rotate these, all Bio-Twin in first 1.5s:
+
 1. **The reveal:** "This is what my lungs look like 3 days off vapes." Scan → metrics tick.
 2. **Day 1 vs Day 30** side-by-side organ shots.
 3. **Craving in real time:** film the urge → open SOS → breathe → scan.
@@ -376,37 +381,37 @@ save rate means it's landing.
 
 ### Direct sales / cohort
 
-The cohort is sold by hand in DMs and Reddit replies, not a funnel: *"I'm running
+The cohort is sold by hand in DMs and Reddit replies, not a funnel: _"I'm running
 a 10-person 30-day quit challenge starting [date] — daily check-ins, a private
 group, weekly call with me, and the app. $59, money-back if you relapse and feel
-it didn't help. 3 seats left."* Accountability is the product; the app is the
+it didn't help. 3 seats left."_ Accountability is the product; the app is the
 proof layer.
 
 ### Paid acquisition
 
 Only after an organic creative proves it converts. Then $50–100 behind the
-*proven* video, not cold. Never lead the first $1k with paid.
+_proven_ video, not cold. Never lead the first $1k with paid.
 
 ---
 
 ## 7. Fastest revenue opportunities (ranked by 30-day cash probability)
 
-| Rank | Play | Speed | Effort | Cash potential | Notes |
-|------|------|-------|--------|----------------|-------|
-| 1 | **Lifetime "Founding Member" pre-sale (Stripe, $39)** | Days | Med | $300–1,200 | Primary volume engine. Bypasses Apple entirely. |
-| 2 | **Paid 30-Day Quit Challenge cohort ($59)** | Days (pre-sell) | High | $180–800 | Highest WTP; buyers are *actively asking* in r/QuitVaping now. |
-| 3 | **1:1 founder quit-coaching ($149)** | Days | High/sale | $150–450 | A few sales carry a big chunk; hard to sell cold without proof. |
-| 4 | **Free codes → testimonials → social proof** | Days | Med | Indirect | Multiplies 1–3; not direct cash but the conversion accelerant. |
-| 5 | **Tripwire "How I quit + the science" mini-guide ($9)** | Days | Low | $50–200 | Optional low-friction first sale; warms buyers for lifetime. |
-| 6 | **IAP subscriptions (existing)** | Weeks | Done | $0–300 in-window | Real but slow; the tail, not the engine. Keep it on for organic App-Store finds. |
-| 7 | **Micro-influencer paid drop** | 1–2 wks | Low | Variable | Only with budget; one good drop can spike lifetime sales. |
-| 8 | **B2B / white-label Bio-Twin** | Months | High | — | Out of scope for 30 days. Note it for later. |
+| Rank | Play                                                    | Speed           | Effort    | Cash potential   | Notes                                                                            |
+| ---- | ------------------------------------------------------- | --------------- | --------- | ---------------- | -------------------------------------------------------------------------------- |
+| 1    | **Lifetime "Founding Member" pre-sale (Stripe, $39)**   | Days            | Med       | $300–1,200       | Primary volume engine. Bypasses Apple entirely.                                  |
+| 2    | **Paid 30-Day Quit Challenge cohort ($59)**             | Days (pre-sell) | High      | $180–800         | Highest WTP; buyers are _actively asking_ in r/QuitVaping now.                   |
+| 3    | **1:1 founder quit-coaching ($149)**                    | Days            | High/sale | $150–450         | A few sales carry a big chunk; hard to sell cold without proof.                  |
+| 4    | **Free codes → testimonials → social proof**            | Days            | Med       | Indirect         | Multiplies 1–3; not direct cash but the conversion accelerant.                   |
+| 5    | **Tripwire "How I quit + the science" mini-guide ($9)** | Days            | Low       | $50–200          | Optional low-friction first sale; warms buyers for lifetime.                     |
+| 6    | **IAP subscriptions (existing)**                        | Weeks           | Done      | $0–300 in-window | Real but slow; the tail, not the engine. Keep it on for organic App-Store finds. |
+| 7    | **Micro-influencer paid drop**                          | 1–2 wks         | Low       | Variable         | Only with budget; one good drop can spike lifetime sales.                        |
+| 8    | **B2B / white-label Bio-Twin**                          | Months          | High      | —                | Out of scope for 30 days. Note it for later.                                     |
 
-**Unconventional accelerants:** (a) *Pay-what-you-want with a $39 anchor* for the
+**Unconventional accelerants:** (a) _Pay-what-you-want with a $39 anchor_ for the
 first 50 — some pay more, removes price objection, generates volume + a few
-overpayers. (b) *"Sponsor a quitter"* — sell a $39 lifetime that also gifts a free
+overpayers. (b) _"Sponsor a quitter"_ — sell a $39 lifetime that also gifts a free
 code to someone who can't pay; doubles the feel-good and the share-ability.
-(c) *Public scoreboard* of founding-member count to manufacture momentum.
+(c) _Public scoreboard_ of founding-member count to manufacture momentum.
 
 ---
 
@@ -416,21 +421,21 @@ Base case assumes: solo founder doing 2–4 hrs/day for 30 days, ~$0–300 budge
 **a small-to-zero starting audience**, Stripe live by day 3, lifetime+cohort
 offers as designed.
 
-| Outcome | Probability | Reasoning |
-|---------|-------------|-----------|
-| **≥ $500** | **~60%** | Needs ~11 buyers / ~37 visitors/day at 1% conversion. Reachable by manual DMs + 2–3 Reddit posts + cohort, with **zero** viral dependency. The main failure mode is the founder not executing daily, not the market. |
-| **≥ $1,000** | **~40%** | Needs ~23 buyers / ~63 visitors/day. Requires a *portfolio* of small wins: steady DMs **plus** one modest TikTok (30–80k views) **or** 3 strong Reddit posts **plus** the cohort filling ~6 seats. No miracle, but every link must hold for 30 days. Conditional on real daily execution, this rises toward ~55%; with a genuinely zero audience and zero budget, it falls toward ~25%. |
-| **≥ $2,000** | **~17%** | Needs ~42 buyers / one channel to *pop* (a 150k+ view TikTok) or a micro-influencer drop that lands. Plannable effort gets you to the doorstep; crossing it needs a stroke of distribution luck you can't manufacture on command. |
+| Outcome      | Probability | Reasoning                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **≥ $500**   | **~60%**    | Needs ~11 buyers / ~37 visitors/day at 1% conversion. Reachable by manual DMs + 2–3 Reddit posts + cohort, with **zero** viral dependency. The main failure mode is the founder not executing daily, not the market.                                                                                                                                                                    |
+| **≥ $1,000** | **~40%**    | Needs ~23 buyers / ~63 visitors/day. Requires a _portfolio_ of small wins: steady DMs **plus** one modest TikTok (30–80k views) **or** 3 strong Reddit posts **plus** the cohort filling ~6 seats. No miracle, but every link must hold for 30 days. Conditional on real daily execution, this rises toward ~55%; with a genuinely zero audience and zero budget, it falls toward ~25%. |
+| **≥ $2,000** | **~17%**    | Needs ~42 buyers / one channel to _pop_ (a 150k+ view TikTok) or a micro-influencer drop that lands. Plannable effort gets you to the doorstep; crossing it needs a stroke of distribution luck you can't manufacture on command.                                                                                                                                                       |
 
 **What moves these numbers most (in order):** (1) the founder's existing audience —
 if non-trivial, add +15–20 pts to the $1k line; (2) daily execution consistency
-for the full 30 days; (3) having *any* budget for one influencer drop; (4)
+for the full 30 days; (3) having _any_ budget for one influencer drop; (4)
 shipping the Stripe page in days, not weeks. Notably, **product features are not
 on this list** — building more does not move the revenue number this month.
 
 **The honest bottom line:** $500 is likely, $1,000 is a genuine coin-flip that you
 tilt in your favor with grind and the off-platform offer, and $2,000 needs luck.
 The biggest risk to all three is not the market or the product — it's 30
-consecutive days of unglamorous founder selling. Treat *dollars collected* as the
+consecutive days of unglamorous founder selling. Treat _dollars collected_ as the
 only metric, ignore downloads and views except as leading indicators, and ship
 the Stripe page this week.
