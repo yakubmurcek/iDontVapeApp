@@ -1,8 +1,10 @@
 # Onboarding Hard Paywall — Design
 
-**Date:** 2026-06-29 (revised 2026-06-30)
-**Branch:** `feat/onboarding-hard-paywall`
-**Status:** Approved design → ready for implementation
+**Date:** 2026-06-29 (revised 2026-06-30; status verified 2026-07-30)
+**Branch:** `feat/onboarding-hard-paywall` → merged to `dev` as `031eb8f` (PR #37)
+**Status:** ✅ **Shipped — both halves.** App code merged; Superwall dashboard
+config verified live (see section A). Remaining: on-device verification, which
+needs a fresh native build because `expo-blur` was added.
 
 ## Problem
 
@@ -122,24 +124,41 @@ through**. With the paywall configured as **Gated** in the dashboard:
 
 ## The two halves of the work
 
-### A. Superwall editor (dashboard)
+### A. Superwall editor (dashboard) — ✅ DONE
 
-Driven by Claude through the superwall-editor tools after the user opens the
-paywall editor and shares the pairing code.
+**Verified 2026-07-30 against the live Superwall API + the served paywall
+document** (not against this doc's own to-do list, which had gone stale and was
+still being quoted as outstanding weeks after the work landed).
 
-1. **Two-tier offer:** Monthly + Yearly selectors. Yearly is the visually
-   dominant / pre-selected best-value tier (e.g. a "BEST VALUE" or savings badge),
-   Monthly is the secondary option. **No trial copy** anywhere ("Start Free
-   Trial", "7 DAYS FREE", "7 days free, then…" must all be gone).
-2. **Delete** the X / close-button node (already done).
-3. **Set the paywall's feature-gating behavior to Gated.**
-4. **Disable** swipe-down / interactive dismissal so subscribing is the only exit.
-5. **Configure** the two real products (monthly + yearly, no introductory offer)
-   and ensure a visible **Restore Purchases** control plus **Terms** and
-   **Privacy** links (App Store Guideline 3.1.1 — a hard paywall is allowed, but
-   Restore + subscription terms are required).
-6. **Campaign / audience rule** matching the `onboarding` placement — always
-   present so every new user hits the gate once.
+Project `I Don't Vape` (16570) · iOS app 37000 (`pk_NcyeSppmLwP7ZvujgyFeH`,
+matches `EXPO_PUBLIC_SUPERWALL_IOS_KEY`) · campaign **"Onboarding Hard Paywall"**
+(68383) · paywall 178453.
+
+1. ✅ **Two-tier offer, no trial.** Products on the paywall: `subscription_annual_1`
+   as `primary`, `subscription_monthly_1` as `secondary`. `trial_period_days: 0`
+   on the product; zero trial copy in the served document (the 132 `trial` hits
+   are Superwall's own `state:products.*.trialPeriod*` template variables, not
+   user-visible text).
+2. ✅ **X / close-button removed.** Zero `close` / `Close` / `dismiss` occurrences
+   in the served document.
+3. ✅ **Feature gating = Gated.** API reports `"feature_gating": "gated"`.
+4. ✅ **No dismissal path.** `presentation_style: "fullscreen"` with no close node.
+5. ✅ **Products + legal.** Both products imported, linked to entitlement 38956,
+   both `READY_TO_SUBMIT` in ASC. Served document contains **Restore** (×2),
+   **Privacy** (×2) and **User Agreement** (×2 → Apple `stdeula`). Note the Terms
+   link is labelled "User Agreement", so grepping for "Terms" finds nothing.
+6. ✅ **Campaign / audience rule.** Placement `onboarding` (119121) is enabled on
+   campaign 68383; audience 114845 is enabled with a **null expression** (matches
+   every user) routing 100% to paywall 178453.
+
+Also fixed since the original write-up: prices are now **dynamic**
+(`products.primary.price` ×8, `products.secondary.price` ×4) with zero hardcoded
+`7.99` / `49.99` / `SAVE 48%` literals, so non-US storefronts render their real
+local price.
+
+**Known cosmetic gaps (not blockers):** the paywall is still named "Example
+Paywall" (`example-paywall-b9ee-2026-02-03`), and `subscription_monthly_1` is
+attached twice — as both `secondary` and `tertiary`.
 
 ### B. App code
 
