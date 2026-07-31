@@ -2,6 +2,29 @@ import { ConfigContext, ExpoConfig } from 'expo/config'
 
 const IS_DEV = process.env.APP_VARIANT === 'development'
 
+/**
+ * Fail the build if a client key the app can't function without is missing.
+ *
+ * `EXPO_PUBLIC_*` values are inlined at bundle time, so a missing one is
+ * silently `undefined` in the shipped app — and `app/_layout.tsx` only warns
+ * about it under `__DEV__`, which is exactly where you never see it. On
+ * 2026-07-31 a preview build shipped with no Superwall key (`.env.local` is
+ * gitignored and EAS builds from the git archive, so nothing reached the
+ * build): the SDK never configured, entitlement never resolved, and the hard
+ * paywall gate locked every launch behind "Unable to verify your
+ * subscription". In production that is a total lockout of every user.
+ *
+ * Only enforced on EAS builds — local dev without a key still runs.
+ */
+if (process.env.EAS_BUILD === 'true' && !process.env.EXPO_PUBLIC_SUPERWALL_IOS_KEY) {
+  throw new Error(
+    'EXPO_PUBLIC_SUPERWALL_IOS_KEY is not set for this EAS build.\n' +
+      'The hard paywall gate would lock every user out of the app.\n' +
+      'Fix: eas env:create --environment <preview|production> ' +
+      '--name EXPO_PUBLIC_SUPERWALL_IOS_KEY --value <pk_...> --visibility plaintext',
+  )
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: IS_DEV ? "I Don't Vape (Dev)" : "I Don't Vape",
