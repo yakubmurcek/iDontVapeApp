@@ -154,7 +154,9 @@ export default function Dashboard() {
       const timer = setTimeout(() => {
         void registerPlacement({
           placement: PAYWALL_PLACEMENTS.campaignTrigger,
-          params: {
+          // Health-derived numbers stay out of Superwall (no consent gate
+          // there); they still reach PostHog as funnel dimensions.
+          analyticsParams: {
             days_clean: daysSinceQuit,
             money_saved: Math.round(getMoneySaved() * 100) / 100,
             streak: scanStreak,

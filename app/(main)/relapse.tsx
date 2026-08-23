@@ -86,7 +86,9 @@ export default function RelapseFlow() {
       recordPaywallShown()
       void registerPlacement({
         placement: PAYWALL_PLACEMENTS.relapseCycle,
-        params: {
+        // Health-derived values stay out of Superwall (no consent gate
+        // there); they still reach PostHog as funnel dimensions.
+        analyticsParams: {
           relapse_count: previousRelapseCount + 1,
           last_trigger: context.trigger ?? 'unknown',
         },

@@ -5,9 +5,11 @@
  *   - EEA / UK  → opt-IN  (no analytics until the user accepts a prompt)
  *   - elsewhere → opt-OUT (analytics on by default, Settings toggle to disable)
  *
- * Detection is best-effort from the device locale's region code. If the region
- * is unknown we fail SAFE — treat the user as consent-required (EEA), so we
- * never track an EEA user by mistake.
+ * Detection is best-effort from the device locale's region code, which
+ * reflects how the device is configured (language/region settings), not
+ * GPS or IP-derived location; no better signal exists ($geoip_disable is a
+ * deliberate choice). If the region is unknown we fail SAFE and treat the
+ * user as consent-required (EEA), so we never track an EEA user by mistake.
  */
 import { getLocales } from 'expo-localization'
 

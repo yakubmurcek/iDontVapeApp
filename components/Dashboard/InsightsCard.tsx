@@ -51,7 +51,9 @@ export function InsightsCard() {
     // auto-triggers respect the daily cap.
     void registerPlacement({
       placement: PAYWALL_PLACEMENTS.insightsUnlock,
-      params: {
+      // Health-derived numbers stay out of Superwall (no consent gate
+      // there); they still reach PostHog as funnel dimensions.
+      analyticsParams: {
         locked_insight_count: locked.length,
         days_clean: getDaysSinceQuit(),
       },

@@ -74,6 +74,8 @@ above.
   analytics is **off until you opt in** via an in-app prompt.
 - **Everywhere else**, analytics is on by default and you can **opt out at any
   time** in **Settings → Privacy**.
+- Which of those applies is decided from your device's language/region setting;
+  we never use GPS or IP address to determine it.
 - Turning analytics off stops all further collection and resets the anonymous
   profile on your device.
 
