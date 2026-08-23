@@ -85,6 +85,29 @@ export default function Dashboard() {
   const gateTimedOut = usePaywallGateStore((state) => state.gateTimedOut)
   const { retry: handleGateRetry, restore: handleGateRestore } = useGateRecoveryActions()
 
+  // Restore runs a real StoreKit round trip; without an in-flight flag that
+  // latency reads as a dead button and gets tapped repeatedly.
+  const [restoring, setRestoring] = useState(false)
+
+  const handleRestorePress = useCallback(async () => {
+    if (restoring) return
+    setRestoring(true)
+    try {
+      const result = await handleGateRestore()
+      // restore() resolves null when the SDK call threw or Superwall itself
+      // reported "failed" (its bridge resolves instead of rejecting); say so
+      // instead of dropping back into what still looks like a broken button.
+      if (!result) {
+        Alert.alert(
+          'Restore failed',
+          "We couldn't verify your purchases. Check your connection and try again.",
+        )
+      }
+    } finally {
+      setRestoring(false)
+    }
+  }, [restoring, handleGateRestore])
+
   // Subscribe to user store
   const getFormattedTimeSinceQuit = useUserStore((state) => state.getFormattedTimeSinceQuit)
   const getSystemIntegrity = useUserStore((state) => state.getSystemIntegrity)
@@ -104,6 +127,21 @@ export default function Dashboard() {
   const hasScanAvailableToday = useScanStore((state) => state.hasScanAvailableToday)
   const scanStreak = useScanStore((state) => state.scanStreak)
   const streakFreezes = useScanStore((state) => state.streakFreezes)
+
+  // Scan availability reads persisted state ('daily-scans'). Pre-hydration
+  // lastScanLocalDate is null, which reads as "never scanned", so the banner
+  // would flash on a day the user already used. Same hydration dance as
+  // app/index.tsx: seed from hasHydrated() (warm path) and subscribe for cold.
+  const [scanHydrated, setScanHydrated] = useState(useScanStore.persist.hasHydrated())
+  useEffect(() => {
+    const unsubscribe = useScanStore.persist.onFinishHydration(() => {
+      setScanHydrated(true)
+    })
+    if (useScanStore.persist.hasHydrated()) {
+      setScanHydrated(true)
+    }
+    return unsubscribe
+  }, [])
 
   // Settings store (paywall rate limiting)
   const canShowPaywallToday = useSettingsStore((state) => state.canShowPaywallToday)
@@ -169,8 +207,11 @@ export default function Dashboard() {
 
   // Check for newly achieved milestones. Depend on `tick` so that a milestone
   // rolling over while the dashboard stays open still fires a celebration.
+  // Never while locked: the celebration is an RN Modal on its own native layer,
+  // so it would sit above the gate's blur, and its dismissal fires a paywall
+  // placement behind the lock. Queued milestones fire right after unlock.
   useEffect(() => {
-    if (celebratingMilestone) return
+    if (isLocked || celebratingMilestone) return
     const newMilestones = getNewlyAchievedMilestones()
     if (newMilestones.length > 0) {
       setPendingCelebrations(newMilestones)
@@ -185,7 +226,7 @@ export default function Dashboard() {
         })
       }
     }
-  }, [tick, celebratingMilestone, getNewlyAchievedMilestones])
+  }, [tick, isLocked, celebratingMilestone, getNewlyAchievedMilestones])
 
   // Keep widget payload fresh whenever the dashboard is visited or time ticks.
   // No-op until native widgets are wired (see utils/widgetData.ts).
@@ -210,12 +251,16 @@ export default function Dashboard() {
       // Firing on every dismissal would stack N paywalls on a binge-open user
       // (e.g. someone who returns after a long absence with several milestones
       // earned at once) — that lands as upsell-spam during a vulnerable moment.
-      void registerPlacement({
-        placement: PAYWALL_PLACEMENTS.campaignTrigger,
-        params: celebratingMilestone ? { milestone_id: celebratingMilestone.id } : undefined,
-        trigger: 'milestone_dismiss',
-      })
-      recordPaywallShown()
+      // Belt and braces for the lock: even if a celebration somehow fired while
+      // locked, its dismissal must not present (and bill the cap) behind it.
+      if (!isLocked) {
+        void registerPlacement({
+          placement: PAYWALL_PLACEMENTS.campaignTrigger,
+          params: celebratingMilestone ? { milestone_id: celebratingMilestone.id } : undefined,
+          trigger: 'milestone_dismiss',
+        })
+        recordPaywallShown()
+      }
     }
   }, [
     celebratingMilestone,
@@ -223,6 +268,7 @@ export default function Dashboard() {
     markMilestoneCelebrated,
     registerPlacement,
     recordPaywallShown,
+    isLocked,
   ])
 
   // Get computed values
@@ -309,7 +355,7 @@ export default function Dashboard() {
     )
   }, [router])
 
-  const scanAvailable = hasScanAvailableToday()
+  const scanAvailable = scanHydrated && hasScanAvailableToday()
 
   // Parallax scroll tracking
   const scrollY = useSharedValue(0)
@@ -659,8 +705,9 @@ export default function Dashboard() {
                   won't resolve (offline fresh install) has no other way back
                   in — retry alone can't help if the receipt was never synced. */}
               <TouchableOpacity
-                onPress={() => void handleGateRestore()}
-                style={styles.lockRestoreButton}
+                onPress={() => void handleRestorePress()}
+                disabled={restoring}
+                style={[styles.lockRestoreButton, restoring && styles.lockRestoreButtonDisabled]}
                 accessibilityRole="button"
                 accessibilityLabel="Restore purchases"
               >
@@ -725,6 +772,9 @@ const styles = StyleSheet.create({
   lockRestoreButton: {
     paddingHorizontal: 16,
     paddingVertical: 8,
+  },
+  lockRestoreButtonDisabled: {
+    opacity: 0.4,
   },
   lockRestoreText: {
     fontSize: 13,

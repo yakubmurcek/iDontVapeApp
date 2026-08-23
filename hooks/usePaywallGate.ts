@@ -16,8 +16,8 @@
  *     the placement, so subscribers never see the wall and their reopens don't
  *     pollute the onboarding funnel.
  *   - INACTIVE presents the Gated `onboarding` wall. Only its `feature`
- *     closure — which Superwall runs solely when the user is allowed through —
- *     unlocks.
+ *     closure (which also fires on skipped presentations) can unlock, and it
+ *     does so only once an actual entitlement backs the request (`grantAccess`).
  *   - UNKNOWN waits. If it never resolves, `GATE_RESOLVE_TIMEOUT_MS` arms the
  *     recovery UI (retry + restore) so a real subscriber offline on a fresh
  *     install isn't bricked behind a spinner.
@@ -31,14 +31,19 @@ import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
 import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
 import { useOnboardingHandoffStore } from '@/store/onboardingHandoffStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
-import { GATE_RESOLVE_TIMEOUT_MS, decideGateAction, revealDelayMs } from '@/utils/paywallGate'
+import {
+  GATE_RESOLVE_TIMEOUT_MS,
+  decideGateAction,
+  entitlementsToStatus,
+  revealDelayMs,
+} from '@/utils/paywallGate'
 import { type Href, useRouter } from 'expo-router'
-import { useSuperwall, useUser } from 'expo-superwall'
+import { useSuperwall, useSuperwallStore, useUser } from 'expo-superwall'
 import { useCallback, useEffect, useRef } from 'react'
 
 export function usePaywallGate() {
   const router = useRouter()
-  const { subscriptionStatus, refresh } = useUser()
+  const { subscriptionStatus, getEntitlements, setSubscriptionStatus } = useUser()
   const entitlement = subscriptionStatus?.status
 
   const isLocked = usePaywallGateStore((state) => state.isLocked)
@@ -74,6 +79,30 @@ export function usePaywallGate() {
     [],
   )
 
+  // The `feature` closure runs on EVERY skipped presentation too (holdout,
+  // noAudienceMatch, placementNotFound, paywallNotAvailable), with no purchase
+  // behind it. Unlocking unconditionally would hand free users the whole app.
+  // So access is granted only off a real entitlement: trust the live status when
+  // it already reads ACTIVE, otherwise re-sync from Superwall (the SDK's own
+  // syncSubscriptionStatus pattern). That re-sync also rescues a buyer whose
+  // status event races this promise instead of bricking them behind the wall.
+  const grantAccess = useCallback(async () => {
+    try {
+      if (useSuperwallStore.getState().subscriptionStatus.status === 'ACTIVE') {
+        unlock()
+        return
+      }
+      const status = entitlementsToStatus(await getEntitlements())
+      if (status.status === 'ACTIVE') {
+        await setSubscriptionStatus(status)
+        unlock()
+      }
+      // No entitlements (INACTIVE): stay locked, fail-closed like every error path.
+    } catch (err) {
+      onGateError(err)
+    }
+  }, [getEntitlements, onGateError, setSubscriptionStatus, unlock])
+
   // Resolve the gate once per session. `retry()` clears `entitlementResolved`,
   // which is what lets this run again.
   useEffect(() => {
@@ -95,10 +124,20 @@ export function usePaywallGate() {
       void registerPlacement({
         placement: PAYWALL_PLACEMENTS.onboarding,
         trigger: 'onboarding_complete',
-        feature: unlock,
+        feature: () => {
+          void grantAccess()
+        },
       }).catch(onGateError) // fail-closed on a throw that bypasses onError
     }, revealDelayMs(justOnboarded))
-  }, [entitlement, entitlementResolved, markResolved, onGateError, registerPlacement, unlock])
+  }, [
+    entitlement,
+    entitlementResolved,
+    markResolved,
+    onGateError,
+    registerPlacement,
+    unlock,
+    grantAccess,
+  ])
 
   // Recovery timer — armed whenever we're locked with no wall on screen, and
   // suppressed once one is actually presented (so it can't fire behind a live
@@ -114,12 +153,29 @@ export function usePaywallGate() {
     return () => clearTimeout(timer)
   }, [isLocked, paywallPresented, retryToken, markTimedOut])
 
-  // Retry has to actually re-query Superwall — resetting local state alone left
-  // the user restarting the same countdown forever whenever status was stuck.
+  // Retry has to actually re-query Superwall. Resetting local state alone left
+  // the user restarting the same countdown forever, and `refresh()` only re-reads
+  // cached user attributes: it never touches subscriptionStatus, which moves
+  // solely on the native status event. So re-fetch entitlements and write them
+  // back as the status (the SDK's own syncSubscriptionStatus pattern); writing
+  // INACTIVE when nothing comes back keeps the gate fail-closed offline.
   useEffect(() => {
     if (retryToken === 0) return
-    void refresh().catch(onGateError)
-  }, [retryToken, refresh, onGateError])
+    const syncStatus = async () => {
+      try {
+        // Accepted tradeoff: native getEntitlements is a local read, so offline it
+        // returns an empty set and this writes INACTIVE. That downgrades UNKNOWN to
+        // INACTIVE and suppresses the recovery timer for exactly the
+        // offline-subscriber case this path exists for. Fail-closed is deliberate:
+        // "unknown" must never read as entitled, and the subscriber can retry once
+        // they are back online.
+        await setSubscriptionStatus(entitlementsToStatus(await getEntitlements()))
+      } catch (err) {
+        onGateError(err)
+      }
+    }
+    void syncStatus()
+  }, [retryToken, getEntitlements, setSubscriptionStatus, onGateError])
 
   // Replay the route a locked user was bounced off, so a subscriber tapping a
   // "Daily Scan Ready" notification still ends up on the scan screen.
@@ -143,10 +199,14 @@ export function useGateRecoveryActions() {
   const restore = useCallback(async () => {
     try {
       const result = await restorePurchases()
-      // A successful restore flips entitlement server-side; re-running the
-      // resolve path is what turns that into an unlock.
-      if (result.result === 'restored') retry()
-      return result
+      // The native bridge resolves this promise even on failure (RestorationResult
+      // is non-throwing: "restored" | "failed"), so genuine failures arrive as a
+      // resolved value, never a rejection; only "restored" counts as success and
+      // everything else reports null to the caller. Either outcome re-syncs the
+      // gate: the round trip may have moved server state, and only a fresh
+      // getEntitlements tells us which side we are on.
+      retry()
+      return result.result === 'restored' ? result : null
     } catch (err) {
       if (__DEV__) console.warn('[paywall] restore failed:', err)
       return null

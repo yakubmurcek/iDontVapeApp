@@ -5,6 +5,7 @@
  * *decision* it makes lives here as a plain function, so the branching that
  * actually keeps non-subscribers out is unit-testable without a renderer.
  */
+import type { EntitlementsInfo, SubscriptionStatus } from 'expo-superwall'
 
 /** Superwall's resolved entitlement, or `undefined` before the SDK reports one. */
 export type EntitlementStatus = 'ACTIVE' | 'INACTIVE' | 'UNKNOWN' | undefined
@@ -33,6 +34,20 @@ export function decideGateAction(status: EntitlementStatus): GateAction {
   if (status === 'ACTIVE') return 'unlock'
   if (status === 'INACTIVE') return 'present'
   return 'wait' // UNKNOWN or not yet reported
+}
+
+/**
+ * Map a fresh `getEntitlements()` read onto the status payload the SDK expects
+ * back from `setSubscriptionStatus()`: ACTIVE carries the entitlements it is
+ * backed by, anything else reads INACTIVE. Both gate paths that re-query
+ * Superwall (grantAccess and retry) write through this, so "what counts as
+ * entitled" has exactly one definition.
+ */
+export function entitlementsToStatus(entitlements: EntitlementsInfo): SubscriptionStatus {
+  if (entitlements.active.length > 0) {
+    return { status: 'ACTIVE', entitlements: entitlements.active }
+  }
+  return { status: 'INACTIVE' }
 }
 
 /** Cosmetic only — the delay before the wall slides up over the locked screen. */

@@ -79,8 +79,9 @@ export const usePaywallGateStore = create<PaywallGateState>((set, get) => ({
   markTimedOut: () => set({ gateTimedOut: true }),
 
   // Clearing `entitlementResolved` is what lets the resolve effect run again;
-  // the token bump is what makes the hook re-query Superwall (`refresh()`).
-  // `paywallPresented` resets too, so the recovery timer re-arms for the retry.
+  // the token bump is what makes the hook re-query Superwall (getEntitlements,
+  // written back via setSubscriptionStatus). `paywallPresented` resets too, so
+  // the recovery timer re-arms for the retry.
   retry: () =>
     set((state) => ({
       gateTimedOut: false,

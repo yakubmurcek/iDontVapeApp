@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import type { Entitlement, EntitlementsInfo } from 'expo-superwall'
+
 import { useOnboardingHandoffStore } from '../store/onboardingHandoffStore'
 import { usePaywallGateStore } from '../store/paywallGateStore'
 import {
   GATE_REVEAL_DELAY_MS,
   decideGateAction,
+  entitlementsToStatus,
   isGateHostPath,
   revealDelayMs,
   shouldRedirectToGate,
@@ -25,6 +28,27 @@ describe('decideGateAction', () => {
 
   it('waits when the SDK has reported nothing yet', () => {
     expect(decideGateAction(undefined)).toBe('wait')
+  })
+})
+
+describe('entitlementsToStatus', () => {
+  const entitlement: Entitlement = { id: 'pro', type: 'SERVICE_LEVEL' }
+
+  it('reads INACTIVE from empty entitlements', () => {
+    const entitlements: EntitlementsInfo = { all: [], active: [], inactive: [] }
+    expect(entitlementsToStatus(entitlements)).toEqual({ status: 'INACTIVE' })
+  })
+
+  it('reads ACTIVE and carries the entitlements forward', () => {
+    const entitlements: EntitlementsInfo = {
+      all: [entitlement],
+      active: [entitlement],
+      inactive: [],
+    }
+    expect(entitlementsToStatus(entitlements)).toEqual({
+      status: 'ACTIVE',
+      entitlements: [entitlement],
+    })
   })
 })
 
