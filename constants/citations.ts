@@ -45,8 +45,8 @@ export const DASHBOARD_STAT_KEYS: DashboardStatKey[] = [
  * mainstream reference for these numbers.
  */
 const NHS_TIMELINE: Citation = {
-  source: 'NHS — Stop Smoking Benefits Timeline',
-  url: 'https://www.nhs.uk/live-well/quit-smoking/what-happens-when-you-quit-smoking/',
+  source: 'NHS - What could happen when you quit smoking',
+  url: 'https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/what-could-happen-when-you-quit-smoking/',
   summary:
     'The UK National Health Service publishes the canonical recovery-timeline summary used across mainstream cessation resources.',
 }
@@ -73,10 +73,10 @@ const AHA_RECOVERY: Citation = {
 }
 
 const TRUTH_VAPING: Citation = {
-  source: 'Truth Initiative — What Quitting Vaping Does to Your Body',
-  url: 'https://truthinitiative.org/research-resources/quitting-smoking-vaping/what-happens-your-body-when-you-quit-vaping',
+  source: 'Truth Initiative - Breaking the Cycle of Nicotine Addiction and Withdrawal',
+  url: 'https://truthinitiative.org/research-resources/quitting-smoking-vaping/breaking-cycle-nicotine-addiction-and-withdrawal',
   summary:
-    'Vaping-specific recovery summary from the largest US public-health nonprofit focused on commercial tobacco.',
+    'How nicotine dependence drives the quit-and-relapse cycle and what withdrawal looks like as the body readjusts.',
 }
 
 export const CITATIONS: Record<string, Citation[]> = {
@@ -94,10 +94,10 @@ export const CITATIONS: Record<string, Citation[]> = {
   cardiacStressReduced: [NHS_TIMELINE, AHA_RECOVERY],
   heartAttackRiskDecreased: [
     {
-      source: 'NHS — One year smoke-free',
-      url: 'https://www.nhs.uk/live-well/quit-smoking/what-happens-when-you-quit-smoking/',
+      source: 'NHS - What could happen when you quit smoking',
+      url: 'https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/what-could-happen-when-you-quit-smoking/',
       summary:
-        'After one year, the risk of heart attack falls to about half that of a continued smoker/vaper.',
+        'After one year smoke-free, the risk of heart attack falls to about half that of someone who keeps smoking.',
     },
     AHA_RECOVERY,
   ],
@@ -117,7 +117,7 @@ export const CITATIONS: Record<string, Citation[]> = {
       source: 'NIH — Carbon Monoxide elimination kinetics',
       url: 'https://www.ncbi.nlm.nih.gov/books/NBK430740/',
       summary:
-        'Carbon monoxide is essentially cleared from the blood within 24–48 hours of cessation.',
+        'Carbon monoxide has a blood half-life of 4-6 hours on room air, so levels fall almost completely within about two days of quitting.',
     },
     NHS_TIMELINE,
   ],
@@ -134,8 +134,8 @@ export const CITATIONS: Record<string, Citation[]> = {
   mucusClearance: [ALA_BENEFITS, NHS_TIMELINE],
   lungCapacityImproved: [
     {
-      source: 'NHS — Three months smoke-free',
-      url: 'https://www.nhs.uk/live-well/quit-smoking/what-happens-when-you-quit-smoking/',
+      source: 'NHS - What could happen when you quit smoking',
+      url: 'https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/what-could-happen-when-you-quit-smoking/',
       summary: 'Lung function improves measurably within 1–9 months after quitting.',
     },
     ALA_BENEFITS,
@@ -170,7 +170,7 @@ export const CITATIONS: Record<string, Citation[]> = {
       source: 'NIH — Carbon Monoxide elimination',
       url: 'https://www.ncbi.nlm.nih.gov/books/NBK430740/',
       summary:
-        'Carbon monoxide and other combustion / aerosol byproducts clear from circulation within 1–3 days.',
+        'Carbon monoxide has a half-life of 4-6 hours on room air, so it clears from circulation almost completely within about two days.',
     },
     CDC_BENEFITS,
   ],
@@ -191,7 +191,7 @@ export const CITATIONS: Record<string, Citation[]> = {
   systemIntegrity: [
     {
       source: 'Composite score — internal model',
-      url: 'https://www.nhs.uk/live-well/quit-smoking/what-happens-when-you-quit-smoking/',
+      url: 'https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/what-could-happen-when-you-quit-smoking/',
       summary:
         'A weighted average of the individual organ-recovery curves above. Each input has its own citation.',
     },
@@ -199,9 +199,9 @@ export const CITATIONS: Record<string, Citation[]> = {
   moneySaved: [
     {
       source: 'Cost-of-vaping reference',
-      url: 'https://truthinitiative.org/research-resources/emerging-tobacco-products/what-do-you-spend-vape',
+      url: 'https://truthinitiative.org/research-resources/emerging-tobacco-products/e-cigarettes-and-youth-affordability',
       summary:
-        'Per-puff and per-pod cost figures used to compute savings; calibrated to your reported usage.',
+        'E-cigarette price trends and affordability data from Truth Initiative; savings computed from your reported spend.',
     },
   ],
 }

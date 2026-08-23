@@ -184,14 +184,14 @@ export function calculateOxygenEfficiency(hoursSinceQuit: number): number {
 
 /**
  * Calculate Toxin Clearance (CO levels)
- * CO leaves the body completely in ~24 hours
+ * CO leaves the body over 24-48 hours; the milestone fires at 48h
  * @returns 0-1 score (1 = fully cleared)
  */
 export function calculateToxinClearance(hoursSinceQuit: number): number {
   if (hoursSinceQuit <= 0) return 0
 
-  // Linear clearance over 24 hours
-  return Math.min(1, hoursSinceQuit / 24)
+  // Linear clearance over 48 hours
+  return Math.min(1, hoursSinceQuit / 48)
 }
 
 /**

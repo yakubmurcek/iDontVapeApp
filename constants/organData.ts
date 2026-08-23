@@ -12,6 +12,8 @@ export interface OrganInfo {
   damageDescription: string
   recoveryDescription: string
   facts: string[]
+  /** Citation key per fact, same length/order as facts; null = uncited. */
+  citationKeys?: (string | null)[]
 }
 
 export const ORGAN_DATA: Record<OrganType, OrganInfo> = {
@@ -31,6 +33,7 @@ export const ORGAN_DATA: Record<OrganType, OrganInfo> = {
       'EVALI cases have been linked to both THC and nicotine vaping',
       'Your lungs process about 10,000 liters of air every day',
     ],
+    citationKeys: [null, 'ciliaRegeneration', 'lungCapacityImproved', null, null],
   },
   heart: {
     id: 'heart',
@@ -48,6 +51,7 @@ export const ORGAN_DATA: Record<OrganType, OrganInfo> = {
       'Chronic vaping causes the same arterial stiffening seen in decades-long smokers',
       'Your heart beats about 100,000 times per day',
     ],
+    citationKeys: [null, null, 'bloodPressureNormalized', null, null],
   },
   bloodVessels: {
     id: 'bloodVessels',
@@ -65,6 +69,7 @@ export const ORGAN_DATA: Record<OrganType, OrganInfo> = {
       'Endothelial damage from vaping is measurable after just one session',
       'Improved circulation means better wound healing, clearer skin, and more energy',
     ],
+    citationKeys: ['nicotineCleared', null, null, null, null],
   },
 }
 
