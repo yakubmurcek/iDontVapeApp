@@ -13,13 +13,12 @@ import { Colors } from '@/constants/Colors'
 import { usePaywallGate } from '@/hooks/usePaywallGate'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { shouldRedirectToGate } from '@/utils/paywallGate'
-import { Stack, usePathname, useRouter } from 'expo-router'
+import { Redirect, Stack, usePathname } from 'expo-router'
 import { useEffect, useRef } from 'react'
 
 export default function MainLayout() {
   const { isLocked } = usePaywallGate()
   const pathname = usePathname()
-  const router = useRouter()
   const setPendingRoute = usePaywallGateStore((state) => state.setPendingRoute)
 
   // Bounce each offending path at most once. `isGateHostPath` encodes what
@@ -29,8 +28,14 @@ export default function MainLayout() {
   // the right failure mode — the gate still holds either way.
   const lastBouncedRef = useRef<string | null>(null)
 
+  // Decided during RENDER, not in an effect: expo-router's <Redirect> is itself
+  // effect-based, so the only before-paint mechanism is conditional rendering.
+  // When blocked we return the redirect instead of the Stack and the offending
+  // screen never mounts, so its controls never draw for even one frame.
+  const blocked = shouldRedirectToGate(pathname, isLocked)
+
   useEffect(() => {
-    if (!shouldRedirectToGate(pathname, isLocked)) {
+    if (!blocked) {
       lastBouncedRef.current = null
       return
     }
@@ -40,8 +45,11 @@ export default function MainLayout() {
     // a subscriber who cold-started from a notification tap still lands on the
     // right screen, they just pass through the entitlement check first.
     setPendingRoute(pathname)
-    router.replace('/(main)')
-  }, [pathname, isLocked, router, setPendingRoute])
+  }, [blocked, pathname, setPendingRoute])
+
+  if (blocked) {
+    return <Redirect href="/(main)" />
+  }
 
   return (
     <Stack

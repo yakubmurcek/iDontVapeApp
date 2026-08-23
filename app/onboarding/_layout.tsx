@@ -5,12 +5,38 @@
 import { ProgressDots } from '@/components/Onboarding/ProgressDots'
 import { GlowText } from '@/components/ui/GlowText'
 import { Colors } from '@/constants/Colors'
-import { Stack, usePathname } from 'expo-router'
+import { useUserStore } from '@/store/userStore'
+import { Redirect, Stack, usePathname } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 export default function OnboardingLayout() {
   const pathname = usePathname()
+  const [isHydrated, setIsHydrated] = useState(false)
+  const hasCompletedOnboarding = useUserStore((state) => state.hasCompletedOnboarding)
+
+  useEffect(() => {
+    // Wait for store to hydrate from storage
+    const unsubscribe = useUserStore.persist.onFinishHydration(() => {
+      setIsHydrated(true)
+    })
+
+    // If already hydrated
+    if (useUserStore.persist.hasHydrated()) {
+      setIsHydrated(true)
+    }
+
+    return unsubscribe
+  }, [])
+
+  // A deep link straight into an onboarding route must never mount a step.
+  // Calibration auto-fires onComplete after its animation, and completeOnboarding
+  // unconditionally rewrites quitDate/lastVapeDate/milestones, so letting a
+  // finished user sit here would silently reset their recovery clock.
+  if (isHydrated && hasCompletedOnboarding) {
+    return <Redirect href="/(main)" />
+  }
 
   // Map routes to step indices. Total 6 — last 3 are personalization
   // (skippable but counted in the dots so progress reads honestly).
