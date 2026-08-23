@@ -161,10 +161,10 @@ export const useUserStore = create<UserState>()(
           riskWindow,
         })
 
+        // Derived signals only: the raw onboarding inputs (duration, strength,
+        // puffs) stay on-device per PRIVACY_POLICY.md section 1. Consent does
+        // not change this, since non-EEA users are auto-granted.
         track(ANALYTICS_EVENTS.onboardingCompleted, {
-          vaping_duration_months: data.vapingDurationMonths,
-          nicotine_strength: data.nicotineStrength,
-          puffs_per_day: data.puffsPerDay,
           initial_damage_score: damageScore,
           trigger_count: triggers.length,
           has_motivation: motivation.length > 0,

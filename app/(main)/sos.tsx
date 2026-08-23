@@ -245,12 +245,12 @@ export default function SOSView() {
     })
 
     // Smart paywall: trigger after 3rd craving resisted (user relies on the app).
-    // Pass personalized params so Superwall can interpolate them into paywall
-    // copy ("You've resisted 3 cravings and saved $X").
+    // Health-derived numbers stay out of Superwall (no consent gate there);
+    // they still reach PostHog as funnel dimensions.
     if (cravingResistCount + 1 === 3) {
       void registerPlacement({
         placement: PAYWALL_PLACEMENTS.resistMilestone,
-        params: {
+        analyticsParams: {
           resist_count: cravingResistCount + 1,
           days_clean: getDaysSinceQuit(),
           money_saved: Math.round(getMoneySaved() * 100) / 100,

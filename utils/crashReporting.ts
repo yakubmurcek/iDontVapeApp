@@ -8,21 +8,28 @@
  * initialized. The same single consent switch (settingsStore.analyticsConsent)
  * drives PostHog and Sentry, wired together in utils/analyticsBootstrap.
  *
- * Sentry.init runs EAGERLY (at app start) so Sentry.wrap is happy — the SDK
- * refuses to wrap without an initialized client. The privacy stance is
- * preserved by beforeSend: until consent is granted, the hook returns null and
- * no event leaves the device. sendDefaultPii:false ensures no IP / cookies /
- * other default PII is collected in the first place.
+ * Sentry.init is DEFERRED until consent resolves: utils/analyticsBootstrap
+ * calls initSentry() right after setCrashReportingConsent(true). That is safe
+ * because Sentry.wrap does NOT require an initialized client (it only composes
+ * error boundaries), so app/_layout.tsx keeps using the official HOC while the
+ * SDK stays unconfigured. Until init runs nothing can leave the device at all,
+ * which matters most for the native crash handler that Sentry.init installs:
+ * deferring it means a user who never grants consent never gets one installed.
+ * Once initialized, beforeSend still gates every JS event on the same consent
+ * switch, so a mid-session opt-out stops JS capture instantly; the already-
+ * installed native handler cannot be uninstalled from JS, but it exists only
+ * in sessions where consent was granted at least once.
+ *
+ * Accepted tradeoff of the deferral: Sentry's App Start span is lost for good.
+ * ReactNativeProfiler.componentDidMount fires during cold start, before init
+ * runs, and _reportAppStart early-returns when getClient() is null while
+ * appStartReported has already latched, so there is no later window to report
+ * it. We accept losing app-launch timing rather than initializing before
+ * consent. Screen-navigation spans and slow/frozen-frame tracking still work
+ * once initialized, which is what the privacy policy discloses.
  *
  * Privacy posture: sendDefaultPii:false, EU data residency (de.sentry.io
  * ingest), NO session replay, NO profiling, explicit environment tag.
- *
- * Tradeoff: eager init installs the native crash handler at first launch,
- * regardless of consent. Native hard crashes bypass beforeSend — so a user
- * who later declines consent could have a crash they didn't consent to sent
- * on a subsequent launch. This is an accepted tradeoff for using the official
- * Sentry.wrap HOC; the alternative (custom ErrorBoundary) replaced too much
- * official infrastructure.
  */
 
 import * as Sentry from '@sentry/react-native'
@@ -57,11 +64,10 @@ export function crashReportingAllowed(
 }
 
 /**
- * Initialize the Sentry SDK eagerly so Sentry.wrap is happy. beforeSend
- * gates capture on consent — until setCrashReportingConsent(true) is called,
- * every event the SDK would send is dropped. Idempotent.
- *
- * Must run before Sentry.wrap(RootLayout) in app/_layout.tsx.
+ * Initialize the Sentry SDK. Called from utils/analyticsBootstrap only once
+ * consent resolves as granted, so the native crash handler is installed just
+ * for users who opted in. beforeSend keeps gating JS events afterwards, so a
+ * later opt-out stops capture mid-session. Idempotent.
  */
 export function initSentry(): void {
   if (initialized) return
@@ -80,7 +86,8 @@ export function initSentry(): void {
       integrations: (defaults) => [...defaults, navigationIntegration],
       debug: false,
       // Honour consent for JS-layer events (mid-session opt-out works
-      // instantly). Native hard crashes bypass these hooks — see file header.
+      // instantly). Native hard crash handling sits outside these hooks;
+      // see the file header for why deferring init keeps it consent-gated.
       beforeSend: (event) => (consentGranted ? event : null),
       beforeSendTransaction: (event) => (consentGranted ? event : null),
     })

@@ -10,7 +10,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { initAnalytics } from '@/utils/analyticsBootstrap'
-import { initSentry, navigationIntegration } from '@/utils/crashReporting'
+import { navigationIntegration } from '@/utils/crashReporting'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
 import {
   cancelAllNotifications,
@@ -31,11 +31,6 @@ import * as Sentry from '@sentry/react-native'
 
 const IOS_SUPERWALL_KEY = process.env.EXPO_PUBLIC_SUPERWALL_IOS_KEY ?? ''
 const ANDROID_SUPERWALL_KEY = process.env.EXPO_PUBLIC_SUPERWALL_ANDROID_KEY ?? ''
-
-// Eager Sentry init keeps Sentry.wrap happy (it refuses to wrap without an
-// initialized client). beforeSend gates capture on consent, so no events
-// leave the device until the user grants consent. See utils/crashReporting.
-initSentry()
 
 if (!IOS_SUPERWALL_KEY && __DEV__) {
   console.warn('[superwall] EXPO_PUBLIC_SUPERWALL_IOS_KEY is not set — paywalls will not display')
@@ -228,4 +223,7 @@ const styles = StyleSheet.create({
   },
 })
 
+// Sentry.wrap needs no initialized client (it only composes error
+// boundaries), so the SDK stays unconfigured here and Sentry.init runs from
+// utils/analyticsBootstrap once consent resolves. See utils/crashReporting.
 export default Sentry.wrap(RootLayout)

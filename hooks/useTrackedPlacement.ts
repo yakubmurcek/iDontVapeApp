@@ -17,7 +17,9 @@
  *   paywall_skipped            → onSkip (holdout / no audience match / not found)
  *
  * Every event carries `placement`, the analytics-only `trigger` label, and any
- * `params` the caller passed (those double as useful analytics dimensions).
+ * `analyticsParams` dimensions the caller passed. `trigger` and
+ * `analyticsParams` never reach Superwall: expo-superwall has no consent API,
+ * so anything health-derived must go here rather than in `params`.
  *
  * Rate-limiting (`recordPaywallShown` / `canShowPaywallToday`) deliberately
  * stays at the call sites — this hook is purely additive analytics and does not
@@ -40,6 +42,29 @@ export interface TrackedRegisterArgs extends RegisterPlacementArgs {
    * (e.g. 'third_resist', 'dashboard_day3'). Not sent to Superwall.
    */
   trigger?: string
+  /**
+   * Analytics-only dimensions for the PostHog funnel events. Not sent to
+   * Superwall (see the file header): health-derived values belong here, not
+   * in `params`. Paywall templates can only render variables defined on the
+   * Superwall dashboard, so unknown ones render empty; no live campaign
+   * interpolates these values (verified against project records 2026-08-01).
+   */
+  analyticsParams?: AnalyticsProperties
+}
+
+/**
+ * Pure split of the caller's args into the two legs of this hook: what
+ * expo-superwall receives and what stays PostHog-only. Exported for tests,
+ * since it is the exact contract that keeps `trigger` and `analyticsParams`
+ * out of the SDK call (expo-superwall has no consent API).
+ */
+export function splitTrackedArgs(args: TrackedRegisterArgs): {
+  superwallArgs: RegisterPlacementArgs
+  trigger?: string
+  analyticsParams?: AnalyticsProperties
+} {
+  const { trigger, analyticsParams, ...superwallArgs } = args
+  return { superwallArgs, trigger, analyticsParams }
 }
 
 /** Context captured at register() time, read back in the lifecycle callbacks. */
@@ -47,17 +72,19 @@ interface PlacementContext {
   placement: string
   trigger?: string
   params?: Record<string, unknown>
+  analyticsParams?: AnalyticsProperties
 }
 
 /**
  * Build the base analytics props shared by every funnel event for a given
- * presentation. `params` are spread last so they surface as event dimensions.
+ * presentation. Dimensions are spread last so they surface as event properties.
  */
 function baseProps(ctx: PlacementContext): AnalyticsProperties {
   return {
     placement: ctx.placement,
     trigger: ctx.trigger ?? null,
     ...(ctx.params as AnalyticsProperties | undefined),
+    ...ctx.analyticsParams,
   }
 }
 
@@ -104,10 +131,18 @@ export function useTrackedPlacement(callbacks?: usePlacementCallbacks) {
   })
 
   const registerPlacement = useCallback(
-    ({ trigger, ...args }: TrackedRegisterArgs) => {
-      contextRef.current = { placement: args.placement, trigger, params: args.params }
+    (args: TrackedRegisterArgs) => {
+      const { superwallArgs, trigger, analyticsParams } = splitTrackedArgs(args)
+      contextRef.current = {
+        placement: superwallArgs.placement,
+        trigger,
+        params: superwallArgs.params,
+        analyticsParams,
+      }
       track(ANALYTICS_EVENTS.paywallTriggered, baseProps(contextRef.current))
-      return rawRegister(args)
+      // `superwallArgs` carries only the SDK-native keys (see splitTrackedArgs);
+      // the PostHog leg reads trigger / analyticsParams back via contextRef.
+      return rawRegister(superwallArgs)
     },
     [rawRegister],
   )

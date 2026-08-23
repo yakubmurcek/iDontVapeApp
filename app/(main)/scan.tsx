@@ -166,7 +166,9 @@ export default function ScanScreen() {
       if (result.freezeConsumed && canShowPaywallToday()) {
         void registerPlacement({
           placement: PAYWALL_PLACEMENTS.streakSaved,
-          params: {
+          // Health-derived numbers stay out of Superwall (no consent gate
+          // there); they still reach PostHog as funnel dimensions.
+          analyticsParams: {
             streak: result.streak,
             days_clean: getDaysSinceQuit(),
             remaining_freezes: streakFreezes - 1,

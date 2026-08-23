@@ -2,8 +2,9 @@
  * First-run analytics consent prompt.
  *
  * Shown ONLY to users in a consent-required region (EEA / UK) who haven't yet
- * answered (analyticsConsent === 'unset'). Everywhere else analytics defaults
- * to on (opt-out) and this never renders. Mounted once in the root layout.
+ * answered (analyticsConsent === 'unset'), and only after persisted settings
+ * have hydrated. Everywhere else analytics defaults to on (opt-out) and this
+ * never renders. Mounted once in the root layout.
  */
 import { Colors } from '@/constants/Colors'
 import { PRIVACY_POLICY_URL } from '@/constants/links'
@@ -11,7 +12,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { shouldPromptForConsent } from '@/utils/consent'
 import { isConsentRequiredRegion } from '@/utils/region'
 import * as WebBrowser from 'expo-web-browser'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 export function AnalyticsConsentPrompt() {
@@ -19,8 +20,16 @@ export function AnalyticsConsentPrompt() {
   const setAnalyticsConsent = useSettingsStore((s) => s.setAnalyticsConsent)
   // Region is stable for the session — compute once.
   const [consentRequired] = useState(() => isConsentRequiredRegion())
+  // Wait for hydration before showing: pre-hydration 'unset' is not a real
+  // answer, and a tap made now would be clobbered when the persisted value
+  // merges in. Same pattern as utils/analyticsBootstrap.
+  const [hydrated, setHydrated] = useState(() => useSettingsStore.persist.hasHydrated())
+  useEffect(() => {
+    const unsub = useSettingsStore.persist.onFinishHydration(() => setHydrated(true))
+    return () => unsub?.()
+  }, [])
 
-  const visible = shouldPromptForConsent(analyticsConsent, consentRequired)
+  const visible = hydrated && shouldPromptForConsent(analyticsConsent, consentRequired)
 
   return (
     <Modal

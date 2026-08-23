@@ -74,6 +74,8 @@ above.
   analytics is **off until you opt in** via an in-app prompt.
 - **Everywhere else**, analytics is on by default and you can **opt out at any
   time** in **Settings → Privacy**.
+- Which of those applies is decided from your device's language/region setting;
+  we never use GPS or IP address to determine it.
 - Turning analytics off stops all further collection and resets the anonymous
   profile on your device.
 
@@ -88,9 +90,9 @@ This data is processed on Sentry's **European (EU) infrastructure.**
 - **Crash and error reports:** the type of error, a technical stack trace, and a
   short trail of the in-app events leading up to it (for example, the screens you
   moved through).
-- **Performance and timing diagnostics:** anonymous traces such as app-launch
-  time, screen-navigation timing, and slow- or frozen-frame rates, collected at a
-  low sampling rate to help us keep the app fast.
+- **Performance and timing diagnostics:** anonymous traces such as
+  screen-navigation timing and slow- or frozen-frame rates, collected at a low
+  sampling rate to help us keep the app fast.
 - **Device and app context:** device model, operating-system version, app
   version, and device language/region settings.
 

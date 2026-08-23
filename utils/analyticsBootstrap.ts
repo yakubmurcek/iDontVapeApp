@@ -17,7 +17,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, register, setAnalyticsConsent, track } from '@/utils/analytics'
 import { type AnalyticsConsent, bucketDaysClean, resolveInitialConsent } from '@/utils/consent'
-import { setCrashReportingConsent } from '@/utils/crashReporting'
+import { initSentry, setCrashReportingConsent } from '@/utils/crashReporting'
 import { emitInstallOnce } from '@/utils/installEvent'
 import { isConsentRequiredRegion } from '@/utils/region'
 
@@ -60,10 +60,11 @@ function trackInstallOnce(): void {
 function apply(consent: AnalyticsConsent): void {
   const granted = consent === 'granted'
   // One consent switch drives both behavioural analytics (PostHog) and crash
-  // reporting (Sentry). Sentry is initialized eagerly at app start (so
-  // Sentry.wrap is happy); setCrashReportingConsent only flips the beforeSend
-  // gate, it does not (re)initialize the SDK.
+  // reporting (Sentry). Sentry.init is deferred to first grant so its native
+  // crash handler is never installed for a consent-denying user; afterwards
+  // setCrashReportingConsent keeps flipping the beforeSend gate for JS events.
   setAnalyticsConsent(granted)
+  if (granted) initSentry()
   setCrashReportingConsent(granted)
 }
 
