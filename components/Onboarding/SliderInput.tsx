@@ -183,7 +183,39 @@ export function SliderInput({
       <Text style={styles.value}>{displayValue}</Text>
 
       <GestureDetector gesture={panGesture}>
-        <View style={styles.sliderContainer}>
+        {/* adjustable + increment/decrement: the pan gesture is invisible to
+            VoiceOver and this slider is the only input on three mandatory
+            onboarding steps, so swipe up/down must move the value too. */}
+        <View
+          style={styles.sliderContainer}
+          // On new-arch iOS only the accessible prop maps to the accessibility
+          // trait, so without it VoiceOver never focuses this element and the
+          // adjustable actions below are unreachable.
+          accessible={true}
+          accessibilityRole="adjustable"
+          accessibilityLabel={label ? `${label}: ${displayValue}` : displayValue}
+          accessibilityValue={{ min, max, now: value }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(event) => {
+            // Step in raw value space clamped to [min, max]: the custom scale
+            // mappers make position-space steps nontrivial. Update the
+            // reported-value ref here too: the drag math starts from it, so
+            // leaving it stale would make the next drag jump from the old
+            // value. The value-watching effect skips when the ref matches the
+            // incoming value, so we spring the thumb ourselves with that
+            // effect's exact config.
+            const delta = event.nativeEvent.actionName === 'increment' ? step : -step
+            const next = Math.max(min, Math.min(max, value + delta))
+            if (next === value) return
+            lastReportedValueRef.current = next
+            translateX.value = withSpring(
+              valueToPosition(next, min, max, scale, customValueToPosition) *
+                (SLIDER_WIDTH - THUMB_SIZE),
+              { damping: 20 },
+            )
+            onChange(next)
+          }}
+        >
           {/* Track */}
           <View style={styles.track}>
             <Animated.View style={[styles.trackFill, fillStyle]}>
