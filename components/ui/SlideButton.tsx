@@ -1,7 +1,7 @@
 import { Colors } from '@/constants/Colors'
 import { LinearGradient } from 'expo-linear-gradient'
 import { ChevronRight } from 'lucide-react-native'
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { Dimensions, StyleSheet, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
@@ -36,6 +36,16 @@ export function SlideButton({ onComplete, text = 'Slide to Begin' }: SlideButton
   const translateX = useSharedValue(0)
   const isComplete = useSharedValue(false)
   const isLoading = useSharedValue(false)
+
+  // The pan path guards itself with isComplete, but VoiceOver double-tap can
+  // re-fire the activate action any number of times. Both paths go through
+  // this guard so onComplete fires exactly once.
+  const completedRef = useRef(false)
+  const handleComplete = () => {
+    if (completedRef.current) return
+    completedRef.current = true
+    onComplete()
+  }
 
   const context = useSharedValue({ x: 0 })
 
@@ -118,7 +128,7 @@ export function SlideButton({ onComplete, text = 'Slide to Begin' }: SlideButton
           stiffness: 120,
         })
         isComplete.value = true
-        runOnJS(onComplete)()
+        runOnJS(handleComplete)()
       } else {
         // Snap back
         translateX.value = withSpring(0, {
@@ -202,12 +212,12 @@ export function SlideButton({ onComplete, text = 'Slide to Begin' }: SlideButton
           style={[styles.track, animatedTrackStyle]}
           accessible={true}
           accessibilityRole="button"
-          accessibilityLabel={text ?? 'Slide to Begin'}
+          accessibilityLabel={text}
           accessibilityHint="Slide right or double-tap to confirm and continue"
           accessibilityActions={[{ name: 'activate' }]}
           onAccessibilityAction={(event) => {
             if (event.nativeEvent.actionName === 'activate') {
-              onComplete()
+              handleComplete()
             }
           }}
         >
