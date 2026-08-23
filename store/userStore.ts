@@ -202,9 +202,13 @@ export const useUserStore = create<UserState>()(
         // date as pre-relapse scan) and deltas would be stale.
         useScanStore.getState().resetScans()
 
-        // Only reschedule if the user has notifications on.
+        // Only reschedule if the user has notifications on. Pass the stored
+        // reminder time and current risk window so the reset doesn't drop them.
         if (useSettingsStore.getState().notificationsEnabled) {
-          rescheduleAfterRelapse(now).catch(() => {})
+          rescheduleAfterRelapse(now, {
+            reminderTime: useSettingsStore.getState().dailyReminderTime,
+            riskWindow: get().riskWindow,
+          }).catch(() => {})
         }
       },
 
@@ -219,7 +223,10 @@ export const useUserStore = create<UserState>()(
         useScanStore.getState().resetScans()
 
         if (useSettingsStore.getState().notificationsEnabled) {
-          rescheduleAfterRelapse(now).catch(() => {})
+          rescheduleAfterRelapse(now, {
+            reminderTime: useSettingsStore.getState().dailyReminderTime,
+            riskWindow: get().riskWindow,
+          }).catch(() => {})
         }
       },
 

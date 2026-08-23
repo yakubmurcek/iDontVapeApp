@@ -367,14 +367,27 @@ async function cancelNotificationsByType(type: string): Promise<void> {
 }
 
 /**
- * Reschedule all notifications after a relapse
+ * Reschedule all notifications after a relapse.
+ *
+ * `opts.reminderTime` keeps the user's chosen reminder time; without it the
+ * daily reminder would silently reset to the 09:00 default on every relapse.
+ * `opts.riskWindow` mirrors bootstrap's contract: `undefined` leaves the
+ * risk-window schedule untouched, `null` clears it, anything else
+ * (re)schedules it so the nudge doesn't vanish until the next cold start.
  */
-export async function rescheduleAfterRelapse(newStartDate: Date): Promise<void> {
+export async function rescheduleAfterRelapse(
+  newStartDate: Date,
+  opts?: { reminderTime?: string; riskWindow?: RiskWindow | null },
+): Promise<void> {
   await cancelAllNotifications()
   await scheduleAllUpcomingMilestones(newStartDate)
   await scheduleAnniversaryAlerts(newStartDate)
-  await scheduleDailyReminder()
+  const { hour, minute } = parseTimeString(opts?.reminderTime ?? '09:00')
+  await scheduleDailyReminder(hour, minute)
   await scheduleInactivityWarning()
+  if (opts && opts.riskWindow !== undefined) {
+    await scheduleRiskWindowNudge(opts.riskWindow)
+  }
   // Don't re-arm streak-at-risk: the streak is 0 after relapse, so there's
   // nothing at risk yet. It'll be rescheduled naturally on the next scan.
 }

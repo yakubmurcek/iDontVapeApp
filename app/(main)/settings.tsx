@@ -11,11 +11,21 @@ import { PRIVACY_POLICY_URL } from '@/constants/links'
 import { useSettingsStore } from '@/store/settingsStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { resetAppData } from '@/utils/appReset'
+import { requestPermissions } from '@/utils/notifications'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
 import { Bell, Shield, Trash2, X } from 'lucide-react-native'
-import { Alert, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native'
+import {
+  Alert,
+  Linking,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 const REMINDER_PRESETS = ['08:00', '09:00', '12:00', '18:00', '20:00']
@@ -32,11 +42,31 @@ export default function SettingsScreen() {
 
   const analyticsOn = analyticsConsent === 'granted'
 
-  const toggleNotifications = (value: boolean) => {
-    setNotificationsEnabled(value)
-    track(value ? ANALYTICS_EVENTS.notificationsEnabled : ANALYTICS_EVENTS.notificationsDisabled, {
-      source: 'settings',
-    })
+  // Enabling asks the OS first: flipping the switch before a grant would leave
+  // it green while nothing schedules, and PostHog would log an enable that
+  // never happened.
+  const toggleNotifications = async (value: boolean) => {
+    if (!value) {
+      setNotificationsEnabled(false)
+      track(ANALYTICS_EVENTS.notificationsDisabled, { source: 'settings' })
+      return
+    }
+
+    const granted = await requestPermissions()
+    if (!granted) {
+      Alert.alert(
+        'Notifications are off',
+        'Allow notifications in iOS Settings to get reminders.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+        ],
+      )
+      return
+    }
+
+    setNotificationsEnabled(true)
+    track(ANALYTICS_EVENTS.notificationsEnabled, { source: 'settings' })
   }
 
   // The opt-out is honored immediately by the analytics gate. We deliberately
@@ -76,6 +106,8 @@ export default function SettingsScreen() {
         <TouchableOpacity
           onPress={() => router.back()}
           style={styles.closeButton}
+          // 24pt icon + 8pt padding = a 40pt target; the slop brings it to 44pt.
+          hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
           accessibilityRole="button"
           accessibilityLabel="Close settings"
         >
@@ -111,6 +143,7 @@ export default function SettingsScreen() {
               onValueChange={toggleNotifications}
               trackColor={SWITCH_TRACK}
               thumbColor="#fff"
+              accessibilityLabel="Daily reminders"
             />
           </View>
           {notificationsEnabled && (
@@ -158,6 +191,7 @@ export default function SettingsScreen() {
               onValueChange={toggleAnalytics}
               trackColor={SWITCH_TRACK}
               thumbColor="#fff"
+              accessibilityLabel="Anonymous analytics and crash reports"
             />
           </View>
           <TouchableOpacity
