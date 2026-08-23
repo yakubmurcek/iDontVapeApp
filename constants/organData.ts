@@ -29,7 +29,7 @@ export const ORGAN_DATA: Record<OrganType, OrganInfo> = {
     facts: [
       'Vape aerosol contains up to 2,000 chemicals including formaldehyde and acrolein',
       'Cilia take 2-4 weeks to begin regrowing after you stop',
-      'Lung capacity can improve by 30% within 3 months of quitting',
+      'Lung function can improve by up to 10% within 3 to 9 months of quitting',
       'EVALI cases have been linked to both THC and nicotine vaping',
       'Your lungs process about 10,000 liters of air every day',
     ],
