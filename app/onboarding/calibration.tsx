@@ -36,12 +36,30 @@ export default function CalibrationStep() {
   const damageScore = calculateInitialDamage(vapingDurationMonths, nicotineStrength, puffsPerDay)
 
   const handleComplete = async () => {
+    // Defense-in-depth for deep links: a stale idontvape:// link can mount this
+    // screen after onboarding already finished. completeOnboarding rewrites
+    // quitDate/lastVapeDate/milestones unconditionally, so bail out before it
+    // can touch any state.
+    if (useUserStore.getState().hasCompletedOnboarding) {
+      router.replace('/(main)')
+      return
+    }
+
     // Ask for notification permission before onboarding is marked complete:
     // completeOnboarding schedules milestones + the risk-window nudge from the
     // fresh settings it reads, and notificationsEnabled defaults to false, so
     // skipping this ask meant new users never saw a prompt and nothing ever
     // scheduled. Standard ordering: ask first, paywall later.
-    const granted = await requestPermissions()
+    //
+    // A rejected ask must never strand the user on a finished screen with
+    // onboarding incomplete: proceed as if denied (same failure mode as the
+    // user tapping "Don't Allow").
+    let granted = false
+    try {
+      granted = await requestPermissions()
+    } catch (error) {
+      if (__DEV__) console.error('[notifications] permission ask failed:', error)
+    }
     useSettingsStore.getState().setNotificationsEnabled(granted)
 
     // Save to store — forward all collected onboarding data including

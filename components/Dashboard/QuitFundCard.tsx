@@ -13,7 +13,7 @@ import { Colors } from '@/constants/Colors'
 import { QuitFundGoal, useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { DollarSign, Pencil, Target } from 'lucide-react-native'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   Modal,
   Pressable,
@@ -135,16 +135,25 @@ function GoalPickerModal({
   onClose: () => void
   onSave: (goal: QuitFundGoal | null) => void
 }) {
-  const [customLabel, setCustomLabel] = useState(
-    currentGoal && !PRESET_GOALS.find((p) => p.label === currentGoal.label)
-      ? currentGoal.label
-      : '',
-  )
-  const [customAmount, setCustomAmount] = useState(
-    currentGoal && !PRESET_GOALS.find((p) => p.label === currentGoal.label)
-      ? String(currentGoal.amountCents / 100)
-      : '',
-  )
+  const [customLabel, setCustomLabel] = useState('')
+  const [customAmount, setCustomAmount] = useState('')
+
+  // Reseed on every open. The modal stays mounted (only the RN Modal layer
+  // toggles, which preserves the entrance animation), so first-mount-only
+  // seeding left a saved custom goal showing blank inputs on reopen.
+  useEffect(() => {
+    if (!visible) return
+    // currentGoal is intentionally read at open time only: it cannot change
+    // while the sheet is up (saving closes it).
+    if (currentGoal && !PRESET_GOALS.find((p) => p.label === currentGoal.label)) {
+      setCustomLabel(currentGoal.label)
+      setCustomAmount(String(currentGoal.amountCents / 100))
+    } else {
+      setCustomLabel('')
+      setCustomAmount('')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible])
 
   const insets = useSafeAreaInsets()
 
