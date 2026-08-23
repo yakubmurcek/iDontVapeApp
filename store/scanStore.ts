@@ -38,6 +38,13 @@ const ZERO_DELTAS: ScanMetrics = {
   neuralReset: 0,
 }
 
+// Freezes are earned, not purchased (user-decided rule 2026-08-23, replacing
+// the older paid-feature draft in docs/feature-ideas-2026-06.md): one freeze
+// banks per full week of consecutive scan days, at most two banked at once.
+// The spend side (a relapse miss consumes one automatically) already exists.
+const FREEZE_EARN_INTERVAL_DAYS = 7
+const MAX_BANKED_FREEZES = 2
+
 interface ScanState {
   lastScanAt: number | null // ms since epoch
   lastScanLocalDate: string | null // YYYY-MM-DD (local)
@@ -121,6 +128,13 @@ export const useScanStore = create<ScanState>()(
           track(ANALYTICS_EVENTS.streakBroken, { previous_streak: state.scanStreak })
         }
 
+        // Earn side of the decided rule: each completed week banks a freeze.
+        // Runs after the set above so the grant reads the post-spend balance
+        // when a consumed freeze and an earned one land on the same scan.
+        if (newStreak > 0 && newStreak % FREEZE_EARN_INTERVAL_DAYS === 0) {
+          get().grantStreakFreeze(1)
+        }
+
         return { deltas, isFirstScan, streak: newStreak, freezeConsumed }
       },
 
@@ -137,9 +151,9 @@ export const useScanStore = create<ScanState>()(
 
       grantStreakFreeze: (count = 1) => {
         const current = get().streakFreezes
-        // Cap at 3 to match the UX framing ("up to 3 freezes"). Prevents abuse
-        // from paywall spam granting unbounded freezes.
-        set({ streakFreezes: Math.min(3, current + count) })
+        // Cap at MAX_BANKED_FREEZES per the decided earn rule (was 3 under the
+        // retired paywall framing). Bounds the bank so earning never overflows.
+        set({ streakFreezes: Math.min(MAX_BANKED_FREEZES, current + count) })
       },
 
       hasScanAvailableToday: () => {
