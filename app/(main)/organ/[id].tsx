@@ -6,6 +6,7 @@ import { BloodVessels } from '@/components/BioTwin/BloodVessels'
 import { Heart } from '@/components/BioTwin/Heart'
 import { Lungs } from '@/components/BioTwin/Lungs'
 import { Card } from '@/components/ui/Card'
+import { CitationButton } from '@/components/ui/CitationButton'
 import { Colors } from '@/constants/Colors'
 import {
   formatTimeRemaining,
@@ -276,15 +277,24 @@ export default function OrganDeepDive() {
           <Animated.View entering={FadeInDown.duration(350).delay(530)}>
             <Text style={styles.sectionLabel}>KEY FACTS</Text>
             <View style={styles.factsContainer}>
-              {organ.facts.map((fact, i) => (
-                <Card
-                  key={i}
-                  style={styles.factCard}
-                >
-                  <Text style={styles.factNumber}>{String(i + 1).padStart(2, '0')}</Text>
-                  <Text style={styles.factText}>{fact}</Text>
-                </Card>
-              ))}
+              {organ.facts.map((fact, i) => {
+                const citationKey = organ.citationKeys?.[i] ?? null
+                return (
+                  <Card
+                    key={i}
+                    style={styles.factCard}
+                  >
+                    <Text style={styles.factNumber}>{String(i + 1).padStart(2, '0')}</Text>
+                    <Text style={styles.factText}>{fact}</Text>
+                    {citationKey ? (
+                      <CitationButton
+                        citationKey={citationKey}
+                        claimLabel={fact}
+                      />
+                    ) : null}
+                  </Card>
+                )
+              })}
             </View>
           </Animated.View>
         </ScrollView>
