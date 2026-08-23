@@ -90,9 +90,9 @@ This data is processed on Sentry's **European (EU) infrastructure.**
 - **Crash and error reports:** the type of error, a technical stack trace, and a
   short trail of the in-app events leading up to it (for example, the screens you
   moved through).
-- **Performance and timing diagnostics:** anonymous traces such as app-launch
-  time, screen-navigation timing, and slow- or frozen-frame rates, collected at a
-  low sampling rate to help us keep the app fast.
+- **Performance and timing diagnostics:** anonymous traces such as
+  screen-navigation timing and slow- or frozen-frame rates, collected at a low
+  sampling rate to help us keep the app fast.
 - **Device and app context:** device model, operating-system version, app
   version, and device language/region settings.
 

@@ -52,6 +52,21 @@ export interface TrackedRegisterArgs extends RegisterPlacementArgs {
   analyticsParams?: AnalyticsProperties
 }
 
+/**
+ * Pure split of the caller's args into the two legs of this hook: what
+ * expo-superwall receives and what stays PostHog-only. Exported for tests,
+ * since it is the exact contract that keeps `trigger` and `analyticsParams`
+ * out of the SDK call (expo-superwall has no consent API).
+ */
+export function splitTrackedArgs(args: TrackedRegisterArgs): {
+  superwallArgs: RegisterPlacementArgs
+  trigger?: string
+  analyticsParams?: AnalyticsProperties
+} {
+  const { trigger, analyticsParams, ...superwallArgs } = args
+  return { superwallArgs, trigger, analyticsParams }
+}
+
 /** Context captured at register() time, read back in the lifecycle callbacks. */
 interface PlacementContext {
   placement: string
@@ -116,17 +131,18 @@ export function useTrackedPlacement(callbacks?: usePlacementCallbacks) {
   })
 
   const registerPlacement = useCallback(
-    ({ trigger, analyticsParams, ...args }: TrackedRegisterArgs) => {
+    (args: TrackedRegisterArgs) => {
+      const { superwallArgs, trigger, analyticsParams } = splitTrackedArgs(args)
       contextRef.current = {
-        placement: args.placement,
+        placement: superwallArgs.placement,
         trigger,
-        params: args.params,
+        params: superwallArgs.params,
         analyticsParams,
       }
       track(ANALYTICS_EVENTS.paywallTriggered, baseProps(contextRef.current))
-      // `analyticsParams` is destructured out above so Superwall receives only
-      // the SDK-native args; the PostHog leg reads it back via contextRef.
-      return rawRegister(args)
+      // `superwallArgs` carries only the SDK-native keys (see splitTrackedArgs);
+      // the PostHog leg reads trigger / analyticsParams back via contextRef.
+      return rawRegister(superwallArgs)
     },
     [rawRegister],
   )

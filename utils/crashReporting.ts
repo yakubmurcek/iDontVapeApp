@@ -20,6 +20,14 @@
  * installed native handler cannot be uninstalled from JS, but it exists only
  * in sessions where consent was granted at least once.
  *
+ * Accepted tradeoff of the deferral: Sentry's App Start span is lost for good.
+ * ReactNativeProfiler.componentDidMount fires during cold start, before init
+ * runs, and _reportAppStart early-returns when getClient() is null while
+ * appStartReported has already latched, so there is no later window to report
+ * it. We accept losing app-launch timing rather than initializing before
+ * consent. Screen-navigation spans and slow/frozen-frame tracking still work
+ * once initialized, which is what the privacy policy discloses.
+ *
  * Privacy posture: sendDefaultPii:false, EU data residency (de.sentry.io
  * ingest), NO session replay, NO profiling, explicit environment tag.
  */

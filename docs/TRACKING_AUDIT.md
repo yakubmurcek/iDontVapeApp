@@ -67,7 +67,7 @@ Each event has exactly one owner — `mapSuperwallEvent()` returns `null` for ev
 ## What's wired (reference)
 
 - **PostHog init** (`utils/analytics.ts:106-128`): lazy, consent-gated, no autocapture, no PII. Event catalog at lines 32-85 (typo-proof constants).
-- **Sentry init** (`utils/crashReporting.ts`): eager, consent-gated via `beforeSend`. Source-map upload gated: dev builds disable (`eas.json:14`), production uploads via `SENTRY_AUTH_TOKEN`.
+- **Sentry init** (`utils/crashReporting.ts`): deferred until consent resolves. `utils/analyticsBootstrap.apply` calls `initSentry()` only once consent comes back granted, so nothing initializes (and no native crash handler installs) for a user who never opts in; afterwards `beforeSend` keeps gating JS events on the same consent switch. Cost of deferral: Sentry's App Start span is permanently lost (see the header note in `utils/crashReporting.ts`). Source-map upload gated: dev builds disable (`eas.json:14`), production uploads via `SENTRY_AUTH_TOKEN`.
 - **Superwall init** (`app/_layout.tsx:183`): `SuperwallProvider` with iOS+Android keys from env. Key missing → dev warning.
 - **SubscriptionTracker** (`components/SubscriptionTracker.tsx`): renders at `app/_layout.tsx:200`, inside `<SuperwallProvider>`. Registers `plan` super-property, fires `subscription_status_changed` on real transitions.
 - **SuperwallEventTracker** (`components/SuperwallEventTracker.tsx`): renders at `app/_layout.tsx:201`. Mirrors native purchase-funnel events into PostHog via `mapSuperwallEvent()`.

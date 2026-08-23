@@ -37,7 +37,7 @@ anonymous crash diagnostics (Sentry), and purchase/subscription handling
 | **Purchases → Purchase History**     | **Yes**  | **Not Linked**      | **No**             | App Functionality, Analytics | Superwall / Apple (subscription status)                              |
 | **Identifiers → Device ID**          | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Superwall (device identifier for managing entitlements)              |
 | **Diagnostics → Crash Data**         | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Sentry (crash/error reports, stack traces)                           |
-| **Diagnostics → Performance Data**   | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Sentry (tracing: app start, navigation timing)                       |
+| **Diagnostics → Performance Data**   | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Sentry (tracing: navigation timing)                                  |
 
 ### Data types to **NOT** declare (and why)
 
