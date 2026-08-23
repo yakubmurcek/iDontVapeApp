@@ -94,8 +94,9 @@ export default function Dashboard() {
     setRestoring(true)
     try {
       const result = await handleGateRestore()
-      // restore() resolves null only when the SDK call failed; say so instead
-      // of dropping back into what still looks like a broken button.
+      // restore() resolves null when the SDK call threw or Superwall itself
+      // reported "failed" (its bridge resolves instead of rejecting); say so
+      // instead of dropping back into what still looks like a broken button.
       if (!result) {
         Alert.alert(
           'Restore failed',

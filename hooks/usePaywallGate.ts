@@ -31,7 +31,12 @@ import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
 import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
 import { useOnboardingHandoffStore } from '@/store/onboardingHandoffStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
-import { GATE_RESOLVE_TIMEOUT_MS, decideGateAction, revealDelayMs } from '@/utils/paywallGate'
+import {
+  GATE_RESOLVE_TIMEOUT_MS,
+  decideGateAction,
+  entitlementsToStatus,
+  revealDelayMs,
+} from '@/utils/paywallGate'
 import { type Href, useRouter } from 'expo-router'
 import { useSuperwall, useSuperwallStore, useUser } from 'expo-superwall'
 import { useCallback, useEffect, useRef } from 'react'
@@ -87,12 +92,12 @@ export function usePaywallGate() {
         unlock()
         return
       }
-      const entitlements = await getEntitlements()
-      if (entitlements.active.length > 0) {
-        await setSubscriptionStatus({ status: 'ACTIVE', entitlements: entitlements.active })
+      const status = entitlementsToStatus(await getEntitlements())
+      if (status.status === 'ACTIVE') {
+        await setSubscriptionStatus(status)
         unlock()
       }
-      // No entitlements: stay locked, fail-closed like every error path.
+      // No entitlements (INACTIVE): stay locked, fail-closed like every error path.
     } catch (err) {
       onGateError(err)
     }
@@ -158,12 +163,13 @@ export function usePaywallGate() {
     if (retryToken === 0) return
     const syncStatus = async () => {
       try {
-        const entitlements = await getEntitlements()
-        await setSubscriptionStatus(
-          entitlements.active.length > 0
-            ? { status: 'ACTIVE', entitlements: entitlements.active }
-            : { status: 'INACTIVE' },
-        )
+        // Accepted tradeoff: native getEntitlements is a local read, so offline it
+        // returns an empty set and this writes INACTIVE. That downgrades UNKNOWN to
+        // INACTIVE and suppresses the recovery timer for exactly the
+        // offline-subscriber case this path exists for. Fail-closed is deliberate:
+        // "unknown" must never read as entitled, and the subscriber can retry once
+        // they are back online.
+        await setSubscriptionStatus(entitlementsToStatus(await getEntitlements()))
       } catch (err) {
         onGateError(err)
       }
@@ -193,10 +199,14 @@ export function useGateRecoveryActions() {
   const restore = useCallback(async () => {
     try {
       const result = await restorePurchases()
-      // A successful restore flips entitlement server-side; re-running the
-      // resolve path is what turns that into an unlock.
-      if (result.result === 'restored') retry()
-      return result
+      // The native bridge resolves this promise even on failure (RestorationResult
+      // is non-throwing: "restored" | "failed"), so genuine failures arrive as a
+      // resolved value, never a rejection; only "restored" counts as success and
+      // everything else reports null to the caller. Either outcome re-syncs the
+      // gate: the round trip may have moved server state, and only a fresh
+      // getEntitlements tells us which side we are on.
+      retry()
+      return result.result === 'restored' ? result : null
     } catch (err) {
       if (__DEV__) console.warn('[paywall] restore failed:', err)
       return null
