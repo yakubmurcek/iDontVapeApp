@@ -11,7 +11,7 @@ import { useUserStore } from '@/store/userStore'
 import { Href, useRouter } from 'expo-router'
 import { AlertTriangle, CheckCircle, Hand, RotateCcw, X } from 'lucide-react-native'
 import React, { useMemo } from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { SectionList, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 // Helper to format date
@@ -106,10 +106,11 @@ export default function LogsView() {
     // Sort by each group's latest timestamp (descending). Using the stored ISO
     // timestamps directly avoids re-parsing `toDateString()` output, which isn't
     // reliably parseable across JS engines/locales.
+    // `data` is the field name SectionList expects for a section's items.
     return Object.entries(groups)
       .map(([, dayLogs]) => ({
         date: dayLogs[0].timestamp,
-        logs: dayLogs,
+        data: dayLogs,
       }))
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
   }, [logs])
@@ -126,9 +127,14 @@ export default function LogsView() {
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Recovery Log</Text>
+        {/* Hit slop stretches the 32pt X to the 44pt HIG minimum without
+            shifting the absolutely-positioned icon. */}
         <TouchableOpacity
           onPress={() => router.back()}
           style={styles.closeButton}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         >
           <X
             size={24}
@@ -137,81 +143,76 @@ export default function LogsView() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView
+      {/* SectionList virtualizes the history so mount cost stays flat as the
+          log grows; the ScrollView version rendered every entry up front. */}
+      <SectionList
+        sections={groupedLogs}
+        keyExtractor={(log) => log.id}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-      >
-        {/* Stats Header */}
-        <View style={styles.statsRow}>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: Colors.healthGreen }]}>{daysClean}</Text>
-            <Text style={styles.statLabel}>Days Clean</Text>
+        stickySectionHeadersEnabled={false}
+        ListHeaderComponent={
+          /* Stats Header */
+          <View style={styles.statsRow}>
+            <View style={styles.statBox}>
+              <Text style={[styles.statValue, { color: Colors.healthGreen }]}>{daysClean}</Text>
+              <Text style={styles.statLabel}>Days Clean</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={[styles.statValue, { color: Colors.neonCyan }]}>{cravingsResisted}</Text>
+              <Text style={styles.statLabel}>Cravings Beat</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={[styles.statValue, { color: Colors.dataBlue }]}>
+                {achievedMilestones}
+              </Text>
+              <Text style={styles.statLabel}>Milestones</Text>
+            </View>
           </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: Colors.neonCyan }]}>{cravingsResisted}</Text>
-            <Text style={styles.statLabel}>Cravings Beat</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: Colors.dataBlue }]}>{achievedMilestones}</Text>
-            <Text style={styles.statLabel}>Milestones</Text>
-          </View>
-        </View>
-
-        {/* Logs List */}
-        {logs.length === 0 ? (
+        }
+        ListEmptyComponent={
           <View style={styles.emptyState}>
             <Text style={styles.emptyIcon}>📝</Text>
             <Text style={styles.emptyTitle}>No logs yet</Text>
             <Text style={styles.emptySubtext}>Your recovery journey will be recorded here</Text>
           </View>
-        ) : (
-          <View style={styles.logsList}>
-            {groupedLogs.map(({ date, logs: dayLogs }) => (
-              <View
-                key={date}
-                style={styles.logGroup}
-              >
-                <Text style={styles.dateHeader}>{formatDate(date)}</Text>
-
-                {dayLogs.map((log) => (
-                  <Card
-                    key={log.id}
-                    style={styles.logCard}
-                  >
-                    <View style={styles.logRow}>
-                      <View style={styles.logIcon}>{getLogIconComponent(log.entryType)}</View>
-
-                      <View style={styles.logContent}>
-                        <Text style={styles.logTitle}>{getLogTitle(log.entryType)}</Text>
-                        {log.note && <Text style={styles.logNote}>{log.note}</Text>}
-                      </View>
-
-                      <Text style={styles.logTime}>{formatTime(log.timestamp)}</Text>
-                    </View>
-                  </Card>
-                ))}
-              </View>
-            ))}
+        }
+        ListFooterComponent={
+          /* Relapse Button */
+          <View style={styles.relapseContainer}>
+            <Button
+              title="I vaped..."
+              onPress={handleRelapse}
+              variant="danger"
+              icon={
+                <RotateCcw
+                  size={18}
+                  color={Colors.criticalRed}
+                />
+              }
+              fullWidth
+            />
           </View>
+        }
+        renderSectionHeader={({ section }) => (
+          <Text style={styles.dateHeader}>{formatDate(section.date)}</Text>
         )}
+        renderItem={({ item }) => (
+          <Card style={styles.logCard}>
+            <View style={styles.logRow}>
+              <View style={styles.logIcon}>{getLogIconComponent(item.entryType)}</View>
 
-        {/* Relapse Button */}
-        <View style={styles.relapseContainer}>
-          <Button
-            title="I vaped..."
-            onPress={handleRelapse}
-            variant="danger"
-            icon={
-              <RotateCcw
-                size={18}
-                color={Colors.criticalRed}
-              />
-            }
-            fullWidth
-          />
-        </View>
-      </ScrollView>
+              <View style={styles.logContent}>
+                <Text style={styles.logTitle}>{getLogTitle(item.entryType)}</Text>
+                {item.note && <Text style={styles.logNote}>{item.note}</Text>}
+              </View>
+
+              <Text style={styles.logTime}>{formatTime(item.timestamp)}</Text>
+            </View>
+          </Card>
+        )}
+      />
     </SafeAreaView>
   )
 }
@@ -246,10 +247,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 40,
   },
+  // Margins below replace the old ScrollView gap layout so SectionList keeps
+  // the same visual rhythm: stats to first header 32pt, header to card 12pt,
+  // card to card 8pt, section break 32pt, list to relapse button 32pt.
   statsRow: {
     flexDirection: 'row',
     gap: 12,
-    marginBottom: 24,
+    marginBottom: 8,
   },
   statBox: {
     flex: 1,
@@ -269,23 +273,18 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  logsList: {
-    gap: 24,
-  },
-  logGroup: {
-    gap: 8,
-  },
   dateHeader: {
     fontSize: 10,
     fontWeight: '600',
     color: Colors.subtleText,
     letterSpacing: 1,
-    marginBottom: 4,
-    marginTop: 8,
+    marginBottom: 12,
+    marginTop: 24,
   },
   logCard: {
     paddingVertical: 12,
     paddingHorizontal: 12,
+    marginBottom: 8,
   },
   logRow: {
     flexDirection: 'row',
@@ -333,6 +332,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   relapseContainer: {
-    marginTop: 32,
+    marginTop: 24,
   },
 })

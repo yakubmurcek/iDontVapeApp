@@ -268,11 +268,14 @@ export default function SOSView() {
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Craving Help</Text>
+        {/* Hit slop stretches the 32pt X to the 44pt HIG minimum without
+            shifting the absolutely-positioned icon. */}
         <TouchableOpacity
           onPress={() => router.back()}
           style={styles.closeButton}
           accessibilityRole="button"
           accessibilityLabel="Close"
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         >
           <X
             size={24}
