@@ -25,6 +25,7 @@ import { refreshWidget } from '@/utils/widgetData'
 import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Href, useRouter } from 'expo-router'
+import { useSuperwallStore } from 'expo-superwall'
 import {
   Activity,
   AlertTriangle,
@@ -102,7 +103,22 @@ export default function Dashboard() {
           'Restore failed',
           "We couldn't verify your purchases. Check your connection and try again.",
         )
+        return
       }
+      // restored=true only means StoreKit finished its round trip. If no
+      // entitlement came back, say so instead of leaving the user on silence.
+      const { status } = useSuperwallStore.getState().subscriptionStatus
+      if (status !== 'ACTIVE') {
+        Alert.alert('No purchases found', "There's nothing to restore on this Apple ID.")
+      }
+    } catch (err) {
+      // restore() catches internally, but anything that still throws here must
+      // not surface as an unhandled rejection the user never hears about.
+      if (__DEV__) console.warn('[dashboard] restore threw:', err)
+      Alert.alert(
+        'Restore failed',
+        "We couldn't verify your purchases. Check your connection and try again.",
+      )
     } finally {
       setRestoring(false)
     }
@@ -258,6 +274,7 @@ export default function Dashboard() {
       if (!isLocked) {
         void registerPlacement({
           placement: PAYWALL_PLACEMENTS.campaignTrigger,
+          // Deliberately kept in Superwall params: the live day-3/milestone campaign targets on it, and it is a milestone id string, not health data.
           params: celebratingMilestone ? { milestone_id: celebratingMilestone.id } : undefined,
           trigger: 'milestone_dismiss',
         })
@@ -284,6 +301,11 @@ export default function Dashboard() {
   const oxygenEfficiency = getOxygenEfficiency()
   const toxinClearance = getToxinClearance()
   const neuralReset = getNeuralReset()
+
+  // Day 0 shows BASELINE, not a number: calculateOxygenEfficiency seeds 0.7
+  // before any time has passed, and rendering that seed as a live percentage
+  // presents a measurement that was never taken.
+  const oxygenValue = hoursSinceQuit <= 0 ? 'BASELINE' : `${Math.round(oxygenEfficiency * 100)}%`
 
   // Read by tick so the damage wash decays as time passes without us
   // explicitly re-subscribing. Null when no relapse has been recorded.
@@ -505,11 +527,13 @@ export default function Dashboard() {
               <View style={styles.metricsContainer}>
                 <HealthMetricCard
                   label="Oxygen Efficiency"
-                  value={`${Math.round(oxygenEfficiency * 100)}%`}
+                  value={oxygenValue}
                   subValue={
-                    oxygenEfficiency >= 1
-                      ? 'Optimal oxygen uptake restored.'
-                      : 'Improving daily. Exercise may feel easier.'
+                    hoursSinceQuit <= 0
+                      ? 'Baseline reading. Improvements show within days.'
+                      : oxygenEfficiency >= 1
+                        ? 'Optimal oxygen uptake restored.'
+                        : 'Improving daily. Exercise may feel easier.'
                   }
                   progress={oxygenEfficiency}
                   type="bar"
