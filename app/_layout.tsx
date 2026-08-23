@@ -160,9 +160,17 @@ function RootLayout() {
       // a lapsed subscriber keeps their already-scheduled notifications
       // (nothing cancels them on entitlement loss, deliberately: those pushes
       // are the re-conversion path back to the wall).
-      if (data?.type === 'inactivity' || data?.screen === 'scan') {
+      // Key on the payload's `screen` hint first, falling back to type for
+      // producers without one (milestone). The daily reminder carries
+      // screen:'scan', so a type clause listing it here would be dead code:
+      // its copy says "run your scan" and that is where its taps already land.
+      if (data?.type === 'riskWindow' || data?.screen === 'sos') {
+        router.push('/(main)/sos' as Href)
+      } else if (data?.screen === 'scan') {
         router.push('/(main)/scan' as Href)
-      } else if (data?.type === 'milestone' || data?.type === 'dailyReminder') {
+      } else if (data?.type === 'milestone' || data?.screen === 'index') {
+        // Milestone, anniversary, and reactivation taps all point at the
+        // dashboard rather than one specific screen.
         router.push('/(main)' as Href)
       }
     }
