@@ -183,7 +183,26 @@ export function SliderInput({
       <Text style={styles.value}>{displayValue}</Text>
 
       <GestureDetector gesture={panGesture}>
-        <View style={styles.sliderContainer}>
+        {/* adjustable + increment/decrement: the pan gesture is invisible to
+            VoiceOver and this slider is the only input on three mandatory
+            onboarding steps, so swipe up/down must move the value too. */}
+        <View
+          style={styles.sliderContainer}
+          accessibilityRole="adjustable"
+          accessibilityLabel={label ? `${label}: ${displayValue}` : displayValue}
+          accessibilityValue={{ min, max, now: value }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(event) => {
+            // Step in raw value space clamped to [min, max]: the custom scale
+            // mappers make position-space steps nontrivial. We deliberately do
+            // not touch lastReportedValueRef, so the value-watching effect
+            // springs the thumb to the new spot like an external prop update.
+            const delta = event.nativeEvent.actionName === 'increment' ? step : -step
+            const next = Math.max(min, Math.min(max, value + delta))
+            if (next === value) return
+            onChange(next)
+          }}
+        >
           {/* Track */}
           <View style={styles.track}>
             <Animated.View style={[styles.trackFill, fillStyle]}>

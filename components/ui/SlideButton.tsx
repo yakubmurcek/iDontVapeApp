@@ -195,7 +195,22 @@ export function SlideButton({ onComplete, text = 'Slide to Begin' }: SlideButton
   return (
     <View style={styles.container}>
       <GestureDetector gesture={pan}>
-        <Animated.View style={[styles.track, animatedTrackStyle]}>
+        {/* accessible + activate: the slide is invisible to VoiceOver, and this
+            button is the only exit from the welcome screen, so double-tap must
+            confirm the same way a completed slide does. */}
+        <Animated.View
+          style={[styles.track, animatedTrackStyle]}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel={text ?? 'Slide to Begin'}
+          accessibilityHint="Slide right or double-tap to confirm and continue"
+          accessibilityActions={[{ name: 'activate' }]}
+          onAccessibilityAction={(event) => {
+            if (event.nativeEvent.actionName === 'activate') {
+              onComplete()
+            }
+          }}
+        >
           <Animated.Text style={[styles.text, animatedTextStyle]}>{text}</Animated.Text>
 
           <Animated.View style={[styles.thumbContainer, animatedThumbStyle]}>
