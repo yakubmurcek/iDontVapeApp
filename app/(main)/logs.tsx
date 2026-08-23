@@ -313,9 +313,14 @@ const styles = StyleSheet.create({
     color: Colors.subtleText,
     fontVariant: ['tabular-nums'],
   },
+  // Keeps the pre-SectionList rhythm when the list is empty: stats row sits
+  // 24pt above (its 8 + these 16) and the relapse button 32pt below (these 8
+  // + its 24), instead of the tightened 8/24 the list case uses.
   emptyState: {
     alignItems: 'center',
     paddingVertical: 60,
+    marginTop: 16,
+    marginBottom: 8,
   },
   emptyIcon: {
     fontSize: 48,

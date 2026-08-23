@@ -52,11 +52,19 @@ export default function SettingsScreen() {
       return
     }
 
-    const granted = await requestPermissions()
+    // The OS call can reject outright (native module hiccup), not just resolve
+    // false. Swallowing that into granted=false keeps the switch from moving
+    // without an explanation and avoids an unhandled rejection.
+    let granted = false
+    try {
+      granted = await requestPermissions()
+    } catch (err) {
+      if (__DEV__) console.warn('[settings] permission request threw:', err)
+    }
     if (!granted) {
       Alert.alert(
         'Notifications are off',
-        'Allow notifications in iOS Settings to get reminders.',
+        'Allow notifications in system Settings to get reminders.',
         [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Open Settings', onPress: () => void Linking.openSettings() },
