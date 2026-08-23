@@ -21,11 +21,12 @@ import { useScanStore } from '@/store/scanStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
+import { entitlementsToStatus } from '@/utils/paywallGate'
 import { refreshWidget } from '@/utils/widgetData'
 import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Href, useRouter } from 'expo-router'
-import { useSuperwallStore } from 'expo-superwall'
+import { useUser } from 'expo-superwall'
 import {
   Activity,
   AlertTriangle,
@@ -89,6 +90,7 @@ export default function Dashboard() {
   // Restore runs a real StoreKit round trip; without an in-flight flag that
   // latency reads as a dead button and gets tapped repeatedly.
   const [restoring, setRestoring] = useState(false)
+  const { getEntitlements, setSubscriptionStatus } = useUser()
 
   const handleRestorePress = useCallback(async () => {
     if (restoring) return
@@ -105,10 +107,17 @@ export default function Dashboard() {
         )
         return
       }
-      // restored=true only means StoreKit finished its round trip. If no
-      // entitlement came back, say so instead of leaving the user on silence.
-      const { status } = useSuperwallStore.getState().subscriptionStatus
-      if (status !== 'ACTIVE') {
+      // restored=true only means StoreKit finished its round trip. The store's
+      // subscriptionStatus moves on its own native event or the retry()-driven
+      // sync, neither guaranteed to have landed yet, so reading that snapshot
+      // raced and told paying users "no purchases found". Re-query instead —
+      // same pattern grantAccess uses: classify fresh entitlements, write an
+      // ACTIVE result back so the gate converges now, and report nothing-found
+      // only when the re-read really comes up empty.
+      const status = entitlementsToStatus(await getEntitlements())
+      if (status.status === 'ACTIVE') {
+        await setSubscriptionStatus(status)
+      } else {
         Alert.alert('No purchases found', "There's nothing to restore on this Apple ID.")
       }
     } catch (err) {
@@ -122,7 +131,7 @@ export default function Dashboard() {
     } finally {
       setRestoring(false)
     }
-  }, [restoring, handleGateRestore])
+  }, [restoring, handleGateRestore, getEntitlements, setSubscriptionStatus])
 
   // Subscribe to user store
   const getFormattedTimeSinceQuit = useUserStore((state) => state.getFormattedTimeSinceQuit)
