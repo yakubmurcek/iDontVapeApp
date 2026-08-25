@@ -7,7 +7,7 @@ This is the engineering-level translation of `POSITIONING_AND_MARKETING.md`. Tas
 Cross-checked the brief against actual code:
 
 - ✅ **Relapse compassion flow** — `app/(main)/relapse.tsx` is a complete 3-step flow (trigger → journal → re-commit) with Superwall placement on 2nd+ relapse. `useUserStore.recordRelapse(context)` already accepts and persists context. `useLogsStore.addLog('relapse', ...)` already exists.
-- ✅ **Pattern insights engine** — `utils/insights.ts` generates trigger / time-of-day / HALT / resistance-ratio insights with free vs. premium tiering. `components/Dashboard/InsightsCard.tsx` exists (untracked).
+- ✅ **Pattern insights engine** — `utils/insights.ts` generates trigger / time-of-day / HALT insights with free vs. premium tiering. `components/Dashboard/InsightsCard.tsx` exists (untracked).
 - ✅ **Widget payload layer** — `utils/widgetData.ts` defines a stable payload shape and `refreshWidget()` callsite. The native side is the only gap.
 - ✅ **Quit Fund + Money Saved** — `QuitFundCard.tsx` and `getMoneySaved()` are wired.
 - ✅ **Notifications bootstrap** — `utils/notificationBootstrap.ts` and `rescheduleAfterRelapse` are wired.
