@@ -61,9 +61,7 @@ function haltLabel(id: HaltState): string {
  * gates the rest behind the paywall.
  */
 export function generateInsights(logs: VapingLog[]): Insight[] {
-  const cravingLogs = logs.filter(
-    (l) => l.entryType === 'cravingResisted' || l.entryType === 'cravingLost',
-  )
+  const cravingLogs = logs.filter((l) => l.entryType === 'cravingResisted')
   const relapseLogs = logs.filter((l) => l.entryType === 'relapse')
 
   const insights: Insight[] = []
@@ -137,20 +135,9 @@ export function generateInsights(logs: VapingLog[]): Insight[] {
     }
   }
 
-  // 4. Resistance ratio — positive reinforcement when it's strong.
-  const lostCount = logs.filter((l) => l.entryType === 'cravingLost').length
-  const totalCravings = cravingLogs.length
-  if (totalCravings >= MIN_EVENTS_FOR_INSIGHT) {
-    const resistPct = Math.round(((totalCravings - lostCount) / totalCravings) * 100)
-    if (resistPct >= 70) {
-      insights.push({
-        id: 'resistance-ratio',
-        title: `You resist ${resistPct}% of the time`,
-        detail: `That's above the ~50% average for early recovery. Whatever you're doing is working.`,
-        tier: 'premium',
-      })
-    }
-  }
+  // Note: the old "resistance ratio" insight was removed along with the
+  // retired entry type it measured against. With no loss event ever logged,
+  // the ratio would be a constant 100% and carry no real signal.
 
   return insights
 }
