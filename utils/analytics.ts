@@ -52,7 +52,6 @@ export const ANALYTICS_EVENTS = {
   breathingStarted: 'breathing_started',
   breathingCompleted: 'breathing_completed',
   cravingResisted: 'craving_resisted',
-  cravingLost: 'craving_lost',
   organDetailViewed: 'organ_detail_viewed',
   citationOpened: 'citation_opened',
   logsViewed: 'logs_viewed',
@@ -120,7 +119,9 @@ function getClient(): PostHog | null {
       $geoip_disable: true,
       app_environment: __DEV__ ? 'development' : 'production',
     }
-    client.register(defaults as Record<string, never>)
+    // Fire-and-forget: super-properties persist async and failures are
+    // non-fatal (caught below / logged).
+    void client.register(defaults as Record<string, never>)
   } catch (err) {
     if (__DEV__) console.warn('[analytics] init failed:', err)
     client = null
@@ -168,7 +169,8 @@ export function register(properties: AnalyticsProperties): void {
   const c = getClient()
   if (!c) return
   try {
-    c.register(properties as Record<string, never>)
+    // Fire-and-forget: same posture as the init-time registration above.
+    void c.register(properties as Record<string, never>)
   } catch (err) {
     if (__DEV__) console.warn('[analytics] register failed:', err)
   }

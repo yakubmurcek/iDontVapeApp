@@ -35,11 +35,7 @@ export function InsightsCard() {
     const insights = generateInsights(logs)
     const { headline, locked } = partitionInsights(insights)
     const taggedCount = logs.filter(
-      (l) =>
-        (l.entryType === 'cravingResisted' ||
-          l.entryType === 'cravingLost' ||
-          l.entryType === 'relapse') &&
-        l.trigger,
+      (l) => (l.entryType === 'cravingResisted' || l.entryType === 'relapse') && l.trigger,
     ).length
     return { headline, locked, taggedCount }
   }, [logs])
