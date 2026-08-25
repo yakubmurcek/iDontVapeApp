@@ -62,10 +62,13 @@ export async function scheduleMilestoneAlert(
   // Use DATE trigger so long-horizon alerts (e.g. 1 week, 3 months) fire at the
   // correct wall-clock time even if the device sleeps or reboots between now
   // and then. TIME_INTERVAL drifts while the device is asleep.
+  //
+  // Copy uses displayName only: systemName is an internal id (CARDIAC_RATE_NORMALIZING)
+  // and this title shows on the lock screen where anyone can read it.
   const id = await Notifications.scheduleNotificationAsync({
     content: {
-      title: `SYSTEM ALERT: ${milestone.systemName}`,
-      body: `${milestone.displayName} reached. Tap to view repair sequence.`,
+      title: `You hit ${milestone.displayName}`,
+      body: 'One more sign your body is healing. Tap to see the update.',
       data: { type: 'milestone', milestoneId: milestone.id },
       sound: 'default',
     },
@@ -110,8 +113,8 @@ export async function scheduleDailyReminder(hour: number = 9, minute: number = 0
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'SYSTEM DIAGNOSTIC READY',
-      body: 'Run your daily Bio-Twin scan to track healing progress.',
+      title: 'Time for your daily check-in',
+      body: 'One quick scan shows how your body is healing.',
       data: { type: 'dailyReminder', screen: 'scan' },
       sound: 'default',
     },
@@ -132,8 +135,8 @@ export async function scheduleInactivityWarning(): Promise<void> {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'WARNING: Check-in missed',
-      body: 'Your Bio-Twin needs a fresh scan. Run a diagnostic.',
+      title: 'Time for a check-in?',
+      body: 'Missed a couple of days. A quick scan picks up right where you left off.',
       data: { type: 'inactivity', screen: 'scan' },
       sound: 'default',
     },
@@ -240,7 +243,7 @@ export async function scheduleAnniversaryAlerts(quitDate: Date): Promise<void> {
     {
       days: 90,
       title: '90 days clean',
-      body: 'Three months. Most people never make it here — you did.',
+      body: 'Three months. Most people never make it here. You did.',
     },
     { days: 365, title: 'One year clean', body: 'A full year. This is who you are now.' },
   ]
