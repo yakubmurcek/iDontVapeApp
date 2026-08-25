@@ -44,6 +44,8 @@ export default function RelapseFlow() {
   const getRelapseCount = useLogsStore((state) => state.getRelapseCount)
   const canShowPaywallToday = useSettingsStore((state) => state.canShowPaywallToday)
   const recordPaywallShown = useSettingsStore((state) => state.recordPaywallShown)
+  const canShowPaywallThisWeek = useSettingsStore((state) => state.canShowPaywallThisWeek)
+  const recordPaywallShownThisWeek = useSettingsStore((state) => state.recordPaywallShownThisWeek)
   const { registerPlacement } = useTrackedPlacement()
 
   const [step, setStep] = useState<Step>('trigger')
@@ -79,11 +81,19 @@ export default function RelapseFlow() {
     })
 
     // "Break the cycle" placement on the 2nd and later relapses. The first
-    // relapse gets the flow with no paywall — piling a paywall on top of a
+    // relapse gets the flow with no paywall: piling a paywall on top of a
     // vulnerable moment is the wrong move. By the second one, it's a pattern
     // the user likely wants help breaking.
-    if (previousRelapseCount >= 1 && canShowPaywallToday()) {
+    //
+    // Weekly cap on top of the daily budget: someone stuck in a relapse loop
+    // used to hear the pitch on every relapse, which lands as kicking them
+    // while they're down. One relapse wall per rolling week now, shared with
+    // the SOS resist wall (see utils/paywallGate). A gated attempt stays
+    // fully silent, same as every other throttled placement: no
+    // registerPlacement means no paywall_triggered event either.
+    if (previousRelapseCount >= 1 && canShowPaywallToday() && canShowPaywallThisWeek()) {
       recordPaywallShown()
+      recordPaywallShownThisWeek()
       void registerPlacement({
         placement: PAYWALL_PLACEMENTS.relapseCycle,
         // Health-derived values stay out of Superwall (no consent gate

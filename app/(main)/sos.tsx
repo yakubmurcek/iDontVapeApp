@@ -92,6 +92,8 @@ export default function SOSView() {
   const addLog = useLogsStore((state) => state.addLog)
   const cravingResistCount = useLogsStore((state) => state.getCravingsResisted())
   const recordPaywallShown = useSettingsStore((state) => state.recordPaywallShown)
+  const canShowPaywallThisWeek = useSettingsStore((state) => state.canShowPaywallThisWeek)
+  const recordPaywallShownThisWeek = useSettingsStore((state) => state.recordPaywallShownThisWeek)
   const getDaysSinceQuit = useUserStore((state) => state.getDaysSinceQuit)
   const getMoneySaved = useUserStore((state) => state.getMoneySaved)
   const { registerPlacement } = useTrackedPlacement()
@@ -247,7 +249,13 @@ export default function SOSView() {
     // Smart paywall: trigger after 3rd craving resisted (user relies on the app).
     // Health-derived numbers stay out of Superwall (no consent gate there);
     // they still reach PostHog as funnel dimensions.
-    if (cravingResistCount + 1 === 3) {
+    //
+    // Shares the rolling-week cap with the relapse wall: both fire during the
+    // hardest stretches of a quit attempt, so one pitch per week between them
+    // keeps those moments free of upsell stacking. A gated attempt stays
+    // silent (no registerPlacement, so no paywall_triggered either), matching
+    // every other throttled placement.
+    if (cravingResistCount + 1 === 3 && canShowPaywallThisWeek()) {
       void registerPlacement({
         placement: PAYWALL_PLACEMENTS.resistMilestone,
         analyticsParams: {
@@ -258,6 +266,7 @@ export default function SOSView() {
         trigger: 'third_resist',
       })
       recordPaywallShown()
+      recordPaywallShownThisWeek()
     }
 
     router.back()

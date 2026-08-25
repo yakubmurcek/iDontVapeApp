@@ -6,8 +6,10 @@ import { useOnboardingHandoffStore } from '../store/onboardingHandoffStore'
 import { usePaywallGateStore } from '../store/paywallGateStore'
 import {
   GATE_REVEAL_DELAY_MS,
+  PAYWALL_WEEK_MS,
   decideGateAction,
   entitlementsToStatus,
+  hasWeeklyPaywallCooldownElapsed,
   isGateHostPath,
   revealDelayMs,
   shouldRedirectToGate,
@@ -59,6 +61,23 @@ describe('revealDelayMs', () => {
 
   it('shows the wall immediately on every later entry', () => {
     expect(revealDelayMs(false)).toBe(0)
+  })
+})
+
+describe('hasWeeklyPaywallCooldownElapsed', () => {
+  const NOW = 1_700_000_000_000
+
+  it('allows the first vulnerable-moment wall before anything was shown', () => {
+    expect(hasWeeklyPaywallCooldownElapsed(null, NOW)).toBe(true)
+  })
+
+  it('blocks for a full rolling week after a wall, shared across both placements', () => {
+    expect(hasWeeklyPaywallCooldownElapsed(NOW - 1, NOW)).toBe(false)
+    expect(hasWeeklyPaywallCooldownElapsed(NOW - PAYWALL_WEEK_MS + 1, NOW)).toBe(false)
+  })
+
+  it('opens again once seven full days have passed', () => {
+    expect(hasWeeklyPaywallCooldownElapsed(NOW - PAYWALL_WEEK_MS, NOW)).toBe(true)
   })
 })
 
