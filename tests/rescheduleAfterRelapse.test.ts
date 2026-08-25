@@ -26,14 +26,12 @@ vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }))
 const { scheduleNotificationAsync } = await import('expo-notifications')
 
 type ScheduledContent = {
-  content: { data?: Record<string, unknown> }
+  content: { title?: string; body?: string; data?: Record<string, unknown> }
   trigger: { type?: string; hour?: number; minute?: number }
 }
 
 const scheduledOfType = (type: string): ScheduledContent[] =>
-  (
-    scheduleNotificationAsync as ReturnType<typeof vi.fn>
-  ).mock.calls
+  (scheduleNotificationAsync as ReturnType<typeof vi.fn>).mock.calls
     .map((call) => call[0] as ScheduledContent)
     .filter((n) => n.content.data?.type === type)
 
@@ -86,5 +84,31 @@ describe('rescheduleAfterRelapse', () => {
     const nudges = scheduledOfType('riskWindow')
     expect(nudges).toHaveLength(1)
     expect(nudges[0].trigger).toMatchObject({ hour: 19, minute: 30 })
+  })
+})
+
+describe('milestone notification copy', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  // Milestone titles show on the lock screen, so internal ids like
+  // CARDIAC_RATE_NORMALIZING must never appear there. displayName is the
+  // human-facing name users actually recognise.
+  it('titles alerts with the display name, never the system name', async () => {
+    const { scheduleAllUpcomingMilestones } = await import('../utils/notifications')
+    const { MILESTONES } = await import('@/constants/milestones')
+
+    // Quit one second ago so every milestone's alert is still in the future.
+    await scheduleAllUpcomingMilestones(new Date(Date.now() - 1000))
+
+    const milestones = scheduledOfType('milestone')
+    expect(milestones).toHaveLength(MILESTONES.length)
+    for (const [index, scheduled] of milestones.entries()) {
+      const milestone = MILESTONES[index]
+      expect(scheduled.content.title).not.toContain(milestone.systemName)
+      expect(scheduled.content.body).not.toContain(milestone.systemName)
+      expect(scheduled.content.title).toContain(milestone.displayName)
+    }
   })
 })
