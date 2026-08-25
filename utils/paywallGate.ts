@@ -37,6 +37,31 @@ export function decideGateAction(status: EntitlementStatus): GateAction {
 }
 
 /**
+ * Rolling-week cap for the two vulnerable-moment placements (`relapseCycle`,
+ * `resistMilestone`), shared between them. Both fire during the hardest
+ * stretches of a quit attempt, so one wall per week across the two keeps those
+ * moments free of back-to-back upsells without touching the daily budget the
+ * other placements share.
+ */
+export const PAYWALL_WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * True when a full week has passed since the last vulnerable-moment paywall,
+ * or none was ever shown. Measured from a timestamp rather than calendar weeks:
+ * a rolling seven days cannot be gamed by where local midnight falls, and an
+ * install mid-week still gets at most one of these walls in its first week.
+ * Pure so the boundary is unit-testable; the timestamp is persisted in
+ * settingsStore.
+ */
+export function hasWeeklyPaywallCooldownElapsed(
+  lastShownAtMs: number | null,
+  nowMs: number = Date.now(),
+): boolean {
+  if (lastShownAtMs === null) return true
+  return nowMs - lastShownAtMs >= PAYWALL_WEEK_MS
+}
+
+/**
  * Map a fresh `getEntitlements()` read onto the status payload the SDK expects
  * back from `setSubscriptionStatus()`: ACTIVE carries the entitlements it is
  * backed by, anything else reads INACTIVE. Both gate paths that re-query
