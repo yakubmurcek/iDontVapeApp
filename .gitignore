@@ -48,3 +48,6 @@ yarn-error.*
 .build-logs/
 .playwright-mcp/
 .worktrees/
+# Vercel legal page build output
+public/
+.vercel/

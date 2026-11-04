@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: July 21, 2026**
+**Last updated: November 4, 2026**
 
 ## Introduction
 
@@ -180,10 +180,10 @@ connections.
 
 ## 10. Children's privacy
 
-The app addresses nicotine cessation and is **not directed to children.** It is
-intended for users aged 17 and over, consistent with its App Store age rating. We
-do not knowingly collect personal information from children. If you believe a
-child has provided us information, contact us and we will address it.
+The app addresses nicotine cessation and is **not directed to children under
+13.** It is rated 12+ on the App Store. We do not knowingly collect personal
+information from children under 13. If you believe a child has provided us
+information, contact us and we will address it.
 
 ## 11. International users
 

@@ -74,8 +74,11 @@ described in `PRIVACY_POLICY.md`.
 
 ## Cross-references
 
-- Canonical policy text: `PRIVACY_POLICY.md` (auto-published to GitHub Pages by
-  `.github/workflows/publish-privacy-policy.yml` on every dev push — no manual step).
-- Live policy URL: <https://yakubmurcek.github.io/iDontVapeApp/>
+- Canonical policy text: `PRIVACY_POLICY.md`, rendered by
+  `scripts/build-legal-page.sh` and served by the Vercel project `idontvape`
+  (re-publish with `vercel deploy --prod` after editing). GitHub Pages stopped
+  serving when the repo went private on 2026-08-23.
+- Live policy URL: <https://idontvape.vercel.app/privacy>; support URL:
+  <https://idontvape.vercel.app/>
 - In-app link constant: `constants/links.ts` → `PRIVACY_POLICY_URL` (shown in
   Settings → Privacy and the analytics consent prompt).

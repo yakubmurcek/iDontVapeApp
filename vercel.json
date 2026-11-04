@@ -1,0 +1,8 @@
+{
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "bash scripts/build-legal-page.sh",
+  "outputDirectory": "public",
+  "cleanUrls": true,
+  "trailingSlash": false
+}
