@@ -1,0 +1,159 @@
+# I Don't Vape: remake plan (2026-11-28)
+
+Supersedes the schedules in `30-day-revenue-strategy.md`, `30_DAY_EXECUTION_PLAYBOOK.md` and
+`market-research-and-gtm-plan.md` (their windows passed in June and August). Their research
+and the positioning in `POSITIONING_AND_MARKETING.md` stay valid unless this file says otherwise.
+
+Status: **proposed, waiting for the owner's go.** Items marked _owner's call_ are not decided.
+
+## 1. Where the app stands (checked 2026-11-28)
+
+| Fact                                                                 | Source                                                |
+| -------------------------------------------------------------------- | ----------------------------------------------------- |
+| App Store version 1.0 is still `REJECTED` (Guideline 3.1.2, Feb 10)  | App Store Connect API, app `6758719302`               |
+| Never resubmitted; the newest TestFlight build (10, Aug 1) expired   | App Store Connect API                                 |
+| No stranger has ever used the app; no funnel data exists             | no live build since Aug 1; "10 vapers" test never run |
+| 132 commits, about 5,000 lines of plans and research, 94 logic tests | `git log`, `docs/`, `tests/`                          |
+
+The Jun to Aug work fixed compliance and paywall mechanics. It never changed what a user sees
+or put the app in front of one.
+
+## 2. What is wrong with the product
+
+Seen in the store screenshots still attached to the rejected version (Feb build) and confirmed
+by a read of every screen on `dev`. The current build has not been seen running: there is no
+build on this machine and the TestFlight ones expired. Phase 0 fixes that.
+
+1. **The hero does not deliver the promise.** The listing sells a "gorgeous 3D holographic
+   Bio-Twin". The app draws flat SVG line art, about 20 paths per organ.
+2. **The numbers are a clock in costume.** Every percentage is a formula on hours since quit
+   (`utils/recoveryCalculator.ts`). Nothing is measured or entered. The store screenshot shows
+   "81% heart recovery" after 18 hours. The daily "scan" is a 3 second animation that takes no
+   input and can only report improvement.
+3. **Health claims are weak.** Sources are smoking pages (NHS, CDC, AHA); the carbon monoxide
+   claims do not apply to vaping; most organ facts have no source (`constants/organData.ts`).
+   This is a trust problem and an App Review risk.
+4. **Money saved is invented.** Fixed at $0.02 per puff, USD only. The user is never asked what
+   they spend (`store/userStore.ts`).
+5. **It collects things and throws them away.** The "why are you quitting" note is promised as
+   "future-you reads this" and never shown. Onboarding triggers are never used.
+6. **Relapse contradicts the positioning.** "Honest about relapse, no shame" is a stated pillar;
+   the slip flow resets the clock and the streak to zero, behind a hidden long-press.
+7. **Sci-fi jargon instead of plain words.** "CREDITS SAVED", "PURGING...", "REPAIR SEQUENCE
+   INITIATED", milestone celebration titled with an internal code ("BP", "O2").
+8. **The paywall meets the user before the product does.** Hard wall, no trial, right after a
+   founder note that calls other apps a "money grab". Notification permission is asked before
+   the wall, so people who do not pay get the full reminder schedule and every tap lands on the
+   wall. Restore Purchases is only reachable from an error screen.
+9. **Table stakes are missing.** No widget, no lock screen presence, no backdated quit date, no
+   profile edit, no rating prompt, English and USD only.
+
+What is good and stays: the Expo shell (Superwall gate, PostHog funnel, consent, notifications,
+streak logic, share card, 94 tests), the SOS breathing flow, the founder story.
+
+## 3. The market, re-checked
+
+iTunes lookup, US store, 2026-11-28:
+
+| App                    | Released | Ratings | Model                               |
+| ---------------------- | -------- | ------- | ----------------------------------- |
+| Quit Vaping (Kopp)     | 2019     | 11,691  | freemium, about $100/yr coach       |
+| Escape the Vape        | 2019     | 1,970   | freemium                            |
+| Exhale                 | Mar 2026 | 318     | subscription, weekly/monthly/annual |
+| KICK THE NIC           | 2024     | 17      |                                     |
+| Vape Quittr            | Sep 2025 | 15      |                                     |
+| QUIT: Vaping           | Jan 2026 | 8       | hard paywall                        |
+| Vapover                | Jan 2026 | 5       |                                     |
+| Clearer                | Jun 2026 | 1       |                                     |
+| Pipsprout, QuitVape, … | 2026     | 0       |                                     |
+
+Reading:
+
+- About ten new quit-vaping apps shipped in the last year. One (Exhale) has traction. Shipping
+  an app is not what sells here; being seen is.
+- AppGoblin puts the seven-year category leader under $10k a month (a third-party bucket, not
+  a measured figure). A newcomer that works should expect hundreds of dollars a month, not
+  thousands. This is a side bet.
+- Not checked: how Exhale got its installs, and whether its wall is hard. Phase 0.
+
+## 4. The remake
+
+Keep the shell. Remake the three things a stranger meets: the first minute, the daily reason
+to open, and the picture worth sharing. No rewrite to SwiftUI: the shell is the working half,
+and a rewrite would repeat the 2026 pattern of building instead of shipping.
+
+One sentence for the product: **the honest quit-vaping app that shows what is healing today
+and gets you through the next craving.**
+
+### Phase 0: see it and measure it (1 day)
+
+- EAS build to TestFlight and to the owner's phone; screenshot every screen as the "before".
+- Read PostHog and Superwall for any data that exists.
+- Tear down Exhale and Quit Vaping (Kopp): onboarding, wall, price, first week of notifications.
+- Recruit 10 real vapers for TestFlight now (r/QuitVaping, friends). They test every phase.
+  This is the step skipped since June; it starts on day 1 and runs alongside the build.
+
+### Phase 1: the honest core (about 1 week)
+
+- Onboarding down to 5 screens: quit date (can be in the past), what you vape and how much,
+  what it costs you per week in your currency, why you are quitting, when cravings hit.
+- Fake scan out. A 10 second daily check-in in: cravings today, mood, slipped or not. This is
+  real data, so the app can show a real chart (cravings falling) and real patterns.
+- Percentages out. A cited recovery timeline in: what is happening in the body now, what is
+  next, each with a vaping-specific source or removed.
+- Real money: from the spend they entered, in their currency, with a goal.
+- SOS becomes the best screen in the app: their own "why" shown first, then breathing, the
+  15 minute timer, and what worked last time.
+- Slip flow visible, and a slip does not wipe history: the clean-time clock restarts, total
+  vape-free days and money stay.
+- Plain words everywhere. Jargon removed.
+- Profile editable. Rating prompt after a milestone. Restore Purchases in Settings.
+
+### Phase 2: the picture worth sharing (about 1 week) — _look is the owner's call_
+
+- Prototype two or three hero looks and show screenshots before building: (a) real 3D lungs
+  that clear from dark to clean over days, (b) a pre-rendered or Rive animation of the same,
+  (c) no body at all, a bold typographic day counter. Pick by what stops a thumb in a
+  2 second TikTok clip. A 3D engine is a new dependency: decision written in the PR.
+- Share card rebuilt around the chosen hero.
+- Home screen widget and lock screen widget (days, money). Live Activity for the SOS timer.
+
+### Phase 3: the wall and the store (about 3 days) — _money and submit are the owner's call_
+
+- Recommended wall: everything free for the first 72 hours, wall on day 3. Those are the
+  hardest days of quitting, and by day 3 the user has their own data to lose. No Apple
+  auto-charge trial, so it keeps the June 30 "no 7-day trial" decision but replaces "wall
+  right after calibration". Nobody has ever reached either wall, so this is a judgement, not
+  data; Superwall can A/B it against the hard wall once there is traffic.
+- Notification permission asked after the first check-in, not before the wall.
+- Prices: start at the playbook's $4.99 a month and $29.99 a year. Verify against Exhale's
+  live prices in Phase 0.
+- Listing: captioned screenshots, a 15 second preview video, description that matches the
+  build. Run `scripts/check-legal-links.sh`, check the layout on an iPad-size screen.
+- Submit for review: owner taps submit.
+
+### Phase 4: selling (starts in Phase 0, never stops)
+
+- The 10 testers: watch who opens on day 2 and day 7, ask what they would pay.
+- TikTok slideshows on the same pipeline as Sleep Like CEO, hero visual first.
+- One honest founder post in r/QuitVaping once the app is live.
+- Stop rule: 30 days after going live, fewer than 100 downloads or zero paying users means
+  the app is parked for good and the shell is reused elsewhere.
+
+## 5. What can break it midway
+
+| Risk                                                              | Plan                                                                  |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Apple rejects again (3.1.2, health claims, iPad layout)           | Reference note `app-store-connect`, legal link script, cited claims   |
+| A build without the Superwall key locks everyone out (2026-07-31) | The build guard in `app.config.ts` stays; smoke test every TestFlight |
+| The wall and prices live in the Superwall dashboard, not in code  | Read the live config through the API before and after each change     |
+| 3D hero is slow or drains battery                                 | Prototype on a real phone first; option (b) or (c) as fallback        |
+| Testing on a device needs the owner's phone on a cable            | TestFlight for everything that does not need a debugger               |
+| Scope creep into the 13 ideas in `feature-ideas-2026-06.md`       | Only what is listed in this file gets built                           |
+| Building replaces selling again                                   | Tester recruitment is Phase 0, and the stop rule is written above     |
+
+## 6. Wiring
+
+EAS cloud builds to TestFlight; PostHog for the funnel (install, onboarding step, wall shown,
+purchase); Superwall for the wall and A/B tests; Vercel for the legal pages. Progress and
+screenshots are reported in the working chat.
