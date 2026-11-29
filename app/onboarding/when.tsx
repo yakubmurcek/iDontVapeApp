@@ -9,6 +9,7 @@ import { deviceCurrency } from '@/utils/locale'
 import { useRouter } from 'expo-router'
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
+import { syncFreeWindowAnchor } from '@/utils/freeWindowAnchor'
 
 export default function When() {
   const router = useRouter()
@@ -25,6 +26,8 @@ export default function When() {
       triggers: draft.triggers,
       riskWindow: draft.riskWindow,
     })
+    // Writes a first start to the Keychain, so a reinstall cannot restart it.
+    void syncFreeWindowAnchor()
     useOnboardingHandoffStore.getState().markJustCompletedOnboarding()
     draft.reset()
     router.replace('/(main)')

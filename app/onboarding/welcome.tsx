@@ -4,7 +4,8 @@
  */
 import { Button } from '@/components/ui/Button'
 import { Colors, Radius } from '@/constants/Colors'
-import { FREE_WINDOW_HOURS } from '@/utils/quit'
+import { useSettingsStore } from '@/store/settingsStore'
+import { FREE_WINDOW_HOURS, freeHoursLeft } from '@/utils/quit'
 import { useRouter } from 'expo-router'
 import React from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -15,6 +16,17 @@ const FREE_DAYS = FREE_WINDOW_HOURS / 24
 
 export default function Welcome() {
   const router = useRouter()
+  // Set when this iPhone has onboarded before (kept through a data reset and,
+  // via the Keychain, through a reinstall). Say so before the questions, not
+  // after them at the wall.
+  const firstOnboardedAt = useSettingsStore((s) => s.firstOnboardedAt)
+  const hoursLeft = firstOnboardedAt ? freeHoursLeft(firstOnboardedAt) : null
+  const fine =
+    hoursLeft === null
+      ? `5 short questions. The app is free for your first ${FREE_DAYS} days.`
+      : hoursLeft > 0
+        ? `5 short questions. You still have ${hoursLeft > 24 ? `${Math.ceil(hoursLeft / 24)} days` : `${hoursLeft} hours`} free on this iPhone.`
+        : `5 short questions. You've used the ${FREE_DAYS} free days on this iPhone, so the app will ask you to subscribe.`
 
   return (
     <SafeAreaView
@@ -60,9 +72,7 @@ export default function Welcome() {
           onPress={() => router.push('/onboarding/last-vape')}
           accessibilityHint="Five short questions"
         />
-        <Text style={styles.fine}>
-          5 short questions. The app is free for your first {FREE_DAYS} days.
-        </Text>
+        <Text style={styles.fine}>{fine}</Text>
       </View>
     </SafeAreaView>
   )

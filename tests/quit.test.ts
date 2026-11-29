@@ -6,6 +6,7 @@ import {
   MS_PER_HOUR,
   computeQuitStats,
   dayNumber,
+  earliestIso,
   formatMoney,
   freeHoursLeft,
   isInFreeWindow,
@@ -166,5 +167,14 @@ describe('free window', () => {
     expect(freeHoursLeft(onboarded, at(0))).toBe(72)
     expect(freeHoursLeft(onboarded, at(0, 71.5))).toBe(1)
     expect(freeHoursLeft(onboarded, at(4))).toBe(0)
+  })
+})
+
+describe('earliestIso', () => {
+  it('picks the earliest valid timestamp and ignores the rest', () => {
+    const a = new Date(2026, 10, 1).toISOString()
+    const b = new Date(2026, 10, 5).toISOString()
+    expect(earliestIso(b, null, a, undefined, 'nonsense')).toBe(a)
+    expect(earliestIso(null, undefined)).toBeNull()
   })
 })
