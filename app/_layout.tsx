@@ -7,10 +7,11 @@ import { SubscriptionTracker } from '@/components/SubscriptionTracker'
 import { SuperwallEventTracker } from '@/components/SuperwallEventTracker'
 import { Colors } from '@/constants/Colors'
 import { useSettingsStore } from '@/store/settingsStore'
-import { backfillFirstOnboarding, useUserStore } from '@/store/userStore'
+import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { initAnalytics } from '@/utils/analyticsBootstrap'
 import { navigationIntegration } from '@/utils/crashReporting'
+import { syncFreeWindowAnchor } from '@/utils/freeWindowAnchor'
 import { routeForNotification } from '@/utils/notificationRoutes'
 import { syncNotifications } from '@/utils/notificationSync'
 import {
@@ -98,7 +99,9 @@ function RootLayout() {
       if (!useUserStore.persist.hasHydrated()) return
       if (!useSettingsStore.persist.hasHydrated()) return
       bootstrapRan = true
-      backfillFirstOnboarding()
+      // Before the user can finish onboarding: a reinstall gets its old free
+      // window back from the Keychain (also backfills pre-remake users).
+      void syncFreeWindowAnchor()
       void syncNotifications()
     }
     runInitialBootstrap()

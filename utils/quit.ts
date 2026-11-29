@@ -149,3 +149,14 @@ export function freeHoursLeft(onboardedAt: string | null, now: Date = new Date()
   const end = freeWindowEndsAt(onboardedAt) as number
   return Math.ceil((end - now.getTime()) / MS_PER_HOUR)
 }
+
+/** The earliest of several ISO timestamps; invalid and empty values are ignored. */
+export function earliestIso(...values: (string | null | undefined)[]): string | null {
+  let best: { iso: string; ms: number } | null = null
+  for (const iso of values) {
+    const ms = toMs(iso)
+    if (ms === null) continue
+    if (!best || ms < best.ms) best = { iso: iso as string, ms }
+  }
+  return best ? best.iso : null
+}

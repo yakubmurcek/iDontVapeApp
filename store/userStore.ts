@@ -40,6 +40,8 @@ interface UserState extends UserProfileV1 {
     patch: Partial<Pick<UserProfileV1, 'weeklySpend' | 'currency' | 'motivation' | 'riskWindow'>>,
   ) => void
   setMoneyGoal: (goal: MoneyGoal | null) => void
+  /** Move the free window's start; only the Keychain anchor calls this. */
+  setOnboardedAt: (iso: string) => void
   markStageCelebrated: (stageId: string) => void
   clearData: () => void
 }
@@ -134,6 +136,7 @@ export const useUserStore = create<UserState>()(
         set(next)
       },
 
+      setOnboardedAt: (iso) => set({ onboardedAt: iso }),
       setMoneyGoal: (goal) => set({ moneyGoal: goal }),
 
       markStageCelebrated: (stageId) => {
@@ -166,13 +169,3 @@ export const useUserStore = create<UserState>()(
     },
   ),
 )
-
-/**
- * Users who onboarded before the free window existed have no
- * `firstOnboardedAt`. Without this, "Reset all data" and a second onboarding
- * would hand them a fresh 72 hours. Call once both stores have hydrated.
- */
-export function backfillFirstOnboarding(): void {
-  const onboardedAt = useUserStore.getState().onboardedAt
-  if (onboardedAt) useSettingsStore.getState().recordFirstOnboarding(onboardedAt)
-}
