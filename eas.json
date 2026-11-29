@@ -27,6 +27,7 @@
     },
     "simulator": {
       "extends": "development",
+      "environment": "preview",
       "ios": {
         "simulator": true
       }
