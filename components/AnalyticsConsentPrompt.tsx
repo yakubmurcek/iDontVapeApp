@@ -45,7 +45,7 @@ export function AnalyticsConsentPrompt() {
           <Text style={styles.body}>
             We use anonymous analytics and crash reports to learn where the app helps people quit,
             where it falls short, and what breaks. It&apos;s fully anonymous: no name, no email, no
-            location, and your journal entries and notes never leave your device. You can change
+            location. Your check-ins, notes and your why never leave your device. You can change
             this anytime in Settings.
           </Text>
           <TouchableOpacity
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 24,
     borderWidth: 1,
-    borderColor: 'rgba(0, 240, 255, 0.2)',
+    borderColor: Colors.border,
   },
   title: {
     fontSize: 20,
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   primaryText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#000',
+    color: Colors.onAccent,
     letterSpacing: 0.3,
   },
   secondary: {
