@@ -49,6 +49,18 @@ build on this machine and the TestFlight ones expired. Phase 0 fixes that.
 9. **Table stakes are missing.** No widget, no lock screen presence, no backdated quit date, no
    profile edit, no rating prompt, English and USD only.
 
+Seen running in the simulator, 2026-11-29 (screens in `.build-logs/before/`, gitignored):
+
+- **Blocker, fixed:** on the "Why are you quitting?" step the keyboard covered Next and
+  could not be closed, so nobody could finish onboarding on an iPhone 13-size screen.
+  Fixed in build 12.
+- The founder note signs as "Yakub"; his name is Jakub. About 12 seconds of typing before
+  the first tap.
+- "~1 disposable/day" for 100 puffs is wrong (disposables hold hundreds to thousands).
+- Day 0, 0 minutes after quitting: "58% heart recovery, 58% lung recovery".
+- "CO levels dropping" on the dashboard; vaping produces no carbon monoxide.
+- The calibration figure is a stick figure.
+
 What is good and stays: the Expo shell (Superwall gate, PostHog funnel, consent, notifications,
 streak logic, share card, 94 tests), the SOS breathing flow, the founder story.
 
