@@ -215,3 +215,33 @@ Phase 0 status (2026-11-29):
 EAS cloud builds to TestFlight; PostHog for the funnel (install, onboarding step, wall shown,
 purchase); Superwall for the wall and A/B tests; Vercel for the legal pages. Progress and
 screenshots are reported in the working chat.
+
+## 7. Remake design (2026-11-29, owner: "do the whole plan end to end, don't wait")
+
+App Store submission still needs the owner's explicit go (studio rule); everything else runs.
+
+**Screens**
+
+| Screen         | What it does                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Welcome        | Short founder note signed Jakub, one Start button, no typing delay                                                                                            |
+| Onboarding (5) | Last vape (now / earlier, can backdate) · weekly spend in local currency · why you quit (Done key) · what pulls you back (triggers) · when cravings hit       |
+| Today (home)   | Vape-free clock for the current run, money saved, "now in your body" (one sourced stage), daily check-in card, big "I'm craving" button                       |
+| Progress       | Total vape-free days (never wiped by a slip), current and longest run, cravings per day chart from check-ins, money and goal, full sourced timeline, patterns |
+| Log            | Check-ins, cravings beaten, slips; "I slipped" always visible                                                                                                 |
+| SOS            | Their own "why" first, breathing, a real 15 minute countdown, what worked last time, "I made it" / "I slipped"                                                |
+| Slip           | No shame: current run restarts, total days and money stay; trigger + one line note                                                                            |
+| Settings       | Edit last vape date, spend, currency, why; reminders; analytics; Restore Purchases; legal; reset                                                              |
+
+**Data** (one persisted user store, migrated from v0): `quitDate` (first attempt), `runStartDate`
+(last slip or quit), `weeklySpend` + `currency`, `motivation`, `triggers`, `riskWindow`,
+`onboardedAt`. Logs gain `checkIn` entries (cravings bucket, mood 1-5, slipped). Money saved =
+daily spend x vape-free days (elapsed days minus slip days). Removed: damage score, organ
+percentages, oxygen / toxin / neural meters, the scan and its streak, organ screens, Bio-Twin.
+
+**Look**: calm and clean instead of sci-fi HUD. Dark, one accent, big numerals, plain words.
+Hero = the day counter inside a slow breathing ring (cheap, honest, readable in a 2 second
+clip). Pick reason: the 3D body promised a picture the data cannot back.
+
+**Wall**: free for 72 hours after onboarding, then the existing Superwall `onboarding`
+placement as a hard gate. Notification permission asked after the first check-in.
