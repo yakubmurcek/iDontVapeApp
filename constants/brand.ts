@@ -13,6 +13,10 @@
 export const BRAND = {
   /** Short product name shown on the share card footer and as a wordmark. */
   wordmark: "I Don't Vape",
-  /** Brand tagline. Used on share card footer + ASO subtitle. */
-  tagline: 'See yourself heal.',
+  /**
+   * Brand tagline (share card footer). The Bio-Twin "See yourself heal." line
+   * went with the 3D body in the 2026-11 remake: the app no longer shows a
+   * body it cannot measure.
+   */
+  tagline: 'Quit vaping, one craving at a time.',
 } as const

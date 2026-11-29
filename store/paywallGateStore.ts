@@ -40,8 +40,15 @@ interface PaywallGateState {
    * "Daily Scan Ready" notification still lands on the scan screen.
    */
   pendingRoute: string | null
+  /**
+   * Why the gate is open. 'freeWindow' is temporary: the hook re-locks when
+   * the 72 hour window ends, then the normal entitlement check runs.
+   */
+  unlockedBy: 'entitlement' | 'freeWindow' | 'dev' | null
 
-  unlock: () => void
+  unlock: (reason?: 'entitlement' | 'freeWindow' | 'dev') => void
+  /** Close a free-window unlock and re-run the entitlement check. */
+  relock: () => void
   markResolved: () => void
   /** Driven by the placement's onPresent/onDismiss lifecycle callbacks. */
   setPaywallPresented: (presented: boolean) => void
@@ -61,12 +68,24 @@ const initialState = {
   gateTimedOut: false,
   retryToken: 0,
   pendingRoute: null,
+  unlockedBy: null,
 } as const
 
 export const usePaywallGateStore = create<PaywallGateState>((set, get) => ({
   ...initialState,
 
-  unlock: () => set({ isLocked: false, gateTimedOut: false, entitlementResolved: true }),
+  unlock: (reason = 'entitlement') =>
+    set({ isLocked: false, gateTimedOut: false, entitlementResolved: true, unlockedBy: reason }),
+
+  relock: () =>
+    set((state) => ({
+      isLocked: true,
+      unlockedBy: null,
+      entitlementResolved: false,
+      paywallPresented: false,
+      gateTimedOut: false,
+      retryToken: state.retryToken + 1,
+    })),
 
   markResolved: () => set({ entitlementResolved: true }),
 

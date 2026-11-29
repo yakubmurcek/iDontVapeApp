@@ -1,0 +1,152 @@
+/**
+ * Frame for one onboarding question: progress bar, back, title, body, and a
+ * footer with Continue (and Skip where the answer is optional).
+ */
+import { Button } from '@/components/ui/Button'
+import { Colors, Radius } from '@/constants/Colors'
+import { ONBOARDING_STEPS, type OnboardingStep } from '@/store/onboardingStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
+import { useRouter } from 'expo-router'
+import { ChevronLeft } from 'lucide-react-native'
+import React, { useEffect } from 'react'
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+
+interface StepScreenProps {
+  step: OnboardingStep
+  title: string
+  subtitle?: string
+  children: React.ReactNode
+  onContinue: () => void
+  continueLabel?: string
+  continueDisabled?: boolean
+  /** Shown only for optional questions. */
+  onSkip?: () => void
+}
+
+export function StepScreen({
+  step,
+  title,
+  subtitle,
+  children,
+  onContinue,
+  continueLabel = 'Continue',
+  continueDisabled = false,
+  onSkip,
+}: StepScreenProps) {
+  const router = useRouter()
+  const index = ONBOARDING_STEPS.indexOf(step)
+  const progress = (index + 1) / ONBOARDING_STEPS.length
+
+  useEffect(() => {
+    track(ANALYTICS_EVENTS.onboardingStepViewed, { step, index })
+  }, [step, index])
+
+  return (
+    <SafeAreaView
+      style={styles.safe}
+      edges={['top', 'bottom']}
+    >
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => router.back()}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            style={styles.back}
+          >
+            <ChevronLeft
+              size={26}
+              color={Colors.textMuted}
+            />
+          </Pressable>
+          <View
+            style={styles.track}
+            accessibilityRole="progressbar"
+            accessibilityLabel={`Question ${index + 1} of ${ONBOARDING_STEPS.length}`}
+          >
+            <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+          </View>
+          <View style={styles.back} />
+        </View>
+
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.body}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          showsVerticalScrollIndicator={false}
+        >
+          <Text
+            style={styles.title}
+            accessibilityRole="header"
+          >
+            {title}
+          </Text>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          <View style={styles.content}>{children}</View>
+        </ScrollView>
+
+        <View style={styles.footer}>
+          <Button
+            title={continueLabel}
+            onPress={() => {
+              track(ANALYTICS_EVENTS.onboardingStepCompleted, { step, index })
+              onContinue()
+            }}
+            disabled={continueDisabled}
+            size="lg"
+          />
+          {onSkip ? (
+            <Button
+              title="Skip"
+              variant="ghost"
+              onPress={() => {
+                track(ANALYTICS_EVENTS.onboardingStepSkipped, { step, index })
+                onSkip()
+              }}
+            />
+          ) : null}
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.bg },
+  flex: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    gap: 12,
+  },
+  back: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  track: {
+    flex: 1,
+    height: 4,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.surfaceRaised,
+    overflow: 'hidden',
+  },
+  fill: { height: '100%', backgroundColor: Colors.accent, borderRadius: Radius.pill },
+  body: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24 },
+  title: { color: Colors.text, fontSize: 30, fontWeight: '700', lineHeight: 36 },
+  subtitle: { color: Colors.textMuted, fontSize: 16, lineHeight: 23, marginTop: 10 },
+  content: { marginTop: 28 },
+  footer: { paddingHorizontal: 24, paddingBottom: 8, gap: 4 },
+})

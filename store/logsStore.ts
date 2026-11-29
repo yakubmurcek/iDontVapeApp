@@ -4,10 +4,51 @@
 
 import * as ExpoCrypto from 'expo-crypto'
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
+import { localDateKey } from '@/utils/quit'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
-export type LogEntryType = 'dailyCheckIn' | 'cravingResisted' | 'relapse'
+/**
+ * - `checkIn`: the daily "how was today" (remake). One per local day.
+ * - `dailyCheckIn`: legacy entry the original app wrote at onboarding; shown as
+ *   "Started" and otherwise ignored.
+ * - `cravingResisted`: the user rode out a craving in SOS.
+ * - `relapse`: a slip. Restarts the current run only.
+ */
+export type LogEntryType = 'checkIn' | 'dailyCheckIn' | 'cravingResisted' | 'relapse'
+
+/** Cravings today, as a bucket: 0 = none, 1 = 1-2, 2 = 3-5, 3 = 6+. */
+export type CravingBucket = 0 | 1 | 2 | 3
+
+export const CRAVING_BUCKETS: { id: CravingBucket; label: string }[] = [
+  { id: 0, label: 'None' },
+  { id: 1, label: '1-2' },
+  { id: 2, label: '3-5' },
+  { id: 3, label: '6+' },
+]
+
+/** Mood today, 1 (rough) to 5 (great). */
+export type Mood = 1 | 2 | 3 | 4 | 5
+
+export const MOODS: { id: Mood; label: string }[] = [
+  { id: 1, label: 'Rough' },
+  { id: 2, label: 'Low' },
+  { id: 3, label: 'Okay' },
+  { id: 4, label: 'Good' },
+  { id: 5, label: 'Great' },
+]
+
+/** What the user did to get through a craving. */
+export const TACTICS = [
+  'Breathing',
+  'Cold water',
+  'A walk',
+  'Gum or mints',
+  'Texted someone',
+  'Brushed teeth',
+  'Waited it out',
+] as const
+export type Tactic = (typeof TACTICS)[number]
 
 /**
  * Retired entry type: nothing in the UI ever wrote it (the relapse flow covers
@@ -70,21 +111,32 @@ export interface VapingLog {
   cravingIntensity?: number // 1-10
   trigger?: CravingTrigger
   halt?: HaltState[]
+  /** checkIn only */
+  cravings?: CravingBucket
+  /** checkIn only */
+  mood?: Mood
+  /** cravingResisted only */
+  tactic?: Tactic
+}
+
+export interface AddLogOptions {
+  note?: string
+  cravingIntensity?: number
+  trigger?: CravingTrigger
+  halt?: HaltState[]
+  cravings?: CravingBucket
+  mood?: Mood
+  tactic?: Tactic
 }
 
 interface LogsState {
   logs: VapingLog[]
 
   // Actions
-  addLog: (
-    type: LogEntryType,
-    options?: {
-      note?: string
-      cravingIntensity?: number
-      trigger?: CravingTrigger
-      halt?: HaltState[]
-    },
-  ) => void
+  addLog: (type: LogEntryType, options?: AddLogOptions) => void
+  /** Today's check-in replaces an earlier one from the same local day. */
+  saveCheckIn: (cravings: CravingBucket, mood: Mood) => void
+  removeLog: (id: string) => void
   clearLogs: () => void
 
   // Computed
@@ -112,11 +164,38 @@ export const useLogsStore = create<LogsState>()(
           cravingIntensity: options.cravingIntensity,
           trigger: options.trigger,
           halt: options.halt,
+          cravings: options.cravings,
+          mood: options.mood,
+          tactic: options.tactic,
         }
 
         set((state) => ({
           logs: [log, ...state.logs],
         }))
+      },
+
+      saveCheckIn: (cravings, mood) => {
+        const now = new Date()
+        const today = localDateKey(now)
+        const log: VapingLog = {
+          id: generateId(),
+          timestamp: now.toISOString(),
+          entryType: 'checkIn',
+          cravings,
+          mood,
+        }
+        set((state) => ({
+          logs: [
+            log,
+            ...state.logs.filter(
+              (l) => !(l.entryType === 'checkIn' && localDateKey(new Date(l.timestamp)) === today),
+            ),
+          ],
+        }))
+      },
+
+      removeLog: (id) => {
+        set((state) => ({ logs: state.logs.filter((l) => l.id !== id) }))
       },
 
       clearLogs: () => {
@@ -169,11 +248,13 @@ export const useLogsStore = create<LogsState>()(
 
 export function getLogTitle(type: LogEntryType): string {
   switch (type) {
+    case 'checkIn':
+      return 'Check-in'
     case 'dailyCheckIn':
-      return 'Daily Check-in'
+      return 'Started'
     case 'cravingResisted':
-      return 'Craving Resisted'
+      return 'Craving beaten'
     case 'relapse':
-      return 'Setback Logged'
+      return 'Slip'
   }
 }

@@ -1,5 +1,5 @@
 /**
- * Main Layout - Tab/Stack structure for main app
+ * Main Layout: the home screen plus its modal screens.
  *
  * Also the home of the hard entry gate. `usePaywallGate()` is mounted here
  * rather than in `index.tsx` so it runs for EVERY route in the group, and the
@@ -11,6 +11,8 @@
 
 import { Colors } from '@/constants/Colors'
 import { usePaywallGate } from '@/hooks/usePaywallGate'
+import { useUserHydrated } from '@/hooks/useUserHydrated'
+import { useUserStore } from '@/store/userStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { shouldRedirectToGate } from '@/utils/paywallGate'
 import { Redirect, Stack, usePathname } from 'expo-router'
@@ -20,6 +22,8 @@ export default function MainLayout() {
   const { isLocked } = usePaywallGate()
   const pathname = usePathname()
   const setPendingRoute = usePaywallGateStore((state) => state.setPendingRoute)
+  const userHydrated = useUserHydrated()
+  const hasCompletedOnboarding = useUserStore((state) => state.hasCompletedOnboarding)
 
   // Bounce each offending path at most once. `isGateHostPath` encodes what
   // usePathname() reports for `(main)/index` (groups are omitted from the URL,
@@ -47,6 +51,13 @@ export default function MainLayout() {
     setPendingRoute(pathname)
   }, [blocked, pathname, setPendingRoute])
 
+  // Nobody without a profile belongs here: a data reset, or a deep link on a
+  // fresh install. (`/` would resolve to this group's own index, so the
+  // onboarding route is named explicitly.)
+  if (userHydrated && !hasCompletedOnboarding) {
+    return <Redirect href="/onboarding" />
+  }
+
   if (blocked) {
     return <Redirect href="/(main)" />
   }
@@ -55,51 +66,20 @@ export default function MainLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: Colors.spaceCharcoal },
+        contentStyle: { backgroundColor: Colors.bg },
+        presentation: 'modal',
       }}
     >
-      <Stack.Screen name="index" />
       <Stack.Screen
-        name="sos"
-        options={{
-          presentation: 'modal',
-          animation: 'slide_from_bottom',
-        }}
+        name="index"
+        options={{ presentation: 'card' }}
       />
-      <Stack.Screen
-        name="logs"
-        options={{
-          presentation: 'modal',
-          animation: 'slide_from_bottom',
-        }}
-      />
-      <Stack.Screen
-        name="scan"
-        options={{
-          presentation: 'modal',
-          animation: 'slide_from_bottom',
-        }}
-      />
-      <Stack.Screen
-        name="relapse"
-        options={{
-          presentation: 'modal',
-          animation: 'slide_from_bottom',
-        }}
-      />
-      <Stack.Screen
-        name="settings"
-        options={{
-          presentation: 'modal',
-          animation: 'slide_from_bottom',
-        }}
-      />
-      <Stack.Screen
-        name="organ/[id]"
-        options={{
-          animation: 'none',
-        }}
-      />
+      <Stack.Screen name="checkin" />
+      <Stack.Screen name="sos" />
+      <Stack.Screen name="slip" />
+      <Stack.Screen name="progress" />
+      <Stack.Screen name="logs" />
+      <Stack.Screen name="settings" />
     </Stack>
   )
 }

@@ -1,20 +1,18 @@
-/**
- * Card - Container component with sci-fi styling
- */
-
+import { Colors, Radius } from '@/constants/Colors'
 import React from 'react'
-import { View, StyleSheet, ViewStyle } from 'react-native'
-import { Colors } from '@/constants/Colors'
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 
 interface CardProps {
   children: React.ReactNode
-  style?: ViewStyle
-  borderColor?: string
+  /** Small caps label above the content. */
+  label?: string
+  style?: StyleProp<ViewStyle>
 }
 
-export function Card({ children, style, borderColor }: CardProps) {
+export function Card({ children, label, style }: CardProps) {
   return (
-    <View style={[styles.card, borderColor && { borderColor, borderWidth: 1 }, style]}>
+    <View style={[styles.card, style]}>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
       {children}
     </View>
   )
@@ -22,10 +20,18 @@ export function Card({ children, style, borderColor }: CardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Colors.cardBackground,
-    borderRadius: 16,
-    padding: 16,
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: Colors.border,
+    padding: 20,
+  },
+  label: {
+    color: Colors.textFaint,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    marginBottom: 10,
   },
 })

@@ -14,11 +14,12 @@
 
 import { useLogsStore } from '@/store/logsStore'
 import { useSettingsStore } from '@/store/settingsStore'
-import { useUserStore } from '@/store/userStore'
+import { getSlipDates, useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, register, setAnalyticsConsent, track } from '@/utils/analytics'
 import { type AnalyticsConsent, bucketDaysClean, resolveInitialConsent } from '@/utils/consent'
 import { initSentry, setCrashReportingConsent } from '@/utils/crashReporting'
 import { emitInstallOnce } from '@/utils/installEvent'
+import { MS_PER_DAY, computeQuitStats } from '@/utils/quit'
 import { isConsentRequiredRegion } from '@/utils/region'
 
 /** Register slowly-changing context as super-properties. Safe to call often. */
@@ -33,10 +34,16 @@ export function syncAnalyticsContext(): void {
     onboarding_completed: user.hasCompletedOnboarding,
     notifications_enabled: settings.notificationsEnabled,
     has_motivation: user.motivation.length > 0,
-    has_quit_fund_goal: user.quitFundGoal != null,
+    has_quit_fund_goal: user.moneyGoal != null,
+    has_spend: user.weeklySpend > 0,
     trigger_count: user.triggers.length,
     top_trigger: topTrigger,
-    days_clean_bucket: bucketDaysClean(user.getDaysSinceQuit()),
+    days_clean_bucket: bucketDaysClean(
+      Math.floor(
+        computeQuitStats({ quitDate: user.quitDate, slipDates: getSlipDates() }).currentRunMs /
+          MS_PER_DAY,
+      ),
+    ),
   })
 }
 

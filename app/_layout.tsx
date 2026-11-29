@@ -11,11 +11,13 @@ import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { initAnalytics } from '@/utils/analyticsBootstrap'
 import { navigationIntegration } from '@/utils/crashReporting'
-import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
+import { routeForNotification } from '@/utils/notificationRoutes'
+import { syncNotifications } from '@/utils/notificationSync'
 import {
   cancelAllNotifications,
   consumeColdStartNotificationResponse,
   markNotificationHandled,
+  getPermissionGranted,
   rescheduleInactivityTimers,
 } from '@/utils/notifications'
 import * as Notifications from 'expo-notifications'
@@ -68,7 +70,9 @@ function RootLayout() {
         // foreground, not just cold start — otherwise a user who backgrounds
         // (never kills) the app gets "we miss you" pushes while actively using it.
         if (useSettingsStore.getState().notificationsEnabled) {
-          void rescheduleInactivityTimers()
+          void getPermissionGranted().then((granted) => {
+            if (granted) void rescheduleInactivityTimers()
+          })
         }
       } else if (state === 'background') {
         track(ANALYTICS_EVENTS.appBackgrounded, {
@@ -86,65 +90,39 @@ function RootLayout() {
   }, [pathname])
 
   useEffect(() => {
-    // Use lastVapeDate (post-relapse recovery start) when present, otherwise the
-    // original quitDate. Matches userStore.getRecoveryStartDate, so milestones
-    // scheduled after a relapse correctly anchor to the new recovery clock.
-    const readQuitDate = (): Date | null => {
-      const { lastVapeDate, quitDate } = useUserStore.getState()
-      const iso = lastVapeDate ?? quitDate
-      return iso ? new Date(iso) : null
-    }
-
-    // Cold-start bootstrap must wait for AsyncStorage rehydration of *both*
-    // stores. Reading them synchronously here returns the in-memory defaults
-    // (notificationsEnabled=false, quitDate=null), so milestones/anniversaries
-    // would silently never schedule until the user toggled notifications.
+    // Cold-start bootstrap waits for BOTH stores to load from storage: before
+    // that they hold defaults (notifications off, no quit date) and nothing
+    // would be scheduled.
     let bootstrapRan = false
     const runInitialBootstrap = () => {
       if (bootstrapRan) return
       if (!useUserStore.persist.hasHydrated()) return
       if (!useSettingsStore.persist.hasHydrated()) return
       bootstrapRan = true
-
-      const settings = useSettingsStore.getState()
-      initializeNotificationBootstrap({
-        notificationsEnabled: settings.notificationsEnabled,
-        dailyReminderTime: settings.dailyReminderTime,
-        quitDate: readQuitDate(),
-        riskWindow: useUserStore.getState().riskWindow,
-      }).catch(() => {})
+      void syncNotifications()
     }
-
-    // Warm path: both stores were already hydrated by the time this effect ran
-    // (e.g. layout remount within the same JS lifetime).
     runInitialBootstrap()
     const unsubUserHydration = useUserStore.persist.onFinishHydration(runInitialBootstrap)
     const unsubSettingsHydration = useSettingsStore.persist.onFinishHydration(runInitialBootstrap)
 
-    // User-driven settings changes only. Gated on `bootstrapRan` so the
-    // hydration-driven default→persisted transition (which looks like a
-    // user toggle to subscribe listeners) doesn't double-fire the bootstrap.
+    // User-driven settings changes only (the hydration transition looks like
+    // a toggle to subscribers, hence the bootstrapRan guard).
     const unsubscribe = useSettingsStore.subscribe((state, prev) => {
       if (!bootstrapRan) return
-      const turnedOn = state.notificationsEnabled && !prev.notificationsEnabled
       const turnedOff = !state.notificationsEnabled && prev.notificationsEnabled
-      const timeChanged =
-        state.notificationsEnabled && state.dailyReminderTime !== prev.dailyReminderTime
-
+      const changed =
+        state.notificationsEnabled !== prev.notificationsEnabled ||
+        state.dailyReminderTime !== prev.dailyReminderTime
       if (turnedOff) {
         cancelAllNotifications().catch(() => {})
-      } else if (turnedOn || timeChanged) {
-        initializeNotificationBootstrap({
-          notificationsEnabled: state.notificationsEnabled,
-          dailyReminderTime: state.dailyReminderTime,
-          quitDate: readQuitDate(),
-          riskWindow: useUserStore.getState().riskWindow,
-        }).catch(() => {})
+      } else if (changed) {
+        void syncNotifications()
       }
     })
 
-    // Shared routing for a tapped notification, used by both the live listener
-    // and the cold-start launch path below.
+    // A tapped notification. Routing to a modal is safe because the gate in
+    // app/(main)/_layout.tsx bounces a locked user to the home screen and
+    // replays the route after unlock.
     const routeFromNotificationResponse = (response: Notifications.NotificationResponse) => {
       const data = response.notification.request.content.data as
         | { type?: string; screen?: string }
@@ -153,38 +131,17 @@ function RootLayout() {
         type: data?.type ?? 'unknown',
         screen: data?.screen ?? null,
       })
-      // Routing straight to a modal screen is safe ONLY because the gate in
-      // `app/(main)/_layout.tsx` guards the whole group: a locked user is
-      // bounced to the dashboard and the intended route is replayed after they
-      // unlock. Do not treat this as "notifications imply an entitled user" —
-      // a lapsed subscriber keeps their already-scheduled notifications
-      // (nothing cancels them on entitlement loss, deliberately: those pushes
-      // are the re-conversion path back to the wall).
-      // Key on the payload's `screen` hint first, falling back to type for
-      // producers without one (milestone). The daily reminder carries
-      // screen:'scan', so a type clause listing it here would be dead code:
-      // its copy says "run your scan" and that is where its taps already land.
-      if (data?.type === 'riskWindow' || data?.screen === 'sos') {
-        router.push('/(main)/sos' as Href)
-      } else if (data?.screen === 'scan') {
-        router.push('/(main)/scan' as Href)
-      } else if (data?.type === 'milestone' || data?.screen === 'index') {
-        // Milestone, anniversary, and reactivation taps all point at the
-        // dashboard rather than one specific screen.
-        router.push('/(main)' as Href)
-      }
+      const route = routeForNotification(data)
+      if (route) router.push(route as Href)
     }
 
-    // Handle notification taps while the app is running/backgrounded.
     responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
       void markNotificationHandled(response)
       routeFromNotificationResponse(response)
     })
 
-    // Cold-start tap: the listener above is not guaranteed to fire for the tap
-    // that launched the app from a killed state, so read the launch response
-    // explicitly. `consumeColdStartNotificationResponse` de-dupes so we never
-    // re-route a stale response on an ordinary manual launch.
+    // The tap that cold-launched the app is not guaranteed to reach the
+    // listener, so read it explicitly (de-duped against stale responses).
     void consumeColdStartNotificationResponse().then((response) => {
       if (response) routeFromNotificationResponse(response)
     })
@@ -206,7 +163,7 @@ function RootLayout() {
             <Stack
               screenOptions={{
                 headerShown: false,
-                contentStyle: { backgroundColor: Colors.spaceCharcoal },
+                contentStyle: { backgroundColor: Colors.bg },
                 animation: 'fade',
               }}
             >
@@ -227,7 +184,7 @@ function RootLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.spaceCharcoal,
+    backgroundColor: Colors.bg,
   },
 })
 

@@ -47,7 +47,7 @@ export const ANALYTICS_EVENTS = {
   onboardingCompleted: 'onboarding_completed',
 
   // Engagement
-  scanCompleted: 'scan_completed',
+  checkInLogged: 'check_in_logged',
   sosOpened: 'sos_opened',
   breathingStarted: 'breathing_started',
   breathingCompleted: 'breathing_completed',

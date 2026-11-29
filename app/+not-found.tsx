@@ -27,12 +27,12 @@ export default function NotFound() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.spaceCharcoal,
+    backgroundColor: Colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   text: {
     fontSize: 16,
-    color: Colors.subtleText,
+    color: Colors.textMuted,
   },
 })

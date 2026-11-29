@@ -32,7 +32,7 @@ export default function Index() {
       <View style={styles.container}>
         <ActivityIndicator
           size="large"
-          color={Colors.neonCyan}
+          color={Colors.accent}
         />
       </View>
     )
@@ -49,7 +49,7 @@ export default function Index() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.spaceCharcoal,
+    backgroundColor: Colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '100%',
-    backgroundColor: Colors.cardBackground,
+    backgroundColor: Colors.surface,
     borderRadius: 20,
     padding: 24,
     borderWidth: 1,
@@ -97,24 +97,24 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '700',
-    color: Colors.white,
+    color: Colors.text,
     marginBottom: 12,
   },
   body: {
     fontSize: 14,
     lineHeight: 21,
-    color: Colors.subtleText,
+    color: Colors.textMuted,
     marginBottom: 12,
   },
   link: {
     fontSize: 13,
-    color: Colors.neonCyan,
+    color: Colors.accent,
     fontWeight: '600',
     textDecorationLine: 'underline',
     marginBottom: 20,
   },
   primary: {
-    backgroundColor: Colors.neonCyan,
+    backgroundColor: Colors.accent,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   },
   secondaryText: {
     fontSize: 14,
-    color: Colors.subtleText,
+    color: Colors.textMuted,
     fontWeight: '500',
   },
 })
