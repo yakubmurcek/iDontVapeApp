@@ -136,8 +136,12 @@ export default function SettingsScreen() {
         <View style={styles.inputRow}>
           <TextInput
             value={spendText}
-            onChangeText={setSpendText}
-            onEndEditing={() => user.updateProfile({ weeklySpend: parseAmount(spendText) ?? 0 })}
+            onChangeText={(text) => {
+              // Saved as typed: a decimal pad has no return key, and closing
+              // the sheet does not reliably end editing first.
+              setSpendText(text)
+              user.updateProfile({ weeklySpend: parseAmount(text) ?? 0 })
+            }}
             keyboardType="decimal-pad"
             returnKeyType="done"
             placeholder="0"
@@ -164,9 +168,10 @@ export default function SettingsScreen() {
         <Text style={styles.label}>Why you&apos;re quitting</Text>
         <TextInput
           value={why}
-          onChangeText={setWhy}
-          onEndEditing={() => user.updateProfile({ motivation: why })}
-          onBlur={() => user.updateProfile({ motivation: why })}
+          onChangeText={(text) => {
+            setWhy(text)
+            user.updateProfile({ motivation: text })
+          }}
           multiline
           maxLength={ONBOARDING_MOTIVATION_MAX_LENGTH}
           returnKeyType="done"

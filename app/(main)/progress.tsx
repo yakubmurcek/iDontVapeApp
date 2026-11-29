@@ -3,6 +3,7 @@
  * the full sourced timeline.
  */
 import { CravingChart } from '@/components/progress/CravingChart'
+import { ShareCard } from '@/components/share/ShareCard'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { SourceLink } from '@/components/today/StageCard'
 import { Button } from '@/components/ui/Button'
@@ -13,14 +14,15 @@ import { useQuit } from '@/hooks/useQuit'
 import { CRAVING_TRIGGERS, useLogsStore } from '@/store/logsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
+import { captureAndShare } from '@/utils/shareCard'
 import { cravingSeries, cravingTrend, lastWorkingTactic, topTrigger } from '@/utils/checkins'
 import { parseAmount } from '@/utils/format'
 import { deviceLocale } from '@/utils/locale'
 import { MS_PER_DAY, MS_PER_HOUR, formatMoney } from '@/utils/quit'
 import { useRouter } from 'expo-router'
 import { Check, ChevronRight } from 'lucide-react-native'
-import React, { useMemo, useState } from 'react'
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import React, { useMemo, useRef, useState } from 'react'
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 
 export default function Progress() {
   const router = useRouter()
@@ -40,6 +42,18 @@ export default function Progress() {
   /** Whole days, or hours while still under a day, so day one isn't a row of zeros. */
   const days = (ms: number) =>
     ms >= MS_PER_DAY ? String(Math.floor(ms / MS_PER_DAY)) : `${Math.floor(ms / MS_PER_HOUR)}h`
+
+  const shareRef = useRef<View>(null)
+  const [sharing, setSharing] = useState(false)
+  const share = async () => {
+    setSharing(true)
+    track(ANALYTICS_EVENTS.shareProgressTapped, {
+      days: Math.floor(quit.currentRunMs / MS_PER_DAY),
+    })
+    const result = await captureAndShare(shareRef)
+    setSharing(false)
+    if (!result.shared) Alert.alert("Couldn't share", 'Something went wrong making the image.')
+  }
 
   const [editingGoal, setEditingGoal] = useState(false)
   const [goalLabel, setGoalLabel] = useState(moneyGoal?.label ?? '')
@@ -73,6 +87,26 @@ export default function Progress() {
         <Tile
           value={days(quit.totalVapeFreeMs)}
           label="vape-free in total"
+        />
+      </View>
+      <Button
+        title="Share my progress"
+        variant="secondary"
+        onPress={() => void share()}
+        loading={sharing}
+        style={styles.shareButton}
+      />
+      <View
+        style={styles.offscreen}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <ShareCard
+          ref={shareRef}
+          days={Math.floor(quit.currentRunMs / MS_PER_DAY)}
+          money={quit.weeklySpend > 0 ? formatMoney(quit.saved, quit.currency, locale) : null}
+          cravingsBeaten={beaten}
         />
       </View>
       <Text style={styles.fine}>
@@ -286,6 +320,8 @@ function Row({ label, value, last }: { label: string; value: string; last?: bool
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  shareButton: { marginTop: 12 },
+  offscreen: { position: 'absolute', left: -10000, top: 0 },
   tiles: { flexDirection: 'row', gap: 10 },
   tile: {
     flex: 1,
