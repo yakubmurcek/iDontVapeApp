@@ -26,13 +26,32 @@ describe('computeQuitStats', () => {
     expect(s.slipDays).toBe(0)
   })
 
-  it('restarts only the current run on a slip; total loses that one day', () => {
-    const slip = at(5).toISOString()
+  it('restarts only the current run on a slip; total loses that day up to the slip', () => {
+    const slip = at(5).toISOString() // 6 Nov 10:00, so 10 h of that day are lost
     const s = computeQuitStats({ quitDate: quit.toISOString(), slipDates: [slip], now: at(7) })
     expect(s.currentRunMs).toBe(2 * MS_PER_DAY)
     expect(s.longestRunMs).toBe(5 * MS_PER_DAY)
-    expect(s.totalVapeFreeMs).toBe(6 * MS_PER_DAY)
+    expect(s.totalVapeFreeMs).toBe(7 * MS_PER_DAY - 10 * MS_PER_HOUR)
     expect(s.slipDays).toBe(1)
+  })
+
+  it('charges each slip at most one day, also after an early first slip', () => {
+    const q = new Date(2026, 10, 1, 9, 0)
+    const h = (hours: number) => new Date(q.getTime() + hours * MS_PER_HOUR).toISOString()
+    const one = computeQuitStats({
+      quitDate: q.toISOString(),
+      slipDates: [h(1)],
+      now: new Date(h(121)),
+    })
+    const two = computeQuitStats({
+      quitDate: q.toISOString(),
+      slipDates: [h(1), h(120)],
+      now: new Date(h(121)),
+    })
+    expect(one.totalVapeFreeMs).toBe(120 * MS_PER_HOUR)
+    // Second slip at 09:00 on day 6: loses midnight to 09:00 only.
+    expect(one.totalVapeFreeMs - two.totalVapeFreeMs).toBe(9 * MS_PER_HOUR)
+    expect(two.totalVapeFreeMs).toBeGreaterThanOrEqual(two.currentRunMs)
   })
 
   it('never shows a total below the current run (slip on day one)', () => {
@@ -45,14 +64,15 @@ describe('computeQuitStats', () => {
     expect(s.totalVapeFreeMs).toBe(15 * MS_PER_HOUR)
   })
 
-  it('counts two slips on the same day as one lost day', () => {
+  it('never loses more than one day for slips on the same day', () => {
     const s = computeQuitStats({
       quitDate: quit.toISOString(),
       slipDates: [at(4, 1).toISOString(), at(4, 3).toISOString()],
       now: at(10),
     })
     expect(s.slipDays).toBe(1)
-    expect(s.totalVapeFreeMs).toBe(9 * MS_PER_DAY)
+    // Midnight to 11:00, then 11:00 to 13:00: 13 h of 5 Nov.
+    expect(s.totalVapeFreeMs).toBe(10 * MS_PER_DAY - 13 * MS_PER_HOUR)
   })
 
   it('ignores slips before the quit date or in the future, and unsorted input', () => {
@@ -81,7 +101,7 @@ describe('computeQuitStats', () => {
       slipDates: [at(0, 1).toISOString()],
       now: at(0, 5),
     })
-    // Never negative, and never below the 4 h run since the slip.
+    // The hour before the slip is lost; the 4 h since it count.
     expect(s.totalVapeFreeMs).toBe(4 * MS_PER_HOUR)
   })
 })

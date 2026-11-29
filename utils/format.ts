@@ -3,11 +3,12 @@
 /**
  * A typed amount in any common notation. "12,50" and "12.50" are twelve and a
  * half; "1,000", "1 000" and "1.000" are a thousand; "1,234.50" and
- * "1.234,50" both work. A single separator followed by exactly three digits
- * is read as thousands. null when nothing usable.
+ * "1.234,50" both work. A lone separator is read as thousands only after 1-3
+ * digits (not starting with 0) and before exactly three. null when nothing
+ * usable.
  */
 export function parseAmount(text: string): number | null {
-  let s = text.replace(/[^0-9.,]/g, '')
+  let s = text.replace(/[^0-9.,]/g, '').replace(/[.,]+$/, '')
   if (!/[0-9]/.test(s)) return null
   const lastDot = s.lastIndexOf('.')
   const lastComma = s.lastIndexOf(',')
@@ -15,17 +16,24 @@ export function parseAmount(text: string): number | null {
     // Both present: the later one is the decimal separator.
     const decimal = lastDot > lastComma ? '.' : ','
     const thousands = decimal === '.' ? ',' : '.'
-    s = s.split(thousands).join('').replace(decimal, '.')
-  } else {
-    const sep = lastDot >= 0 ? '.' : lastComma >= 0 ? ',' : null
-    if (sep) {
-      const parts = s.split(sep)
-      const thousands = parts.length > 2 || (parts.length === 2 && parts[1].length === 3)
-      s = thousands ? parts.join('') : parts.join('.')
-    }
+    const [whole, fraction, ...rest] = s.split(decimal)
+    if (rest.length) return null
+    if (!isThousandsGrouped(whole.split(thousands))) return null
+    s = `${whole.split(thousands).join('')}.${fraction}`
+  } else if (lastDot >= 0 || lastComma >= 0) {
+    const parts = s.split(lastDot >= 0 ? '.' : ',')
+    if (isThousandsGrouped(parts)) s = parts.join('')
+    else if (parts.length === 2) s = `${parts[0] || '0'}.${parts[1]}`
+    else return null
   }
   const value = Number(s)
   return Number.isFinite(value) ? value : null
+}
+
+/** "1", "234", "567" style groups: a 1-3 digit head without a leading 0, then 3-digit groups. */
+function isThousandsGrouped(parts: string[]): boolean {
+  if (parts.length < 2) return parts.length === 1
+  return /^[1-9]\d{0,2}$/.test(parts[0]) && parts.slice(1).every((p) => /^\d{3}$/.test(p))
 }
 
 /** 18, 22 -> "6pm–10pm"; wraps midnight fine (22, 5 -> "10pm–5am"). */

@@ -4,9 +4,10 @@
  * in one sentence and unit-tested without a renderer.
  *
  * - The current run starts at the last slip (or the quit date).
- * - Total vape-free time counts every day since the quit date except the
- *   days with a slip, and is never less than the current run. A slip costs
- *   that one day; it never wipes earlier progress.
+ * - Total vape-free time is everything since the quit date except, for each
+ *   slip, the part of that day before the slip (from midnight, or from the
+ *   previous slip or the quit if later). A slip costs at most one day, the
+ *   time after it counts again at once, and earlier progress is never wiped.
  * - Money saved is the user's own weekly spend, spread over vape-free days.
  */
 
@@ -32,7 +33,7 @@ export interface QuitStats {
   currentRunMs: number
   /** Longest stretch between quit date, slips and now. */
   longestRunMs: number
-  /** Time since the quit date minus one day per distinct slip day, at least the current run. */
+  /** Time since the quit date minus, per slip, that day's time before the slip. */
   totalVapeFreeMs: number
   /** Distinct local days with at least one slip, on or after the quit date. */
   slipDays: number
@@ -62,9 +63,14 @@ export function computeQuitStats(input: {
 
   const currentRunMs = now - boundaries[boundaries.length - 2]
   const slipDays = new Set(slips.map((ms) => localDateKey(new Date(ms)))).size
-  // A slip on day one would otherwise leave the total at 0 while the new run
-  // counts up; the current run is vape-free time by definition.
-  const totalVapeFreeMs = Math.max(currentRunMs, now - quitMs - slipDays * MS_PER_DAY)
+  let lostMs = 0
+  for (let i = 1; i < boundaries.length - 1; i++) {
+    const slip = boundaries[i]
+    const d = new Date(slip)
+    const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+    lostMs += slip - Math.max(midnight, boundaries[i - 1])
+  }
+  const totalVapeFreeMs = Math.max(0, now - quitMs - lostMs)
 
   return { currentRunMs, longestRunMs, totalVapeFreeMs, slipDays }
 }

@@ -178,6 +178,19 @@ export function usePaywallGate() {
     if (unlockedBy === 'freeWindow' && entitlement === 'ACTIVE') unlock('entitlement')
   }, [unlockedBy, entitlement, unlock])
 
+  // A subscription that ends while the app is open: once the free window is
+  // over, an INACTIVE status from the SDK closes an entitlement unlock and the
+  // gate runs again (the wall for a lapsed subscriber).
+  useEffect(() => {
+    if (
+      unlockedBy === 'entitlement' &&
+      entitlement === 'INACTIVE' &&
+      !isInFreeWindow(onboardedAt)
+    ) {
+      relock()
+    }
+  }, [unlockedBy, entitlement, onboardedAt, relock])
+
   // Close the free window on time. iOS pauses JS timers in the background, so
   // the foreground check is what catches a user who comes back on day 4.
   useEffect(() => {

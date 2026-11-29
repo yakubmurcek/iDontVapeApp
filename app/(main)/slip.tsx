@@ -28,8 +28,8 @@ export default function Slip() {
   const [note, setNote] = useState('')
   const [saved, setSaved] = useState(false)
 
-  // What the totals will be once this slip is saved: a slip day does not count
-  // as vape-free, so show the after numbers, not today's.
+  // What the totals will be once this slip is saved: the part of today before
+  // the slip stops counting, so show the after numbers, not the current ones.
   const after = computeQuitStats({
     quitDate,
     slipDates: [...quit.slipDates, quit.now.toISOString()],

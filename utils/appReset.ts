@@ -6,7 +6,7 @@ import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, flush, reset as resetAnalytics, track } from '@/utils/analytics'
 import { performAppReset } from '@/utils/appResetCore'
 import { clearCrashReportingContext } from '@/utils/crashReporting'
-import { cancelAllNotifications } from '@/utils/notifications'
+import { syncNotifications } from '@/utils/notificationSync'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
 export { performAppReset } from '@/utils/appResetCore'
@@ -27,7 +27,9 @@ export async function resetAppData(): Promise<void> {
     resetSettings: useSettingsStore.getState().resetSettings,
     resetOnboarding: useOnboardingStore.getState().reset,
     removeLegacyStorage: () => AsyncStorage.multiRemove(LEGACY_STORAGE_KEYS),
-    cancelNotifications: cancelAllNotifications,
+    // Through the sync queue, after settings are reset (notifications off),
+    // so a sync already in flight cannot re-schedule after the cancel.
+    cancelNotifications: syncNotifications,
     resetAnalytics,
   })
   // A wiped user starts onboarding again, and with it a fresh free window;

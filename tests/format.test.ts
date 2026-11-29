@@ -19,6 +19,15 @@ describe('parseAmount', () => {
     expect(parseAmount('1,000,000')).toBe(1000000)
     expect(parseAmount('12.5')).toBe(12.5)
   })
+
+  it('does not mistake decimals or stray separators for thousands', () => {
+    expect(parseAmount('0.500')).toBe(0.5)
+    expect(parseAmount(',500')).toBe(0.5)
+    expect(parseAmount('12,50.')).toBe(12.5)
+    expect(parseAmount('12,')).toBe(12)
+    expect(parseAmount('1.2.3')).toBeNull()
+    expect(parseAmount('1234.567')).toBe(1234.567)
+  })
 })
 
 describe('formatHourRange', () => {
