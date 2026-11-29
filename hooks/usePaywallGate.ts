@@ -22,6 +22,11 @@
  *     recovery UI (retry + restore) so a real subscriber offline on a fresh
  *     install isn't bricked behind a spinner.
  *
+ * Free window: for the first 72 hours after onboarding (utils/quit.ts
+ * FREE_WINDOW_HOURS) a non-subscriber is let in without the placement being
+ * registered. When the window ends (timer, or the next foreground) the gate
+ * re-locks and the normal entitlement check above runs again.
+ *
  * Errors fail CLOSED: an SDK/registration failure must not unlock, or a
  * non-subscriber could force one (launch in airplane mode) to slip past. That
  * traps no legitimate user — real subscribers unlock from the cached ACTIVE
@@ -29,18 +34,22 @@
  */
 import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
 import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
+import { useUserHydrated } from '@/hooks/useUserHydrated'
 import { useOnboardingHandoffStore } from '@/store/onboardingHandoffStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
+import { useUserStore } from '@/store/userStore'
 import {
   GATE_RESOLVE_TIMEOUT_MS,
-  decideGateAction,
+  decideGateWithFreeWindow,
   entitlementsToStatus,
   isDevGateBypass,
   revealDelayMs,
 } from '@/utils/paywallGate'
+import { freeWindowEndsAt, isInFreeWindow } from '@/utils/quit'
 import { type Href, useRouter } from 'expo-router'
 import { useSuperwall, useSuperwallStore, useUser } from 'expo-superwall'
 import { useCallback, useEffect, useRef } from 'react'
+import { AppState } from 'react-native'
 
 export function usePaywallGate() {
   const router = useRouter()
@@ -55,6 +64,11 @@ export function usePaywallGate() {
   const markResolved = usePaywallGateStore((state) => state.markResolved)
   const markTimedOut = usePaywallGateStore((state) => state.markTimedOut)
   const setPaywallPresented = usePaywallGateStore((state) => state.setPaywallPresented)
+  const unlockedBy = usePaywallGateStore((state) => state.unlockedBy)
+  const relock = usePaywallGateStore((state) => state.relock)
+  const onboardedAt = useUserStore((state) => state.onboardedAt)
+  const hasCompletedOnboarding = useUserStore((state) => state.hasCompletedOnboarding)
+  const userHydrated = useUserHydrated()
 
   const onGateError = useCallback((err: unknown) => {
     if (__DEV__) console.warn('[paywall] gate error (staying locked):', err)
@@ -111,12 +125,20 @@ export function usePaywallGate() {
     if (isDevGateBypass(__DEV__, process.env.EXPO_PUBLIC_DEV_SKIP_PAYWALL)) {
       console.warn('[paywall] gate skipped: EXPO_PUBLIC_DEV_SKIP_PAYWALL=1 (dev only)')
       markResolved()
-      unlock()
+      unlock('dev')
       return
     }
-    const action = decideGateAction(entitlement)
+    const action = decideGateWithFreeWindow(entitlement, {
+      hydrated: userHydrated,
+      onboarded: hasCompletedOnboarding,
+      inFreeWindow: isInFreeWindow(onboardedAt),
+    })
     if (action === 'wait') return
     markResolved()
+    if (action === 'freeWindow') {
+      unlock('freeWindow')
+      return
+    }
 
     // Cosmetic only: consuming the flag makes the ~1s reveal beat play once,
     // on the first entry right after onboarding, and never again.
@@ -144,7 +166,47 @@ export function usePaywallGate() {
     registerPlacement,
     unlock,
     grantAccess,
+    userHydrated,
+    onboardedAt,
+    hasCompletedOnboarding,
   ])
+
+  // A subscriber whose status resolved after the free-window decision (a
+  // reinstall, a slow first read) is a subscriber: drop the countdown pill
+  // and the relock at 72 h.
+  useEffect(() => {
+    if (unlockedBy === 'freeWindow' && entitlement === 'ACTIVE') unlock('entitlement')
+  }, [unlockedBy, entitlement, unlock])
+
+  // A subscription that ends while the app is open: only a real ACTIVE ->
+  // INACTIVE change from the SDK closes an entitlement unlock. (A fresh buyer
+  // can be unlocked by grantAccess while the JS status still reads INACTIVE,
+  // before the ACTIVE event lands; that must not relock.) The gate then runs
+  // again: the free window if it is still open, else the wall.
+  const previousEntitlement = useRef(entitlement)
+  useEffect(() => {
+    const was = previousEntitlement.current
+    previousEntitlement.current = entitlement
+    if (unlockedBy === 'entitlement' && was === 'ACTIVE' && entitlement === 'INACTIVE') relock()
+  }, [unlockedBy, entitlement, relock])
+
+  // Close the free window on time. iOS pauses JS timers in the background, so
+  // the foreground check is what catches a user who comes back on day 4.
+  useEffect(() => {
+    if (unlockedBy !== 'freeWindow') return
+    const closeIfOver = () => {
+      if (!isInFreeWindow(onboardedAt)) relock()
+    }
+    const end = freeWindowEndsAt(onboardedAt)
+    const timer = setTimeout(closeIfOver, Math.max(0, (end ?? 0) - Date.now()) + 1000)
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') closeIfOver()
+    })
+    return () => {
+      clearTimeout(timer)
+      sub.remove()
+    }
+  }, [unlockedBy, onboardedAt, relock])
 
   // Recovery timer — armed whenever we're locked with no wall on screen, and
   // suppressed once one is actually presented (so it can't fire behind a live
@@ -176,7 +238,14 @@ export function usePaywallGate() {
         // offline-subscriber case this path exists for. Fail-closed is deliberate:
         // "unknown" must never read as entitled, and the subscriber can retry once
         // they are back online.
-        await setSubscriptionStatus(entitlementsToStatus(await getEntitlements()))
+        const next = entitlementsToStatus(await getEntitlements())
+        // An empty local read (offline) must not take a known subscriber back
+        // to INACTIVE and put the wall over an unlocked app (Restore in
+        // Settings runs this path). Expiry still arrives through the SDK's own
+        // status event.
+        const current = useSuperwallStore.getState().subscriptionStatus.status
+        if (current === 'ACTIVE' && next.status !== 'ACTIVE') return
+        await setSubscriptionStatus(next)
       } catch (err) {
         onGateError(err)
       }

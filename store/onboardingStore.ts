@@ -1,15 +1,13 @@
-import { CravingTrigger } from '@/store/logsStore'
+import type { CravingTrigger } from '@/store/logsStore'
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
 /**
- * High-risk window — a daily time bucket when the user is most likely to
- * slip. We schedule a nudge ~30 minutes before this starts (floored at 6am
- * for the morning bucket so we don't notify in the dead of night).
+ * High-risk window: a daily time bucket when cravings usually hit. A nudge is
+ * scheduled ~30 minutes before it starts (floored at 6am).
  *
- * `start` and `end` are 24-hour clock hours. The Late-night bucket wraps
- * midnight (start=22, end=5); consumers handling display should normalize.
+ * `start` and `end` are 24-hour clock hours. Late-night wraps midnight.
  */
 export type RiskWindow = {
   start: number
@@ -25,68 +23,76 @@ export const RISK_WINDOWS: RiskWindow[] = [
   { start: 22, end: 5, label: 'Late-night' },
 ]
 
-const MAX_MOTIVATION_LENGTH = 280
+export const ONBOARDING_MOTIVATION_MAX_LENGTH = 280
 
-interface OnboardingState {
-  vapingDurationMonths: number
-  nicotineStrength: number
-  puffsPerDay: number
+/** Order of the onboarding questions after Welcome. */
+export const ONBOARDING_STEPS = ['last-vape', 'spend', 'why', 'triggers', 'when'] as const
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number]
 
-  /**
-   * Personalization captured in the post-puffs screens. All optional — a
-   * user who skips them gets defaults: empty triggers list, empty motivation,
-   * null risk window. The downstream AI coach + SOS interventions degrade
-   * gracefully when these are empty.
-   */
-  triggers: CravingTrigger[]
+/**
+ * What the user has answered so far. Persisted so a mid-flow app kill keeps
+ * their answers; cleared by `reset()` once onboarding completes.
+ */
+interface OnboardingDraft {
+  /** 0 = just now. */
+  lastVapeDaysAgo: number
+  /** Per week, in `currency`. null = not answered yet. */
+  weeklySpend: number | null
+  currency: string | null
   motivation: string
+  triggers: CravingTrigger[]
   riskWindow: RiskWindow | null
+}
 
-  setVapingDurationMonths: (months: number) => void
-  setNicotineStrength: (strength: number) => void
-  setPuffsPerDay: (puffs: number) => void
-  setTriggers: (triggers: CravingTrigger[]) => void
+interface OnboardingState extends OnboardingDraft {
+  setLastVapeDaysAgo: (days: number) => void
+  setWeeklySpend: (amount: number | null) => void
+  setCurrency: (currency: string) => void
   setMotivation: (motivation: string) => void
+  setTriggers: (triggers: CravingTrigger[]) => void
   setRiskWindow: (window: RiskWindow | null) => void
   reset: () => void
 }
 
-// Persist this store so a mid-flow app kill (after duration/nicotine but before
-// calibration) doesn't wipe the user's selections. Cleared when onboarding
-// finishes via `reset()`, called from completeOnboarding in userStore.
+const EMPTY_DRAFT: OnboardingDraft = {
+  lastVapeDaysAgo: 0,
+  weeklySpend: null,
+  currency: null,
+  motivation: '',
+  triggers: [],
+  riskWindow: null,
+}
+
 export const useOnboardingStore = create<OnboardingState>()(
   persist(
     (set) => ({
-      vapingDurationMonths: 12, // Default value
-      nicotineStrength: 20, // Default value
-      puffsPerDay: 100, // Default value
-      triggers: [],
-      motivation: '',
-      riskWindow: null,
-
-      setVapingDurationMonths: (months) => set({ vapingDurationMonths: months }),
-      setNicotineStrength: (strength) => set({ nicotineStrength: strength }),
-      setPuffsPerDay: (puffs) => set({ puffsPerDay: puffs }),
-      setTriggers: (triggers) => set({ triggers }),
+      ...EMPTY_DRAFT,
+      setLastVapeDaysAgo: (days) =>
+        set({ lastVapeDaysAgo: Math.max(0, Math.min(3650, Math.round(days))) }),
+      setWeeklySpend: (amount) =>
+        set({ weeklySpend: amount === null ? null : Math.max(0, Math.min(100000, amount)) }),
+      setCurrency: (currency) => set({ currency }),
       setMotivation: (motivation) =>
-        set({ motivation: motivation.slice(0, MAX_MOTIVATION_LENGTH) }),
+        set({ motivation: motivation.slice(0, ONBOARDING_MOTIVATION_MAX_LENGTH) }),
+      setTriggers: (triggers) => set({ triggers }),
       setRiskWindow: (riskWindow) => set({ riskWindow }),
-
-      reset: () =>
-        set({
-          vapingDurationMonths: 12,
-          nicotineStrength: 20,
-          puffsPerDay: 100,
-          triggers: [],
-          motivation: '',
-          riskWindow: null,
-        }),
+      reset: () => set({ ...EMPTY_DRAFT }),
     }),
     {
       name: 'onboarding-draft',
+      version: 1,
       storage: createJSONStorage(() => asyncStorageAdapter),
+      // A half-finished draft from the old flow (puffs, nicotine) has nothing
+      // the new questions can use, so start over.
+      migrate: () => ({ ...EMPTY_DRAFT }) as OnboardingState,
+      partialize: (s) => ({
+        lastVapeDaysAgo: s.lastVapeDaysAgo,
+        weeklySpend: s.weeklySpend,
+        currency: s.currency,
+        motivation: s.motivation,
+        triggers: s.triggers,
+        riskWindow: s.riskWindow,
+      }),
     },
   ),
 )
-
-export const ONBOARDING_MOTIVATION_MAX_LENGTH = MAX_MOTIVATION_LENGTH

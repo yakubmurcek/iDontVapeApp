@@ -1,9 +1,10 @@
 export interface AppResetDependencies {
   clearUserData: () => void
   clearLogs: () => void
-  clearScans: () => void
   resetSettings: () => void
   resetOnboarding: () => void
+  /** Storage keys only the original app wrote (the daily scans). */
+  removeLegacyStorage: () => Promise<void>
   cancelNotifications: () => Promise<void>
   /** Clear analytics identity so a wiped user isn't re-linked (GDPR erasure). */
   resetAnalytics: () => void
@@ -12,17 +13,17 @@ export interface AppResetDependencies {
 export async function performAppReset({
   clearUserData,
   clearLogs,
-  clearScans,
   resetSettings,
   resetOnboarding,
+  removeLegacyStorage,
   cancelNotifications,
   resetAnalytics,
 }: AppResetDependencies): Promise<void> {
   clearUserData()
   clearLogs()
-  clearScans()
   resetSettings()
   resetOnboarding()
   resetAnalytics()
+  await removeLegacyStorage()
   await cancelNotifications()
 }

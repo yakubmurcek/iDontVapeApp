@@ -40,35 +40,30 @@ export function isDevGateBypass(isDev: boolean, flag: string | undefined): boole
   return isDev && flag === '1'
 }
 
+export type GateDecision = GateAction | 'freeWindow'
+
+/**
+ * The full decision including the 72 hour free window: a subscriber always
+ * unlocks as a subscriber; anyone else inside the window gets in free; before
+ * the profile has loaded we wait rather than flash the wall.
+ */
+export function decideGateWithFreeWindow(
+  status: EntitlementStatus,
+  profile: { hydrated: boolean; onboarded: boolean; inFreeWindow: boolean },
+): GateDecision {
+  const action = decideGateAction(status)
+  if (action === 'unlock') return 'unlock'
+  // No profile yet (fresh install deep link, or right after a data reset):
+  // the layout sends them to onboarding; never put the wall over it.
+  if (!profile.hydrated || !profile.onboarded) return 'wait'
+  if (profile.inFreeWindow) return 'freeWindow'
+  return action
+}
+
 export function decideGateAction(status: EntitlementStatus): GateAction {
   if (status === 'ACTIVE') return 'unlock'
   if (status === 'INACTIVE') return 'present'
   return 'wait' // UNKNOWN or not yet reported
-}
-
-/**
- * Rolling-week cap for the two vulnerable-moment placements (`relapseCycle`,
- * `resistMilestone`), shared between them. Both fire during the hardest
- * stretches of a quit attempt, so one wall per week across the two keeps those
- * moments free of back-to-back upsells without touching the daily budget the
- * other placements share.
- */
-export const PAYWALL_WEEK_MS = 7 * 24 * 60 * 60 * 1000
-
-/**
- * True when a full week has passed since the last vulnerable-moment paywall,
- * or none was ever shown. Measured from a timestamp rather than calendar weeks:
- * a rolling seven days cannot be gamed by where local midnight falls, and an
- * install mid-week still gets at most one of these walls in its first week.
- * Pure so the boundary is unit-testable; the timestamp is persisted in
- * settingsStore.
- */
-export function hasWeeklyPaywallCooldownElapsed(
-  lastShownAtMs: number | null,
-  nowMs: number = Date.now(),
-): boolean {
-  if (lastShownAtMs === null) return true
-  return nowMs - lastShownAtMs >= PAYWALL_WEEK_MS
 }
 
 /**

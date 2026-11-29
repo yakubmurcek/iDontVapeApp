@@ -1,44 +1,35 @@
 /**
- * iDontVape Color Palette
- * Deep space charcoal backgrounds with neon accents
+ * Palette for the remake: calm and dark, one accent.
+ *
+ * Mint is the only "you're doing well" colour. Warm amber is reserved for
+ * slips and cravings, and is never used to shame (no red for a slip). Red is
+ * only for destructive actions such as wiping data.
  */
-
 export const Colors = {
-  // Backgrounds
-  spaceCharcoal: '#0D0D12',
-  cardBackground: '#14141C',
+  bg: '#0F1214',
+  surface: '#171B1E',
+  surfaceRaised: '#1F2428',
+  border: 'rgba(255, 255, 255, 0.08)',
+  borderStrong: 'rgba(255, 255, 255, 0.16)',
 
-  // Health/Recovery
-  neonCyan: '#00F0FF',
-  healthGreen: '#00FF88',
-  holoCore: 'rgba(0, 240, 255, 0.2)',
-  holoGlow: 'rgba(0, 240, 255, 0.6)',
-  holoDim: 'rgba(0, 240, 255, 0.12)',
-  scanRing: '#42F5FF',
-  scanSweep: 'rgba(66, 245, 255, 0.8)',
+  text: '#F3F5F4',
+  textMuted: 'rgba(243, 245, 244, 0.66)',
+  textFaint: 'rgba(243, 245, 244, 0.42)',
 
-  // UI/Data
-  dataBlue: '#4D9EFF',
+  accent: '#7ED9B8',
+  accentDim: 'rgba(126, 217, 184, 0.14)',
+  accentGlow: 'rgba(126, 217, 184, 0.32)',
+  onAccent: '#0B1A14',
 
-  // Warnings/Damage
-  cautionAmber: '#FFB800',
-  criticalRed: '#FF3B3B',
-  damageOrange: '#FF6B35',
-  damageGlow: 'rgba(255, 59, 59, 0.75)',
+  warm: '#F0B36A',
+  warmDim: 'rgba(240, 179, 106, 0.14)',
 
-  // Text
-  white: '#FFFFFF',
-  subtleText: 'rgba(255, 255, 255, 0.6)',
+  danger: '#E8685D',
+} as const
 
-  // Gradients (for use with LinearGradient)
-  recoveryGradient: ['#00F0FF', '#00FF88'],
-  damageGradient: ['#FF6B35', '#FF3B3B'],
-}
+export const Radius = { sm: 10, md: 16, lg: 24, pill: 999 } as const
 
-// RGB values for interpolation
-export const ColorRGB = {
-  neonCyan: { r: 0, g: 240, b: 255 },
-  healthGreen: { r: 0, g: 255, b: 136 },
-  criticalRed: { r: 255, g: 59, b: 59 },
-  damageOrange: { r: 255, g: 107, b: 53 },
-}
+export const Space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const
+
+/** Numerals that don't jitter while a clock ticks. */
+export const TABULAR = { fontVariant: ['tabular-nums' as const] }

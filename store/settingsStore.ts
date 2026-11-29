@@ -1,109 +1,104 @@
 /**
- * Settings Store - User preferences for notifications and app behavior
+ * Settings Store: reminders, analytics consent, one-shot flags.
  */
 
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
 import type { AnalyticsConsent } from '@/utils/consent'
-import { hasWeeklyPaywallCooldownElapsed } from '@/utils/paywallGate'
-import { localDateKey } from '@/utils/streak'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
-// Re-exported for convenience so callers can import the type from the store.
 export type { AnalyticsConsent }
+
+export const DEFAULT_REMINDER_TIME = '20:00'
 
 interface SettingsState {
   notificationsEnabled: boolean
-  dailyReminderTime: string // HH:MM format, default "09:00"
-  lastPaywallDate: string | null // ISO date string (date only)
+  /** HH:MM, local time, for the daily check-in reminder. */
+  dailyReminderTime: string
   /**
-   * Epoch ms of the last vulnerable-moment paywall (`relapseCycle` /
-   * `resistMilestone`). Kept separate from `lastPaywallDate` on purpose: those
-   * two get a rolling-week cap shared between them (see
-   * utils/paywallGate.hasWeeklyPaywallCooldownElapsed for why), while every
-   * other placement keeps spending the per-day budget above.
+   * Whether the app has already asked for notification permission (after the
+   * first check-in). The ask is shown once; Settings is the way back.
    */
-  weeklyPaywallShownAtMs: number | null
+  notificationsAsked: boolean
   /**
    * Analytics consent. 'unset' until resolved on first run: outside the
-   * EEA/UK we default to 'granted' (opt-out model); inside, it stays 'unset'
-   * until the user answers the consent prompt (opt-in model). See
-   * utils/analyticsBootstrap + utils/region.
+   * EEA/UK it defaults to 'granted' (opt-out); inside, it stays 'unset' until
+   * the user answers the prompt (opt-in). See utils/analyticsBootstrap.
    */
   analyticsConsent: AnalyticsConsent
-  /**
-   * One-shot guard: has the `app_installed` analytics event fired for this
-   * install yet? Superwall's native `appInstall` fires before consent is
-   * resolved (so it would be dropped by the gate), so we emit our own
-   * `app_installed` the first time analytics is allowed to run and latch it
-   * here. See utils/analyticsBootstrap.trackInstallOnce.
-   */
+  /** One-shot guard so `app_installed` fires once per install. */
   installTracked: boolean
+  /**
+   * When this install first finished onboarding. Survives "Reset all data" on
+   * purpose, so wiping the app does not restart the 72 hour free window.
+   * Not personal data: a single timestamp, gone when the app is deleted.
+   */
+  firstOnboardedAt: string | null
 
-  // Actions
   setNotificationsEnabled: (enabled: boolean) => void
   setDailyReminderTime: (time: string) => void
+  markNotificationsAsked: () => void
   setAnalyticsConsent: (consent: AnalyticsConsent) => void
   setInstallTracked: () => void
-  recordPaywallShown: () => void
-  canShowPaywallToday: () => boolean
-  recordPaywallShownThisWeek: () => void
-  canShowPaywallThisWeek: () => boolean
+  /** Sets it once; later calls keep the first value. */
+  recordFirstOnboarding: (iso: string) => string
   resetSettings: () => void
+}
+
+const DEFAULTS = {
+  notificationsEnabled: false,
+  dailyReminderTime: DEFAULT_REMINDER_TIME,
+  notificationsAsked: false,
+  analyticsConsent: 'unset' as AnalyticsConsent,
+  installTracked: false,
 }
 
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => ({
-      notificationsEnabled: false,
-      dailyReminderTime: '09:00',
-      lastPaywallDate: null,
-      weeklyPaywallShownAtMs: null,
-      analyticsConsent: 'unset',
-      installTracked: false,
-
+      ...DEFAULTS,
       setNotificationsEnabled: (enabled) => set({ notificationsEnabled: enabled }),
       setDailyReminderTime: (time) => set({ dailyReminderTime: time }),
+      markNotificationsAsked: () => set({ notificationsAsked: true }),
       setAnalyticsConsent: (analyticsConsent) => set({ analyticsConsent }),
       setInstallTracked: () => set({ installTracked: true }),
-
-      recordPaywallShown: () => {
-        set({ lastPaywallDate: localDateKey(new Date()) })
+      firstOnboardedAt: null,
+      recordFirstOnboarding: (iso) => {
+        const existing = get().firstOnboardedAt
+        if (existing) return existing
+        set({ firstOnboardedAt: iso })
+        return iso
       },
-
-      canShowPaywallToday: () => {
-        const lastDate = get().lastPaywallDate
-        if (!lastDate) return true
-        return lastDate !== localDateKey(new Date())
-      },
-
-      recordPaywallShownThisWeek: () => {
-        set({ weeklyPaywallShownAtMs: Date.now() })
-      },
-
-      canShowPaywallThisWeek: () => {
-        return hasWeeklyPaywallCooldownElapsed(get().weeklyPaywallShownAtMs)
-      },
-
-      resetSettings: () => {
-        set({
-          notificationsEnabled: false,
-          dailyReminderTime: '09:00',
-          lastPaywallDate: null,
-          // A wipe must also reopen the weekly cap, or a re-onboarded user who
-          // saw the relapse/SOS wall just before wiping would stay throttled.
-          weeklyPaywallShownAtMs: null,
-          // Back to 'unset' so first-run consent resolution re-runs after a wipe.
-          analyticsConsent: 'unset',
-          // A data wipe resets the PostHog identity (new distinct_id), so the
-          // re-consented session should re-emit app_installed as a fresh user.
-          installTracked: false,
-        })
-      },
+      // A wipe resets the analytics identity too, so consent and the install
+      // event run again as for a fresh user. `firstOnboardedAt` stays.
+      resetSettings: () => set({ ...DEFAULTS }),
     }),
     {
       name: 'app-settings',
+      version: 1,
       storage: createJSONStorage(() => asyncStorageAdapter),
+      // v0 also held paywall cooldowns for the retired secondary placements.
+      // Someone who already turned notifications on was effectively asked.
+      migrate: (persisted) => {
+        const old = (persisted ?? {}) as Partial<SettingsState>
+        return {
+          ...DEFAULTS,
+          notificationsEnabled: Boolean(old.notificationsEnabled),
+          dailyReminderTime: old.dailyReminderTime ?? DEFAULTS.dailyReminderTime,
+          notificationsAsked: Boolean(old.notificationsEnabled),
+          analyticsConsent: old.analyticsConsent ?? 'unset',
+          installTracked: Boolean(old.installTracked),
+          firstOnboardedAt: null,
+        } as SettingsState
+      },
+      partialize: (s) => ({
+        notificationsEnabled: s.notificationsEnabled,
+        dailyReminderTime: s.dailyReminderTime,
+        notificationsAsked: s.notificationsAsked,
+        analyticsConsent: s.analyticsConsent,
+        installTracked: s.installTracked,
+        firstOnboardedAt: s.firstOnboardedAt,
+      }),
     },
   ),
 )

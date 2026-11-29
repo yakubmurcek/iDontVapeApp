@@ -7,8 +7,8 @@
  * FileProvider config). `Sharing.shareAsync(uri)` handles the FileProvider
  * dance internally and works consistently on both platforms.
  *
- * Why scale: 2 — the share card renders at 540×960 logical px. Capturing at
- * 2× yields 1080×1920, the conventional Instagram Stories / TikTok portrait
+ * Why 1080×1920: the share card renders at 360×640 logical px and is captured
+ * at 1080×1920, the conventional Instagram Stories / TikTok portrait
  * resolution. Higher scales (3) double file size for a barely-perceptible
  * quality bump on the destination platforms.
  */
@@ -47,6 +47,8 @@ export async function captureAndShare(
       format: 'png',
       quality: 1,
       result: 'tmpfile',
+      width: 1080,
+      height: 1920,
     })
   } catch (err) {
     return {
@@ -72,7 +74,7 @@ export async function captureAndShare(
   try {
     await Sharing.shareAsync(uri, {
       mimeType: 'image/png',
-      dialogTitle: 'Share your milestone',
+      dialogTitle: 'Share your progress',
       UTI: 'public.png',
     })
     return { shared: true }

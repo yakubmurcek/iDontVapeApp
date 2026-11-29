@@ -1,345 +1,178 @@
 /**
- * User Store - Main state for user profile and recovery tracking
+ * The user's quit profile: what they told us in onboarding and Settings.
+ *
+ * Nothing here is computed health data. Time and money are derived from this
+ * profile plus the slip entries in the logs store, through `utils/quit.ts`.
+ * Persisted as version 1; version 0 (the original Bio-Twin app) is migrated by
+ * `utils/userMigration.ts`.
  */
-
-import { OrganType, MILESTONES, isMilestoneAchieved } from '@/constants/milestones'
-import { CravingTrigger } from '@/store/logsStore'
-import { RiskWindow } from '@/store/onboardingStore'
-import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
-import {
-  calculateInitialDamage,
-  calculateNeuralReset,
-  calculateOrganRecovery,
-  calculateOxygenEfficiency,
-  calculateSystemIntegrity,
-  calculateToxinClearance,
-  formatTimeSinceQuit,
-  getCurrentMilestoneProgress,
-  MilestoneProgress,
-} from '@/utils/recoveryCalculator'
-import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
-import { calculateMoneySaved } from '@/utils/money'
-import { rescheduleAfterRelapse } from '@/utils/notifications'
-import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
-import { useScanStore } from '@/store/scanStore'
+import type { CravingTrigger } from '@/store/logsStore'
+import { useLogsStore } from '@/store/logsStore'
+import type { RiskWindow } from '@/store/onboardingStore'
 import { useSettingsStore } from '@/store/settingsStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
+import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
+import { type MoneyGoal, type UserProfileV1, migrateUserProfileV0 } from '@/utils/userMigration'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
-export interface OnboardingData {
-  vapingDurationMonths: number
-  nicotineStrength: number
-  puffsPerDay: number
-  /** Optional personalization — triggers, motivation, risk window. Each
-   *  falls back to a benign default if the user skipped that screen. */
-  triggers?: CravingTrigger[]
-  motivation?: string
-  riskWindow?: RiskWindow | null
-}
+export type { MoneyGoal }
 
-/**
- * User-chosen goal for the money saved by not vaping. Makes the raw dollar
- * number on the dashboard concrete ("40% of a new bike") — converts better
- * than an abstract currency amount.
- */
-export interface QuitFundGoal {
-  label: string
-  amountCents: number
-}
-
-/**
- * Optional context captured during the relapse compassion flow. Persisted on
- * the user (most-recent only) so follow-up UI can reference it; the full
- * history lives in logsStore as `relapse` entries with the same fields.
- */
-export interface RelapseContext {
-  trigger?: string
-  journal?: string
-}
-
-interface UserState {
-  // Profile data
-  vapingDurationMonths: number
-  nicotineStrength: number
-  puffsPerDay: number
-  quitDate: string | null // ISO string
-  lastVapeDate: string | null // ISO string
-  initialDamageScore: number
-  hasCompletedOnboarding: boolean
-  costPerPuff: number
-  celebratedMilestoneIds: string[]
-  quitFundGoal: QuitFundGoal | null
-  lastRelapseContext: RelapseContext | null
-  /**
-   * Total number of milestone share attempts (not necessarily successful
-   * delivery — the OS share sheet doesn't tell us which target was chosen).
-   * This is the "share rate" metric called out as verification target #2 in
-   * docs/POSITIONING_AND_MARKETING.md §10.
-   */
-  shareCount: number
-
-  /**
-   * Personalization captured during onboarding v2. Powers SOS context, the
-   * future AI coach, and proactive notifications. Empty/null when the user
-   * skipped those onboarding steps.
-   */
-  triggers: CravingTrigger[]
+export interface OnboardingResult {
+  lastVapeAt: Date
+  weeklySpend: number
+  currency: string
   motivation: string
+  triggers: CravingTrigger[]
   riskWindow: RiskWindow | null
+}
 
-  // Actions
-  completeOnboarding: (data: OnboardingData) => void
-  recordRelapse: (context?: RelapseContext) => void
-  resetProgress: () => void
+export interface SlipContext {
+  trigger?: CravingTrigger
+  note?: string
+}
+
+interface UserState extends UserProfileV1 {
+  completeOnboarding: (result: OnboardingResult) => void
+  recordSlip: (context?: SlipContext) => void
+  setQuitDate: (date: Date) => void
+  updateProfile: (
+    patch: Partial<Pick<UserProfileV1, 'weeklySpend' | 'currency' | 'motivation' | 'riskWindow'>>,
+  ) => void
+  setMoneyGoal: (goal: MoneyGoal | null) => void
+  markStageCelebrated: (stageId: string) => void
   clearData: () => void
-  markMilestoneCelebrated: (milestoneId: string) => void
-  setQuitFundGoal: (goal: QuitFundGoal | null) => void
-  incrementShareCount: () => void
+}
 
-  // Computed (called as functions since Zustand doesn't have native getters)
-  getRecoveryStartDate: () => Date
-  getTimeSinceQuit: () => number
-  getHoursSinceQuit: () => number
-  getDaysSinceQuit: () => number
-  getMoneySaved: () => number
-  getFormattedTimeSinceQuit: () => string
-  getSystemIntegrity: () => number
-  getOrganRecovery: (organ: OrganType) => number
-  getLungRecovery: () => number
-  getHeartRecovery: () => number
-  getCurrentMilestone: () => MilestoneProgress
-  getOxygenEfficiency: () => number
-  getToxinClearance: () => number
-  getNeuralReset: () => number
-  getNewlyAchievedMilestones: () => typeof MILESTONES
+const EMPTY_PROFILE: UserProfileV1 = {
+  hasCompletedOnboarding: false,
+  quitDate: null,
+  onboardedAt: null,
+  weeklySpend: 0,
+  currency: 'USD',
+  motivation: '',
+  triggers: [],
+  riskWindow: null,
+  moneyGoal: null,
+  celebratedStageIds: [],
+}
+
+/** Slip timestamps (ISO) from the logs store, oldest first. */
+export function getSlipDates(): string[] {
+  return useLogsStore
+    .getState()
+    .logs.filter((log) => log.entryType === 'relapse')
+    .map((log) => log.timestamp)
+    .reverse()
+}
+
+/** Start of the current run: the latest slip after the quit date, else the quit date. */
+export function getRunStartDate(quitDate: string | null, slipDates: string[]): Date | null {
+  if (!quitDate) return null
+  const quitMs = new Date(quitDate).getTime()
+  let start = quitMs
+  for (const iso of slipDates) {
+    const ms = new Date(iso).getTime()
+    if (Number.isFinite(ms) && ms > start && ms <= Date.now()) start = ms
+  }
+  return new Date(start)
 }
 
 export const useUserStore = create<UserState>()(
   persist(
     (set, get) => ({
-      // Initial state
-      vapingDurationMonths: 0,
-      nicotineStrength: 20,
-      puffsPerDay: 100,
-      quitDate: null,
-      lastVapeDate: null,
-      initialDamageScore: 0.5,
-      hasCompletedOnboarding: false,
-      costPerPuff: 0.02, // Default ~$0.02 per puff
-      celebratedMilestoneIds: [],
-      quitFundGoal: null,
-      lastRelapseContext: null,
-      shareCount: 0,
-      triggers: [],
-      motivation: '',
-      riskWindow: null,
+      ...EMPTY_PROFILE,
 
-      // Actions
-      completeOnboarding: (data: OnboardingData) => {
-        const damageScore = calculateInitialDamage(
-          data.vapingDurationMonths,
-          data.nicotineStrength,
-          data.puffsPerDay,
-        )
-
-        const quitDate = new Date()
-        const triggers = data.triggers ?? []
-        const motivation = data.motivation ?? ''
-        const riskWindow = data.riskWindow ?? null
-
+      completeOnboarding: (result) => {
+        const now = new Date()
+        const lastVape = result.lastVapeAt.getTime() > now.getTime() ? now : result.lastVapeAt
+        // The free window starts at the first onboarding on this install, so a
+        // data reset followed by a second onboarding does not restart it.
+        const onboardedAt = useSettingsStore.getState().recordFirstOnboarding(now.toISOString())
         set({
-          vapingDurationMonths: data.vapingDurationMonths,
-          nicotineStrength: data.nicotineStrength,
-          puffsPerDay: data.puffsPerDay,
-          quitDate: quitDate.toISOString(),
-          lastVapeDate: null,
-          initialDamageScore: damageScore,
           hasCompletedOnboarding: true,
-          celebratedMilestoneIds: [],
-          triggers,
-          motivation,
-          riskWindow,
+          quitDate: lastVape.toISOString(),
+          onboardedAt,
+          weeklySpend: Math.max(0, result.weeklySpend),
+          currency: result.currency,
+          motivation: result.motivation.trim(),
+          triggers: result.triggers,
+          riskWindow: result.riskWindow,
+          celebratedStageIds: [],
         })
-
-        // Derived signals only: the raw onboarding inputs (duration, strength,
-        // puffs) stay on-device per PRIVACY_POLICY.md section 1. Consent does
-        // not change this, since non-EEA users are auto-granted.
         track(ANALYTICS_EVENTS.onboardingCompleted, {
-          initial_damage_score: damageScore,
-          trigger_count: triggers.length,
-          has_motivation: motivation.length > 0,
-          risk_window: riskWindow?.label ?? null,
+          trigger_count: result.triggers.length,
+          has_motivation: result.motivation.trim().length > 0,
+          has_spend: result.weeklySpend > 0,
+          backdated: now.getTime() - lastVape.getTime() > 60 * 60 * 1000,
+          risk_window: result.riskWindow?.label ?? null,
         })
-
-        // Defer scheduling to bootstrap so it honors the user's notification setting
-        // and requests permissions first. No-op when notifications are disabled.
-        // Bootstrap also schedules the risk-window nudge when riskWindow is
-        // non-null, so onboarding-time and app-restart paths stay consistent.
-        const settings = useSettingsStore.getState()
-        initializeNotificationBootstrap({
-          notificationsEnabled: settings.notificationsEnabled,
-          dailyReminderTime: settings.dailyReminderTime,
-          quitDate,
-          riskWindow,
-        }).catch(() => {})
       },
 
-      recordRelapse: (context) => {
-        const now = new Date()
-        set({
-          lastVapeDate: now.toISOString(),
-          celebratedMilestoneIds: [],
-          lastRelapseContext: context ?? null,
+      recordSlip: (context) => {
+        useLogsStore.getState().addLog('relapse', {
+          trigger: context?.trigger,
+          note: context?.note?.trim() || undefined,
         })
-
+        // Stages are re-earned on the new run, so they can be celebrated again.
+        set({ celebratedStageIds: [] })
         track(ANALYTICS_EVENTS.relapseLogged, {
           trigger: context?.trigger ?? null,
-          has_journal: Boolean(context?.journal && context.journal.length > 0),
-        })
-
-        // The next scan anchors a new baseline against the reset recovery clock.
-        // Without this, the first post-relapse scan would be blocked (same local
-        // date as pre-relapse scan) and deltas would be stale.
-        useScanStore.getState().resetScans()
-
-        // Only reschedule if the user has notifications on. Pass the stored
-        // reminder time and current risk window so the reset doesn't drop them.
-        if (useSettingsStore.getState().notificationsEnabled) {
-          rescheduleAfterRelapse(now, {
-            reminderTime: useSettingsStore.getState().dailyReminderTime,
-            riskWindow: get().riskWindow,
-          }).catch(() => {})
-        }
-      },
-
-      resetProgress: () => {
-        const now = new Date()
-        set({
-          quitDate: now.toISOString(),
-          lastVapeDate: null,
-          celebratedMilestoneIds: [],
-        })
-
-        useScanStore.getState().resetScans()
-
-        if (useSettingsStore.getState().notificationsEnabled) {
-          rescheduleAfterRelapse(now, {
-            reminderTime: useSettingsStore.getState().dailyReminderTime,
-            riskWindow: get().riskWindow,
-          }).catch(() => {})
-        }
-      },
-
-      clearData: () => {
-        set({
-          vapingDurationMonths: 0,
-          nicotineStrength: 20,
-          puffsPerDay: 100,
-          quitDate: null,
-          lastVapeDate: null,
-          initialDamageScore: 0.5,
-          hasCompletedOnboarding: false,
-          costPerPuff: 0.02,
-          celebratedMilestoneIds: [],
-          quitFundGoal: null,
-          lastRelapseContext: null,
-          shareCount: 0,
-          triggers: [],
-          motivation: '',
-          riskWindow: null,
+          has_journal: Boolean(context?.note && context.note.trim().length > 0),
         })
       },
 
-      markMilestoneCelebrated: (milestoneId: string) => {
-        const state = get()
-        if (!state.celebratedMilestoneIds.includes(milestoneId)) {
-          set({ celebratedMilestoneIds: [...state.celebratedMilestoneIds, milestoneId] })
-        }
+      setQuitDate: (date) => {
+        const clamped = date.getTime() > Date.now() ? new Date() : date
+        set({ quitDate: clamped.toISOString(), celebratedStageIds: [] })
       },
 
-      setQuitFundGoal: (goal) => {
-        set({ quitFundGoal: goal })
+      updateProfile: (patch) => {
+        const next = { ...patch }
+        if (next.weeklySpend !== undefined) next.weeklySpend = Math.max(0, next.weeklySpend)
+        if (next.motivation !== undefined) next.motivation = next.motivation.trim()
+        set(next)
       },
 
-      incrementShareCount: () => {
-        set((state) => ({ shareCount: state.shareCount + 1 }))
+      setMoneyGoal: (goal) => set({ moneyGoal: goal }),
+
+      markStageCelebrated: (stageId) => {
+        const ids = get().celebratedStageIds
+        if (!ids.includes(stageId)) set({ celebratedStageIds: [...ids, stageId] })
       },
 
-      // Computed
-      getRecoveryStartDate: () => {
-        const state = get()
-        const dateStr = state.lastVapeDate ?? state.quitDate
-        return dateStr ? new Date(dateStr) : new Date()
-      },
-
-      getTimeSinceQuit: () => {
-        const recoveryStart = get().getRecoveryStartDate()
-        const ms = Date.now() - recoveryStart.getTime()
-        return isNaN(ms) || ms < 0 ? 0 : ms
-      },
-
-      getHoursSinceQuit: () => {
-        return get().getTimeSinceQuit() / (1000 * 60 * 60)
-      },
-
-      getDaysSinceQuit: () => {
-        return Math.floor(get().getTimeSinceQuit() / (1000 * 60 * 60 * 24))
-      },
-
-      getMoneySaved: () => {
-        const state = get()
-        return calculateMoneySaved(state.getTimeSinceQuit(), state.puffsPerDay, state.costPerPuff)
-      },
-
-      getFormattedTimeSinceQuit: () => {
-        return formatTimeSinceQuit(get().getTimeSinceQuit())
-      },
-
-      getSystemIntegrity: () => {
-        const state = get()
-        return calculateSystemIntegrity(state.initialDamageScore, state.getHoursSinceQuit())
-      },
-
-      getOrganRecovery: (organ: OrganType) => {
-        const state = get()
-        return calculateOrganRecovery(organ, state.initialDamageScore, state.getHoursSinceQuit())
-      },
-
-      getLungRecovery: () => {
-        return get().getOrganRecovery('lungs')
-      },
-
-      getHeartRecovery: () => {
-        return get().getOrganRecovery('heart')
-      },
-
-      getCurrentMilestone: () => {
-        return getCurrentMilestoneProgress(get().getHoursSinceQuit())
-      },
-
-      getOxygenEfficiency: () => {
-        return calculateOxygenEfficiency(get().getHoursSinceQuit())
-      },
-
-      getToxinClearance: () => {
-        return calculateToxinClearance(get().getHoursSinceQuit())
-      },
-
-      getNeuralReset: () => {
-        return calculateNeuralReset(get().getHoursSinceQuit())
-      },
-
-      getNewlyAchievedMilestones: () => {
-        const state = get()
-        const hours = state.getHoursSinceQuit()
-        return MILESTONES.filter(
-          (m) => isMilestoneAchieved(m, hours) && !state.celebratedMilestoneIds.includes(m.id),
-        ).sort((a, b) => a.hoursRequired - b.hoursRequired)
-      },
+      clearData: () => set({ ...EMPTY_PROFILE }),
     }),
     {
       name: 'user-profile',
+      version: 1,
       storage: createJSONStorage(() => asyncStorageAdapter),
+      migrate: (persisted, version) => {
+        if (version === 0) return migrateUserProfileV0(persisted) as unknown as UserState
+        return persisted as UserState
+      },
+      partialize: (state) => ({
+        hasCompletedOnboarding: state.hasCompletedOnboarding,
+        quitDate: state.quitDate,
+        onboardedAt: state.onboardedAt,
+        weeklySpend: state.weeklySpend,
+        currency: state.currency,
+        motivation: state.motivation,
+        triggers: state.triggers,
+        riskWindow: state.riskWindow,
+        moneyGoal: state.moneyGoal,
+        celebratedStageIds: state.celebratedStageIds,
+      }),
     },
   ),
 )
+
+/**
+ * Users who onboarded before the free window existed have no
+ * `firstOnboardedAt`. Without this, "Reset all data" and a second onboarding
+ * would hand them a fresh 72 hours. Call once both stores have hydrated.
+ */
+export function backfillFirstOnboarding(): void {
+  const onboardedAt = useUserStore.getState().onboardedAt
+  if (onboardedAt) useSettingsStore.getState().recordFirstOnboarding(onboardedAt)
+}

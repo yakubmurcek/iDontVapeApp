@@ -1,69 +1,55 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const requestPermissions = vi.fn()
-const scheduleDailyReminder = vi.fn()
-const scheduleInactivityWarning = vi.fn()
-const scheduleAllUpcomingMilestones = vi.fn()
-const scheduleAnniversaryAlerts = vi.fn()
-const scheduleReactivationPush = vi.fn()
-const parseTimeString = vi.fn()
+const clearLegacyScheduleOnce = vi.fn()
+const getPermissionGranted = vi.fn()
+const scheduleAll = vi.fn()
 
 vi.mock('@/utils/notifications', () => ({
-  requestPermissions,
-  scheduleDailyReminder,
-  scheduleInactivityWarning,
-  scheduleAllUpcomingMilestones,
-  scheduleAnniversaryAlerts,
-  scheduleReactivationPush,
-  parseTimeString,
+  clearLegacyScheduleOnce,
+  getPermissionGranted,
+  scheduleAll,
 }))
+
+const base = {
+  reminderTime: '20:00',
+  riskWindow: null,
+  runStart: new Date('2026-11-20T10:00:00Z'),
+}
 
 describe('initializeNotificationBootstrap', () => {
   beforeEach(() => {
     vi.resetModules()
     vi.clearAllMocks()
+    clearLegacyScheduleOnce.mockResolvedValue(undefined)
   })
 
-  it('does nothing when notifications are disabled', async () => {
+  it('clears the old schedule even when notifications are off, and schedules nothing', async () => {
     const { initializeNotificationBootstrap } = await import('../utils/notificationBootstrap')
-
-    await initializeNotificationBootstrap({
-      notificationsEnabled: false,
-      dailyReminderTime: '09:00',
-    })
-
-    expect(requestPermissions).not.toHaveBeenCalled()
-    expect(scheduleInactivityWarning).not.toHaveBeenCalled()
-    expect(scheduleDailyReminder).not.toHaveBeenCalled()
+    await initializeNotificationBootstrap({ ...base, notificationsEnabled: false })
+    expect(clearLegacyScheduleOnce).toHaveBeenCalledTimes(1)
+    expect(getPermissionGranted).not.toHaveBeenCalled()
+    expect(scheduleAll).not.toHaveBeenCalled()
   })
 
-  it('schedules local notifications after permissions are granted', async () => {
-    requestPermissions.mockResolvedValue(true)
-    parseTimeString.mockReturnValue({ hour: 7, minute: 30 })
-
+  it('never prompts: without permission it schedules nothing', async () => {
+    getPermissionGranted.mockResolvedValue(false)
     const { initializeNotificationBootstrap } = await import('../utils/notificationBootstrap')
-
-    await initializeNotificationBootstrap({
-      notificationsEnabled: true,
-      dailyReminderTime: '07:30',
-    })
-
-    expect(requestPermissions).toHaveBeenCalledTimes(1)
-    expect(scheduleInactivityWarning).toHaveBeenCalledTimes(1)
-    expect(parseTimeString).toHaveBeenCalledWith('07:30')
-    expect(scheduleDailyReminder).toHaveBeenCalledWith(7, 30)
+    await initializeNotificationBootstrap({ ...base, notificationsEnabled: true })
+    expect(scheduleAll).not.toHaveBeenCalled()
   })
 
-  it('swallows bootstrap failures', async () => {
-    requestPermissions.mockRejectedValue(new Error('offline'))
-
+  it('schedules everything when enabled and permitted', async () => {
+    getPermissionGranted.mockResolvedValue(true)
     const { initializeNotificationBootstrap } = await import('../utils/notificationBootstrap')
+    await initializeNotificationBootstrap({ ...base, notificationsEnabled: true })
+    expect(scheduleAll).toHaveBeenCalledWith(expect.objectContaining({ reminderTime: '20:00' }))
+  })
 
+  it('swallows failures', async () => {
+    clearLegacyScheduleOnce.mockRejectedValue(new Error('storage'))
+    const { initializeNotificationBootstrap } = await import('../utils/notificationBootstrap')
     await expect(
-      initializeNotificationBootstrap({
-        notificationsEnabled: true,
-        dailyReminderTime: '09:00',
-      }),
+      initializeNotificationBootstrap({ ...base, notificationsEnabled: true }),
     ).resolves.toBeUndefined()
   })
 })

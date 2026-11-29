@@ -1,29 +1,32 @@
 /**
- * Button - Primary and secondary button variants
+ * Button: one primary style (mint), a quiet secondary, a text-only ghost and a
+ * destructive variant. Big hit targets; haptic on press.
  */
-
+import { Colors, Radius } from '@/constants/Colors'
+import * as Haptics from 'expo-haptics'
 import React from 'react'
 import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  ViewStyle,
-  TextStyle,
   ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
-import { Colors } from '@/constants/Colors'
+
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'warm'
 
 interface ButtonProps {
   title: string
   onPress: () => void
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost'
+  variant?: ButtonVariant
   icon?: React.ReactNode
   loading?: boolean
   disabled?: boolean
-  style?: ViewStyle
-  textStyle?: TextStyle
-  fullWidth?: boolean
+  size?: 'md' | 'lg'
+  style?: StyleProp<ViewStyle>
+  accessibilityHint?: string
+  testID?: string
 }
 
 export function Button({
@@ -33,137 +36,79 @@ export function Button({
   icon,
   loading = false,
   disabled = false,
+  size = 'md',
   style,
-  textStyle,
-  fullWidth = false,
+  accessibilityHint,
+  testID,
 }: ButtonProps) {
   const isDisabled = disabled || loading
+  const palette = PALETTES[variant]
 
-  const content = (
-    <>
+  const handlePress = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+    onPress()
+  }
+
+  return (
+    <Pressable
+      onPress={handlePress}
+      disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.base,
+        size === 'lg' && styles.large,
+        { backgroundColor: palette.bg, borderColor: palette.border },
+        pressed && !isDisabled && styles.pressed,
+        isDisabled && styles.disabled,
+        style,
+      ]}
+    >
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'primary' ? '#000' : Colors.white}
+          color={palette.fg}
         />
       ) : (
         <>
           {icon}
           <Text
-            style={[
-              styles.text,
-              variant === 'primary' && styles.primaryText,
-              variant === 'secondary' && styles.secondaryText,
-              variant === 'danger' && styles.dangerText,
-              variant === 'ghost' && styles.ghostText,
-              icon ? styles.textWithIcon : undefined,
-              textStyle,
-            ]}
+            style={[styles.text, size === 'lg' && styles.textLarge, { color: palette.fg }]}
+            numberOfLines={1}
           >
             {title}
           </Text>
         </>
       )}
-    </>
-  )
-
-  if (variant === 'primary') {
-    return (
-      <TouchableOpacity
-        onPress={onPress}
-        disabled={isDisabled}
-        style={[fullWidth && styles.fullWidth, style]}
-        activeOpacity={0.8}
-      >
-        <LinearGradient
-          colors={Colors.recoveryGradient as [string, string]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={[
-            styles.button,
-            styles.primaryButton,
-            isDisabled && styles.disabled,
-            fullWidth && styles.fullWidth,
-          ]}
-        >
-          {content}
-        </LinearGradient>
-      </TouchableOpacity>
-    )
-  }
-
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      disabled={isDisabled}
-      activeOpacity={0.7}
-      style={[
-        styles.button,
-        variant === 'secondary' && styles.secondaryButton,
-        variant === 'danger' && styles.dangerButton,
-        variant === 'ghost' && styles.ghostButton,
-        isDisabled && styles.disabled,
-        fullWidth && styles.fullWidth,
-        style,
-      ]}
-    >
-      {content}
-    </TouchableOpacity>
+    </Pressable>
   )
 }
 
+const PALETTES: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
+  primary: { bg: Colors.accent, fg: Colors.onAccent, border: Colors.accent },
+  secondary: { bg: Colors.surfaceRaised, fg: Colors.text, border: Colors.border },
+  ghost: { bg: 'transparent', fg: Colors.textMuted, border: 'transparent' },
+  danger: { bg: 'transparent', fg: Colors.danger, border: 'rgba(232, 104, 93, 0.4)' },
+  warm: { bg: Colors.warmDim, fg: Colors.warm, border: 'rgba(240, 179, 106, 0.3)' },
+}
+
 const styles = StyleSheet.create({
-  button: {
+  base: {
+    minHeight: 52,
+    paddingHorizontal: 20,
+    borderRadius: Radius.md,
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 14,
+    gap: 8,
   },
-  primaryButton: {
-    shadowColor: Colors.neonCyan,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  secondaryButton: {
-    backgroundColor: Colors.cardBackground,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  dangerButton: {
-    backgroundColor: 'rgba(255, 59, 59, 0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 59, 59, 0.3)',
-  },
-  ghostButton: {
-    backgroundColor: 'transparent',
-  },
-  text: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  primaryText: {
-    color: '#000',
-  },
-  secondaryText: {
-    color: Colors.white,
-  },
-  dangerText: {
-    color: Colors.criticalRed,
-  },
-  ghostText: {
-    color: 'rgba(255, 255, 255, 0.7)',
-  },
-  textWithIcon: {
-    marginLeft: 8,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  fullWidth: {
-    width: '100%',
-  },
+  large: { minHeight: 60, borderRadius: Radius.lg },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
+  disabled: { opacity: 0.4 },
+  text: { fontSize: 16, fontWeight: '600' },
+  textLarge: { fontSize: 18 },
 })

@@ -6,10 +6,8 @@ import { useOnboardingHandoffStore } from '../store/onboardingHandoffStore'
 import { usePaywallGateStore } from '../store/paywallGateStore'
 import {
   GATE_REVEAL_DELAY_MS,
-  PAYWALL_WEEK_MS,
   decideGateAction,
   entitlementsToStatus,
-  hasWeeklyPaywallCooldownElapsed,
   isDevGateBypass,
   isGateHostPath,
   revealDelayMs,
@@ -74,23 +72,6 @@ describe('revealDelayMs', () => {
 
   it('shows the wall immediately on every later entry', () => {
     expect(revealDelayMs(false)).toBe(0)
-  })
-})
-
-describe('hasWeeklyPaywallCooldownElapsed', () => {
-  const NOW = 1_700_000_000_000
-
-  it('allows the first vulnerable-moment wall before anything was shown', () => {
-    expect(hasWeeklyPaywallCooldownElapsed(null, NOW)).toBe(true)
-  })
-
-  it('blocks for a full rolling week after a wall, shared across both placements', () => {
-    expect(hasWeeklyPaywallCooldownElapsed(NOW - 1, NOW)).toBe(false)
-    expect(hasWeeklyPaywallCooldownElapsed(NOW - PAYWALL_WEEK_MS + 1, NOW)).toBe(false)
-  })
-
-  it('opens again once seven full days have passed', () => {
-    expect(hasWeeklyPaywallCooldownElapsed(NOW - PAYWALL_WEEK_MS, NOW)).toBe(true)
   })
 })
 
@@ -219,5 +200,60 @@ describe('useOnboardingHandoffStore', () => {
     expect(useOnboardingHandoffStore.getState().consume()).toBe(true)
     expect(useOnboardingHandoffStore.getState().consume()).toBe(false)
     expect(useOnboardingHandoffStore.getState().justCompletedOnboarding).toBe(false)
+  })
+})
+
+describe('decideGateWithFreeWindow', () => {
+  it('lets a subscriber in as a subscriber, free window or not', async () => {
+    const { decideGateWithFreeWindow } = await import('../utils/paywallGate')
+    expect(
+      decideGateWithFreeWindow('ACTIVE', { hydrated: false, onboarded: true, inFreeWindow: true }),
+    ).toBe('unlock')
+  })
+
+  it('lets a non-subscriber in free inside the window, even with status unknown', async () => {
+    const { decideGateWithFreeWindow } = await import('../utils/paywallGate')
+    expect(
+      decideGateWithFreeWindow('INACTIVE', { hydrated: true, onboarded: true, inFreeWindow: true }),
+    ).toBe('freeWindow')
+    expect(
+      decideGateWithFreeWindow('UNKNOWN', { hydrated: true, onboarded: true, inFreeWindow: true }),
+    ).toBe('freeWindow')
+  })
+
+  it('waits for the profile before deciding, so the wall never flashes', async () => {
+    const { decideGateWithFreeWindow } = await import('../utils/paywallGate')
+    expect(
+      decideGateWithFreeWindow('INACTIVE', {
+        hydrated: false,
+        onboarded: true,
+        inFreeWindow: false,
+      }),
+    ).toBe('wait')
+  })
+
+  it('never shows the wall to someone without a profile', async () => {
+    const { decideGateWithFreeWindow } = await import('../utils/paywallGate')
+    expect(
+      decideGateWithFreeWindow('INACTIVE', {
+        hydrated: true,
+        onboarded: false,
+        inFreeWindow: false,
+      }),
+    ).toBe('wait')
+  })
+
+  it('shows the wall after the window', async () => {
+    const { decideGateWithFreeWindow } = await import('../utils/paywallGate')
+    expect(
+      decideGateWithFreeWindow('INACTIVE', {
+        hydrated: true,
+        onboarded: true,
+        inFreeWindow: false,
+      }),
+    ).toBe('present')
+    expect(
+      decideGateWithFreeWindow('UNKNOWN', { hydrated: true, onboarded: true, inFreeWindow: false }),
+    ).toBe('wait')
   })
 })

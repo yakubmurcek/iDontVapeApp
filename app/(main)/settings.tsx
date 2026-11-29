@@ -1,70 +1,72 @@
 /**
- * Settings - notifications, privacy/analytics consent, and data reset.
- *
- * Also the (previously missing) home for the notifications toggle: until now
- * `notificationsEnabled` had no UI, so the whole notification subsystem was
- * unreachable. Toggling it here drives the bootstrap in app/_layout.
+ * Settings: the quit profile (date, spend, why, craving time), reminders,
+ * subscription (restore, manage), privacy and legal, and reset.
  */
+import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Card } from '@/components/ui/Card'
-import { Colors } from '@/constants/Colors'
-import { PRIVACY_POLICY_URL } from '@/constants/links'
+import { Chip } from '@/components/ui/Chip'
+import { Colors, Radius, TABULAR } from '@/constants/Colors'
+import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants/links'
+import { useRestorePurchases } from '@/hooks/useRestorePurchases'
+import { RISK_WINDOWS, ONBOARDING_MOTIVATION_MAX_LENGTH } from '@/store/onboardingStore'
 import { useSettingsStore } from '@/store/settingsStore'
+import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { resetAppData } from '@/utils/appReset'
+import { formatHourRange, parseAmount } from '@/utils/format'
 import { requestPermissions } from '@/utils/notifications'
+import { syncNotifications } from '@/utils/notificationSync'
+import { MS_PER_DAY } from '@/utils/quit'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { Bell, Shield, Trash2, X } from 'lucide-react-native'
-import {
-  Alert,
-  Linking,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { Minus, Plus } from 'lucide-react-native'
+import React, { useState } from 'react'
+import { Alert, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 
-const REMINDER_PRESETS = ['08:00', '09:00', '12:00', '18:00', '20:00']
-const SWITCH_TRACK = { true: Colors.neonCyan, false: 'rgba(255, 255, 255, 0.15)' }
+const REMINDER_TIMES = ['18:00', '19:00', '20:00', '21:00', '22:00']
+const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'CZK', 'PLN']
+const SWITCH_TRACK = { true: Colors.accent, false: 'rgba(255, 255, 255, 0.15)' }
 
 export default function SettingsScreen() {
   const router = useRouter()
+  const user = useUserStore()
   const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled)
   const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled)
-  const dailyReminderTime = useSettingsStore((s) => s.dailyReminderTime)
-  const setDailyReminderTime = useSettingsStore((s) => s.setDailyReminderTime)
+  const reminderTime = useSettingsStore((s) => s.dailyReminderTime)
+  const setReminderTime = useSettingsStore((s) => s.setDailyReminderTime)
   const analyticsConsent = useSettingsStore((s) => s.analyticsConsent)
   const setAnalyticsConsent = useSettingsStore((s) => s.setAnalyticsConsent)
+  const { restore, restoring } = useRestorePurchases()
 
-  const analyticsOn = analyticsConsent === 'granted'
+  const [spendText, setSpendText] = useState(user.weeklySpend ? String(user.weeklySpend) : '')
+  const [why, setWhy] = useState(user.motivation)
 
-  // Enabling asks the OS first: flipping the switch before a grant would leave
-  // it green while nothing schedules, and PostHog would log an enable that
-  // never happened.
+  const quitDate = user.quitDate ? new Date(user.quitDate) : new Date()
+  const atToday = Date.now() - quitDate.getTime() < MS_PER_DAY
+
+  const moveQuitDate = (deltaDays: number) => {
+    user.setQuitDate(new Date(quitDate.getTime() + deltaDays * MS_PER_DAY))
+    void syncNotifications()
+  }
+
   const toggleNotifications = async (value: boolean) => {
     if (!value) {
       setNotificationsEnabled(false)
       track(ANALYTICS_EVENTS.notificationsDisabled, { source: 'settings' })
       return
     }
-
-    // The OS call can reject outright (native module hiccup), not just resolve
-    // false. Swallowing that into granted=false keeps the switch from moving
-    // without an explanation and avoids an unhandled rejection.
     let granted = false
     try {
       granted = await requestPermissions()
     } catch (err) {
       if (__DEV__) console.warn('[settings] permission request threw:', err)
     }
+    useSettingsStore.getState().markNotificationsAsked()
     if (!granted) {
       Alert.alert(
         'Notifications are off',
-        'Allow notifications in system Settings to get reminders.',
+        'Allow notifications in iOS Settings to get reminders.',
         [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Open Settings', onPress: () => void Linking.openSettings() },
@@ -72,25 +74,14 @@ export default function SettingsScreen() {
       )
       return
     }
-
     setNotificationsEnabled(true)
     track(ANALYTICS_EVENTS.notificationsEnabled, { source: 'settings' })
-  }
-
-  // The opt-out is honored immediately by the analytics gate. We deliberately
-  // don't emit an event on opt-out — we respect the user's choice.
-  const toggleAnalytics = (value: boolean) => {
-    setAnalyticsConsent(value ? 'granted' : 'denied')
-  }
-
-  const openPrivacyPolicy = () => {
-    WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL).catch(() => {})
   }
 
   const confirmReset = () => {
     Alert.alert(
       'Reset all data?',
-      'This permanently clears your profile, logs, streak, and settings on this device. It cannot be undone.',
+      'This permanently clears your quit date, check-ins, slips and settings on this device. It cannot be undone. Your subscription is not affected.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -98,269 +89,313 @@ export default function SettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             await resetAppData()
-            router.replace('/')
+            router.replace('/onboarding')
           },
         },
       ],
     )
   }
 
+  const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => {})
   const version = Constants.expoConfig?.version ?? '1.0.0'
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Settings</Text>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.closeButton}
-          // 24pt icon + 8pt padding = a 40pt target; the slop brings it to 44pt.
-          hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
-          accessibilityRole="button"
-          accessibilityLabel="Close settings"
-        >
-          <X
-            size={24}
-            color={Colors.white}
-          />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Notifications */}
-        <Card style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <Bell
-              size={16}
-              color={Colors.neonCyan}
-            />
-            <Text style={styles.sectionTitle}>NOTIFICATIONS</Text>
-          </View>
-          <View style={styles.row}>
-            <View style={styles.rowTextWrap}>
-              <Text style={styles.rowLabel}>Daily reminders</Text>
-              <Text style={styles.rowHint}>
-                Milestone alerts, check-in nudges, and a heads-up before your high-risk window.
-              </Text>
-            </View>
-            <Switch
-              value={notificationsEnabled}
-              onValueChange={toggleNotifications}
-              trackColor={SWITCH_TRACK}
-              thumbColor="#fff"
-              accessibilityLabel="Daily reminders"
-            />
-          </View>
-          {notificationsEnabled && (
-            <View style={styles.presetWrap}>
-              <Text style={styles.rowHint}>Reminder time</Text>
-              <View style={styles.chipRow}>
-                {REMINDER_PRESETS.map((t) => {
-                  const active = dailyReminderTime === t
-                  return (
-                    <TouchableOpacity
-                      key={t}
-                      onPress={() => setDailyReminderTime(t)}
-                      style={[styles.chip, active && styles.chipActive]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                    >
-                      <Text style={[styles.chipText, active && styles.chipTextActive]}>{t}</Text>
-                    </TouchableOpacity>
-                  )
-                })}
-              </View>
-            </View>
-          )}
-        </Card>
-
-        {/* Privacy */}
-        <Card style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <Shield
-              size={16}
-              color={Colors.neonCyan}
-            />
-            <Text style={styles.sectionTitle}>PRIVACY</Text>
-          </View>
-          <View style={styles.row}>
-            <View style={styles.rowTextWrap}>
-              <Text style={styles.rowLabel}>Anonymous analytics & crash reports</Text>
-              <Text style={styles.rowHint}>
-                Helps us learn where the app helps or falls short, and catch crashes. Anonymous — no
-                personal info or journal text ever leaves your device.
-              </Text>
-            </View>
-            <Switch
-              value={analyticsOn}
-              onValueChange={toggleAnalytics}
-              trackColor={SWITCH_TRACK}
-              thumbColor="#fff"
-              accessibilityLabel="Anonymous analytics and crash reports"
-            />
-          </View>
-          <TouchableOpacity
-            onPress={openPrivacyPolicy}
-            style={styles.linkRow}
-            accessibilityRole="link"
-            accessibilityLabel="Open privacy policy"
+    <SheetScreen title="Settings">
+      <Card label="Your quit">
+        <Text style={styles.label}>Quit date</Text>
+        <View style={styles.stepper}>
+          <StepButton
+            label="One day earlier"
+            onPress={() => moveQuitDate(-1)}
           >
-            <Text style={styles.linkText}>Privacy Policy →</Text>
-          </TouchableOpacity>
-          <Text style={styles.disclaimer}>
-            This app provides general wellness information, not medical advice. Consult your doctor
-            before making health decisions.
+            <Minus
+              size={18}
+              color={Colors.text}
+            />
+          </StepButton>
+          <Text style={[styles.date, TABULAR]}>
+            {quitDate.toLocaleDateString(undefined, {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
           </Text>
-        </Card>
-
-        {/* Data */}
-        <Card style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <Trash2
-              size={16}
-              color={Colors.criticalRed}
-            />
-            <Text style={styles.sectionTitle}>DATA</Text>
-          </View>
-          <TouchableOpacity
-            onPress={confirmReset}
-            style={styles.resetRow}
-            accessibilityRole="button"
-            accessibilityLabel="Reset all data"
+          <StepButton
+            label="One day later"
+            onPress={() => moveQuitDate(1)}
+            disabled={atToday}
           >
-            <Text style={styles.resetText}>Reset all data</Text>
-            <Text style={styles.rowHint}>Clears everything on this device and starts fresh.</Text>
-          </TouchableOpacity>
-        </Card>
+            <Plus
+              size={18}
+              color={Colors.text}
+            />
+          </StepButton>
+        </View>
 
-        <Text style={styles.version}>I Don&apos;t Vape · v{version}</Text>
-      </ScrollView>
-    </SafeAreaView>
+        <Text style={styles.label}>Spent on vapes per week</Text>
+        <View style={styles.inputRow}>
+          <TextInput
+            value={spendText}
+            onChangeText={(text) => {
+              // Saved as typed: a decimal pad has no return key, and closing
+              // the sheet does not reliably end editing first.
+              setSpendText(text)
+              user.updateProfile({ weeklySpend: parseAmount(text) ?? 0 })
+            }}
+            keyboardType="decimal-pad"
+            returnKeyType="done"
+            placeholder="0"
+            placeholderTextColor={Colors.textFaint}
+            style={[styles.input, styles.flex, TABULAR]}
+            accessibilityLabel="Weekly spend"
+          />
+          <Text style={styles.code}>{user.currency}</Text>
+        </View>
+        <View style={styles.chips}>
+          {(CURRENCIES.includes(user.currency) ? CURRENCIES : [user.currency, ...CURRENCIES]).map(
+            (c) => (
+              <Chip
+                key={c}
+                kind="radio"
+                label={c}
+                selected={user.currency === c}
+                onPress={() => user.updateProfile({ currency: c })}
+              />
+            ),
+          )}
+        </View>
+
+        <Text style={styles.label}>Why you&apos;re quitting</Text>
+        <TextInput
+          value={why}
+          onChangeText={(text) => {
+            setWhy(text)
+            user.updateProfile({ motivation: text })
+          }}
+          multiline
+          maxLength={ONBOARDING_MOTIVATION_MAX_LENGTH}
+          returnKeyType="done"
+          submitBehavior="blurAndSubmit"
+          placeholder="Shown first when a craving hits"
+          placeholderTextColor={Colors.textFaint}
+          style={[styles.input, styles.multi]}
+          accessibilityLabel="Why you are quitting"
+        />
+
+        <Text style={styles.label}>When cravings usually hit</Text>
+        <View style={styles.chips}>
+          {RISK_WINDOWS.map((w) => (
+            <Chip
+              key={w.label}
+              kind="radio"
+              label={`${w.label} ${formatHourRange(w.start, w.end)}`}
+              selected={user.riskWindow?.label === w.label}
+              onPress={() => {
+                user.updateProfile({ riskWindow: w })
+                void syncNotifications()
+              }}
+            />
+          ))}
+          <Chip
+            kind="radio"
+            label="No fixed time"
+            selected={user.riskWindow === null}
+            onPress={() => {
+              user.updateProfile({ riskWindow: null })
+              void syncNotifications()
+            }}
+          />
+        </View>
+      </Card>
+
+      <Card
+        label="Reminders"
+        style={styles.card}
+      >
+        <View style={styles.switchRow}>
+          <View style={styles.flex}>
+            <Text style={styles.rowTitle}>Notifications</Text>
+            <Text style={styles.hint}>
+              Evening check-in, a heads-up before your craving time, new stages.
+            </Text>
+          </View>
+          <Switch
+            value={notificationsEnabled}
+            onValueChange={(v) => void toggleNotifications(v)}
+            trackColor={SWITCH_TRACK}
+            thumbColor="#fff"
+            accessibilityLabel="Notifications"
+          />
+        </View>
+        {notificationsEnabled ? (
+          <>
+            <Text style={styles.label}>Check-in reminder</Text>
+            <View style={styles.chips}>
+              {REMINDER_TIMES.map((t) => (
+                <Chip
+                  key={t}
+                  kind="radio"
+                  label={t}
+                  selected={reminderTime === t}
+                  onPress={() => setReminderTime(t)}
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
+      </Card>
+
+      <Card
+        label="Subscription"
+        style={styles.card}
+      >
+        <LinkRow
+          title={restoring ? 'Restoring…' : 'Restore Purchases'}
+          onPress={() => void restore()}
+        />
+        <LinkRow
+          title="Manage subscription"
+          onPress={() => void Linking.openURL(MANAGE_SUBSCRIPTIONS_URL).catch(() => {})}
+          last
+        />
+      </Card>
+
+      <Card
+        label="Privacy"
+        style={styles.card}
+      >
+        <View style={styles.switchRow}>
+          <View style={styles.flex}>
+            <Text style={styles.rowTitle}>Anonymous analytics and crash reports</Text>
+            <Text style={styles.hint}>
+              Which screens get used and when the app crashes. Never your notes or your why.
+            </Text>
+          </View>
+          <Switch
+            value={analyticsConsent === 'granted'}
+            onValueChange={(v) => setAnalyticsConsent(v ? 'granted' : 'denied')}
+            trackColor={SWITCH_TRACK}
+            thumbColor="#fff"
+            accessibilityLabel="Anonymous analytics and crash reports"
+          />
+        </View>
+        <LinkRow
+          title="Privacy Policy"
+          onPress={() => open(PRIVACY_POLICY_URL)}
+        />
+        <LinkRow
+          title="Terms of Use"
+          onPress={() => open(TERMS_OF_USE_URL)}
+          last
+        />
+      </Card>
+
+      <Text style={styles.disclaimer}>
+        General wellness information, not medical advice. If you have symptoms that worry you, talk
+        to a doctor.
+      </Text>
+
+      <Pressable
+        onPress={confirmReset}
+        style={styles.reset}
+        accessibilityRole="button"
+      >
+        <Text style={styles.resetText}>Reset all data</Text>
+      </Pressable>
+
+      <Text style={styles.version}>I Don&apos;t Vape · v{version}</Text>
+    </SheetScreen>
+  )
+}
+
+function StepButton({
+  label,
+  onPress,
+  disabled,
+  children,
+}: {
+  label: string
+  onPress: () => void
+  disabled?: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      style={[styles.stepButton, disabled && styles.disabled]}
+    >
+      {children}
+    </Pressable>
+  )
+}
+
+function LinkRow({ title, onPress, last }: { title: string; onPress: () => void; last?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.linkRow,
+        !last && styles.rowBorder,
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      <Text style={styles.linkText}>{title}</Text>
+    </Pressable>
   )
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.spaceCharcoal,
+  flex: { flex: 1 },
+  card: { marginTop: 16 },
+  label: {
+    color: Colors.textMuted,
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 18,
+    marginBottom: 10,
   },
-  header: {
-    flexDirection: 'row',
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  stepButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.surfaceRaised,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    position: 'relative',
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: Colors.white,
-  },
-  closeButton: {
-    position: 'absolute',
-    right: 12,
-    top: 8,
-    padding: 8,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingBottom: 40,
-    gap: 16,
-  },
-  card: {
-    gap: 14,
-  },
-  sectionHeader: {
+  disabled: { opacity: 0.35 },
+  date: { color: Colors.text, fontSize: 18, fontWeight: '600' },
+  inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    backgroundColor: Colors.surfaceRaised,
+    borderRadius: Radius.md,
+    paddingRight: 14,
   },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: Colors.subtleText,
-    letterSpacing: 1.4,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  rowTextWrap: {
-    flex: 1,
-  },
-  rowLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: Colors.white,
-  },
-  rowHint: {
-    fontSize: 12,
-    lineHeight: 17,
-    color: Colors.subtleText,
-    marginTop: 3,
-  },
-  presetWrap: {
-    gap: 8,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
+  input: {
+    color: Colors.text,
+    fontSize: 16,
+    backgroundColor: Colors.surfaceRaised,
+    borderRadius: Radius.md,
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    paddingVertical: 12,
   },
-  chipActive: {
-    backgroundColor: 'rgba(0, 240, 255, 0.14)',
-    borderColor: 'rgba(0, 240, 255, 0.55)',
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: Colors.subtleText,
-    fontVariant: ['tabular-nums'],
-  },
-  chipTextActive: {
-    color: Colors.neonCyan,
-  },
-  linkRow: {
-    paddingTop: 4,
-  },
-  linkText: {
-    fontSize: 14,
-    color: Colors.neonCyan,
-    fontWeight: '600',
-  },
-  disclaimer: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: Colors.subtleText,
-    opacity: 0.5,
-  },
-  resetRow: {
-    paddingVertical: 2,
-  },
-  resetText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: Colors.criticalRed,
-  },
-  version: {
-    textAlign: 'center',
-    fontSize: 11,
-    color: Colors.subtleText,
-    opacity: 0.6,
-    marginTop: 8,
-  },
+  multi: { minHeight: 72, textAlignVertical: 'top' },
+  code: { color: Colors.textMuted, fontSize: 15, fontWeight: '600' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowTitle: { color: Colors.text, fontSize: 16, fontWeight: '500' },
+  hint: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 3 },
+  linkRow: { paddingVertical: 14 },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: Colors.border },
+  linkText: { color: Colors.text, fontSize: 16 },
+  disclaimer: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 20 },
+  reset: { alignSelf: 'flex-start', paddingVertical: 14, marginTop: 8 },
+  resetText: { color: Colors.danger, fontSize: 16, fontWeight: '500' },
+  version: { color: Colors.textFaint, fontSize: 12, marginTop: 12 },
 })
