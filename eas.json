@@ -24,6 +24,13 @@
     "production": {
       "extends": "base",
       "autoIncrement": true
+    },
+    "simulator": {
+      "extends": "development",
+      "environment": "preview",
+      "ios": {
+        "simulator": true
+      }
     }
   },
   "submit": {
