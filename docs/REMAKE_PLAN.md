@@ -4,7 +4,8 @@ Supersedes the schedules in `30-day-revenue-strategy.md`, `30_DAY_EXECUTION_PLAY
 `market-research-and-gtm-plan.md` (their windows passed in June and August). Their research
 and the positioning in `POSITIONING_AND_MARKETING.md` stay valid unless this file says otherwise.
 
-Status: **proposed, waiting for the owner's go.** Items marked _owner's call_ are not decided.
+Status (2026-11-29): **built on `feat/remake`; owner said "do the whole plan end to end, don't wait".**
+App Store submission, beta review and posting stay the owner's call. Progress log at the end (section 8).
 
 ## 1. Where the app stands (checked 2026-11-28)
 
@@ -245,3 +246,24 @@ clip). Pick reason: the 3D body promised a picture the data cannot back.
 
 **Wall**: free for 72 hours after onboarding, then the existing Superwall `onboarding`
 placement as a hard gate. Notification permission asked after the first check-in.
+
+## 8. Progress log
+
+2026-11-29
+
+- App rebuilt to section 7: new screens, sourced timeline (`constants/timeline.ts`), check-ins,
+  slips that keep totals, SOS plan, share card. Verified screen by screen in the iOS Simulator.
+- Positioning change: the Bio-Twin / organ-healing pitch in `POSITIONING_AND_MARKETING.md` is
+  retired. New line: "Quit vaping, one craving at a time." Older docs that sell Bio-Twin are
+  history, not current copy.
+- Wall decision change: the June 30 "hard wall right after calibration" is replaced by 72 free
+  hours, then the hard `onboarding` gate. Risk: App Review guideline 3.1.1 describes free
+  time-limited access for non-subscription apps; our length is stated up front on the welcome
+  screen, the listing and the paywall. Fallback if review objects: a StoreKit introductory free
+  trial on the subscriptions and the wall on first launch.
+- Superwall: new paywall "Remake 2026-11" (copy in `docs/store/listing-and-paywall-2026-11.md`)
+  gets 100% of campaign "Onboarding Hard Paywall"; "Example Paywall" stays at 0% for rollback.
+  Rollback = Edit split back to Example 100%.
+- App Store Connect: en-US subtitle, promotional text, keywords and description replaced on
+  version 1.0 (state REJECTED, not resubmitted). Support URL is the site root; `/support` and
+  `/terms` return 404 on the legal site.
