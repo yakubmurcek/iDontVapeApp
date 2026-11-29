@@ -10,10 +10,23 @@ import {
   decideGateAction,
   entitlementsToStatus,
   hasWeeklyPaywallCooldownElapsed,
+  isDevGateBypass,
   isGateHostPath,
   revealDelayMs,
   shouldRedirectToGate,
 } from '../utils/paywallGate'
+
+describe('isDevGateBypass', () => {
+  it('never bypasses in a release bundle, even with the flag set', () => {
+    expect(isDevGateBypass(false, '1')).toBe(false)
+  })
+
+  it('bypasses in development only when the flag is exactly "1"', () => {
+    expect(isDevGateBypass(true, '1')).toBe(true)
+    expect(isDevGateBypass(true, undefined)).toBe(false)
+    expect(isDevGateBypass(true, 'true')).toBe(false)
+  })
+})
 
 describe('decideGateAction', () => {
   it('unlocks an entitled user without presenting a wall', () => {

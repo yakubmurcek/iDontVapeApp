@@ -30,6 +30,16 @@ export const GATE_REVEAL_DELAY_MS = 1000
  */
 export const GATE_RESOLVE_TIMEOUT_MS = 15000
 
+/**
+ * Local development only: skip the hard gate so the simulator loop can reach
+ * every screen without a sandbox purchase. Both conditions are required.
+ * `__DEV__` is false in every release bundle, so a stray
+ * `EXPO_PUBLIC_DEV_SKIP_PAYWALL` in an EAS environment can never ship a free app.
+ */
+export function isDevGateBypass(isDev: boolean, flag: string | undefined): boolean {
+  return isDev && flag === '1'
+}
+
 export function decideGateAction(status: EntitlementStatus): GateAction {
   if (status === 'ACTIVE') return 'unlock'
   if (status === 'INACTIVE') return 'present'

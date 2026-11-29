@@ -35,6 +35,7 @@ import {
   GATE_RESOLVE_TIMEOUT_MS,
   decideGateAction,
   entitlementsToStatus,
+  isDevGateBypass,
   revealDelayMs,
 } from '@/utils/paywallGate'
 import { type Href, useRouter } from 'expo-router'
@@ -107,6 +108,11 @@ export function usePaywallGate() {
   // which is what lets this run again.
   useEffect(() => {
     if (entitlementResolved) return
+    if (isDevGateBypass(__DEV__, process.env.EXPO_PUBLIC_DEV_SKIP_PAYWALL)) {
+      markResolved()
+      unlock()
+      return
+    }
     const action = decideGateAction(entitlement)
     if (action === 'wait') return
     markResolved()
