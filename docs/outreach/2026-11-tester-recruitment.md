@@ -42,9 +42,9 @@ Send from his Reddit account via "Message the mods" on the sub's sidebar.
 > I vaped for years and it left me with a sharp chest pain that still hasn't gone away. Every
 > quit app I tried felt generic, so I'm one guy building the one I wanted.
 >
-> It's called I Don't Vape. It tracks your days and money, walks you through a craving with
-> breathing and a 15 minute timer, and shows what your body is recovering on what day. No
-> account, your logs stay on your phone.
+> It's called I Don't Vape. Right now it counts your vape-free time and walks you through a
+> craving with breathing and a 15 minute timer. No account, your logs stay on your phone
+> (anonymous usage stats, which you can switch off in Settings).
 >
 > I'm rebuilding most of it right now and I want people who are actually quitting to tell me
 > what helps and what's useless. What I need:
@@ -53,8 +53,9 @@ Send from his Reddit account via "Message the mods" on the sub's sidebar.
 > - you have an iPhone
 > - you open it most days for two weeks and tell me honestly what you think
 >
-> It's a beta on TestFlight, Apple's testing app, so it's free while you test. After launch it
-> will cost $7.99 a month or $49.99 a year, I'm not going to hide that.
+> It's a beta on TestFlight, Apple's testing app, so it's free while you test. You'll still see
+> a subscribe screen: TestFlight doesn't charge you, and after about a week it asks again.
+> After launch it will cost $7.99 a month or $49.99 a year, I'm not going to hide that.
 >
 > Comment or DM me and I'll send the TestFlight link. (I asked the mods before posting.)
 
@@ -63,7 +64,10 @@ Send from his Reddit account via "Message the mods" on the sub's sidebar.
 A stranger's read of the first version: no app name or what it does, "every app felt like a
 timer with a paywall" read as a generic dev line next to "it will be paid", the chest pain
 before the ask read as a hook to the mods, "Mods OK'd this post" read as borrowed authority,
-and they asked about price, data and test length. All fixed above.
+and they asked about price, data and test length. All fixed above. A second check against
+`docs/REMAKE_PLAN.md` removed "money" (a fixed $0.02 per puff, not their spend) and the body
+recovery claim (smoking-sourced; the sub's rule 3 bans medical advice), and qualified "logs
+stay on your phone" (PostHog is on by default outside the EEA/UK).
 
 ## Before sending
 
@@ -73,6 +77,11 @@ and they asked about price, data and test length. All fixed above.
 - [x] Cold read done (2026-11-29, fixes above).
 
 ## Tracking
+
+TestFlight renews a test subscription daily, up to six times, then lets it lapse
+([Apple](https://developer.apple.com/help/app-store-connect/test-a-beta-version/subscription-renewal-rate-in-testflight)),
+so every tester hits the wall again around day 8. Count a missing day-7 or day-14 open next
+to that date before reading it as churn.
 
 Per person: where they came from, link sent, installed, opened on day 2, opened on day 7,
 one line of what they said.
