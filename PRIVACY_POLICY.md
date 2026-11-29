@@ -5,7 +5,8 @@
 ## Introduction
 
 **I Don't Vape** ("the app," "we," "our," or "us") helps you quit vaping by
-tracking your recovery and visualizing your body healing over time. This policy
+tracking your vape-free time, money saved and cravings, and showing what
+usually happens as you quit, with sources. This policy
 explains exactly what information the app handles, where it lives, and the
 choices you have.
 
@@ -14,7 +15,9 @@ system and no server that stores your personal information. The only data that
 leaves your device is (1) anonymous usage analytics (opt-in if you're in the
 EEA/UK, opt-out everywhere else), (2) anonymous crash diagnostics (same opt-in/
 opt-out model), and (3) the information needed to process subscriptions. Each is
-described in detail below.
+described in detail below. One timestamp (when this iPhone first set up the
+app) is kept in the iPhone's Keychain so the free days are not restarted by
+reinstalling; it stays after the app is deleted (section 1).
 
 ## 1. Information stored only on your device
 
@@ -36,7 +39,9 @@ One item is kept in your iPhone's **Keychain** instead of the app's storage:
 the date and time this iPhone first finished the app's setup. It is used only
 to count the free days before a subscription is needed, so deleting and
 reinstalling the app does not restart them. It contains nothing else and is
-never sent to us.
+never sent to us. iOS gives apps no way to show or delete their Keychain items
+after the app is gone; erasing the iPhone (Settings → General → Transfer or
+Reset iPhone) removes it.
 
 Some of this is **health-related information** (relating to nicotine use and
 cessation). Because it never leaves your device, you remain in sole control of
