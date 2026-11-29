@@ -46,6 +46,7 @@ export default function MotivationStep() {
           <ScrollView
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
             showsVerticalScrollIndicator={false}
           >
             <Text style={styles.question}>Why are you quitting?</Text>
@@ -63,6 +64,11 @@ export default function MotivationStep() {
                 multiline
                 textAlignVertical="top"
                 autoFocus
+                // The keyboard covers Next on phone-size screens, and Return in a
+                // multiline field only adds a newline, so testers got stuck here.
+                // Return now reads "Done" and closes the keyboard instead.
+                returnKeyType="done"
+                submitBehavior="blurAndSubmit"
               />
               <Text style={styles.charCount}>
                 {text.length}/{ONBOARDING_MOTIVATION_MAX_LENGTH}
