@@ -1,10 +1,30 @@
 /** Small display helpers shared by several screens. Pure. */
 
-/** "12,50" and "12.50" both mean twelve and a half. null when nothing usable. */
+/**
+ * A typed amount in any common notation. "12,50" and "12.50" are twelve and a
+ * half; "1,000", "1 000" and "1.000" are a thousand; "1,234.50" and
+ * "1.234,50" both work. A single separator followed by exactly three digits
+ * is read as thousands. null when nothing usable.
+ */
 export function parseAmount(text: string): number | null {
-  const cleaned = text.replace(',', '.').replace(/[^0-9.]/g, '')
-  if (!cleaned || cleaned === '.') return null
-  const value = Number(cleaned)
+  let s = text.replace(/[^0-9.,]/g, '')
+  if (!/[0-9]/.test(s)) return null
+  const lastDot = s.lastIndexOf('.')
+  const lastComma = s.lastIndexOf(',')
+  if (lastDot >= 0 && lastComma >= 0) {
+    // Both present: the later one is the decimal separator.
+    const decimal = lastDot > lastComma ? '.' : ','
+    const thousands = decimal === '.' ? ',' : '.'
+    s = s.split(thousands).join('').replace(decimal, '.')
+  } else {
+    const sep = lastDot >= 0 ? '.' : lastComma >= 0 ? ',' : null
+    if (sep) {
+      const parts = s.split(sep)
+      const thousands = parts.length > 2 || (parts.length === 2 && parts[1].length === 3)
+      s = thousands ? parts.join('') : parts.join('.')
+    }
+  }
+  const value = Number(s)
   return Number.isFinite(value) ? value : null
 }
 

@@ -102,7 +102,7 @@ export default function SettingsScreen() {
   return (
     <SheetScreen title="Settings">
       <Card label="Your quit">
-        <Text style={styles.label}>Last vape</Text>
+        <Text style={styles.label}>Quit date</Text>
         <View style={styles.stepper}>
           <StepButton
             label="One day earlier"

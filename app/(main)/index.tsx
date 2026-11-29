@@ -189,7 +189,7 @@ export default function Today() {
             onPress={() => router.push('/(main)/slip')}
             style={styles.slip}
             accessibilityRole="button"
-            accessibilityHint="Log a slip. Your total days and money stay."
+            accessibilityHint="Log a slip. Your earlier vape-free days still count."
           >
             <Text style={styles.slipText}>I slipped</Text>
           </Pressable>

@@ -21,6 +21,14 @@ export interface CravingDay {
   bucket: CravingBucket | null
 }
 
+/**
+ * Local noon `n` calendar days before `date`. Stepping by 24 h breaks on
+ * daylight-saving days (a day repeats or is skipped near midnight).
+ */
+function daysBefore(date: Date, n: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - n, 12)
+}
+
 const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 /** The last `days` local days, oldest first, with that day's craving bucket. */
@@ -31,7 +39,7 @@ export function cravingSeries(
 ): CravingDay[] {
   const series: CravingDay[] = []
   for (let i = days - 1; i >= 0; i--) {
-    const day = new Date(now.getTime() - i * MS_PER_DAY)
+    const day = daysBefore(now, i)
     const checkIn = checkInForDay(logs, day)
     series.push({
       dateKey: localDateKey(day),
@@ -52,12 +60,12 @@ export function checkInStreak(logs: VapingLog[], now: Date = new Date()): number
   const days = new Set(
     logs.filter((l) => l.entryType === 'checkIn').map((l) => localDateKey(new Date(l.timestamp))),
   )
-  let cursor = new Date(now)
-  if (!days.has(localDateKey(cursor))) cursor = new Date(cursor.getTime() - MS_PER_DAY)
+  let cursor = daysBefore(now, 0)
+  if (!days.has(localDateKey(cursor))) cursor = daysBefore(cursor, 1)
   let streak = 0
   while (days.has(localDateKey(cursor))) {
     streak++
-    cursor = new Date(cursor.getTime() - MS_PER_DAY)
+    cursor = daysBefore(cursor, 1)
   }
   return streak
 }

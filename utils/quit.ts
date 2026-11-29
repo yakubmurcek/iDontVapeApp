@@ -5,7 +5,8 @@
  *
  * - The current run starts at the last slip (or the quit date).
  * - Total vape-free time counts every day since the quit date except the
- *   days with a slip. A slip never wipes earlier progress.
+ *   days with a slip, and is never less than the current run. A slip costs
+ *   that one day; it never wipes earlier progress.
  * - Money saved is the user's own weekly spend, spread over vape-free days.
  */
 
@@ -31,7 +32,7 @@ export interface QuitStats {
   currentRunMs: number
   /** Longest stretch between quit date, slips and now. */
   longestRunMs: number
-  /** Time since the quit date minus one day per distinct slip day. */
+  /** Time since the quit date minus one day per distinct slip day, at least the current run. */
   totalVapeFreeMs: number
   /** Distinct local days with at least one slip, on or after the quit date. */
   slipDays: number
@@ -61,7 +62,9 @@ export function computeQuitStats(input: {
 
   const currentRunMs = now - boundaries[boundaries.length - 2]
   const slipDays = new Set(slips.map((ms) => localDateKey(new Date(ms)))).size
-  const totalVapeFreeMs = Math.max(0, now - quitMs - slipDays * MS_PER_DAY)
+  // A slip on day one would otherwise leave the total at 0 while the new run
+  // counts up; the current run is vape-free time by definition.
+  const totalVapeFreeMs = Math.max(currentRunMs, now - quitMs - slipDays * MS_PER_DAY)
 
   return { currentRunMs, longestRunMs, totalVapeFreeMs, slipDays }
 }

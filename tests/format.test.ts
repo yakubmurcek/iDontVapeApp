@@ -9,6 +9,16 @@ describe('parseAmount', () => {
     expect(parseAmount('')).toBeNull()
     expect(parseAmount('.')).toBeNull()
   })
+
+  it('reads thousands separators in either notation', () => {
+    expect(parseAmount('1,000')).toBe(1000)
+    expect(parseAmount('1.000')).toBe(1000)
+    expect(parseAmount('1 000 Kč')).toBe(1000)
+    expect(parseAmount('1,234.50')).toBe(1234.5)
+    expect(parseAmount('1.234,50')).toBe(1234.5)
+    expect(parseAmount('1,000,000')).toBe(1000000)
+    expect(parseAmount('12.5')).toBe(12.5)
+  })
 })
 
 describe('formatHourRange', () => {

@@ -7,14 +7,13 @@ import { SubscriptionTracker } from '@/components/SubscriptionTracker'
 import { SuperwallEventTracker } from '@/components/SuperwallEventTracker'
 import { Colors } from '@/constants/Colors'
 import { useSettingsStore } from '@/store/settingsStore'
-import { useUserStore } from '@/store/userStore'
+import { backfillFirstOnboarding, useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { initAnalytics } from '@/utils/analyticsBootstrap'
 import { navigationIntegration } from '@/utils/crashReporting'
 import { routeForNotification } from '@/utils/notificationRoutes'
 import { syncNotifications } from '@/utils/notificationSync'
 import {
-  cancelAllNotifications,
   consumeColdStartNotificationResponse,
   markNotificationHandled,
   getPermissionGranted,
@@ -99,6 +98,7 @@ function RootLayout() {
       if (!useUserStore.persist.hasHydrated()) return
       if (!useSettingsStore.persist.hasHydrated()) return
       bootstrapRan = true
+      backfillFirstOnboarding()
       void syncNotifications()
     }
     runInitialBootstrap()
@@ -109,15 +109,12 @@ function RootLayout() {
     // a toggle to subscribers, hence the bootstrapRan guard).
     const unsubscribe = useSettingsStore.subscribe((state, prev) => {
       if (!bootstrapRan) return
-      const turnedOff = !state.notificationsEnabled && prev.notificationsEnabled
       const changed =
         state.notificationsEnabled !== prev.notificationsEnabled ||
         state.dailyReminderTime !== prev.dailyReminderTime
-      if (turnedOff) {
-        cancelAllNotifications().catch(() => {})
-      } else if (changed) {
-        void syncNotifications()
-      }
+      // Turning off goes through the same queue, so an in-flight run cannot
+      // re-schedule after the cancel.
+      if (changed) void syncNotifications()
     })
 
     // A tapped notification. Routing to a modal is safe because the gate in

@@ -166,3 +166,13 @@ export const useUserStore = create<UserState>()(
     },
   ),
 )
+
+/**
+ * Users who onboarded before the free window existed have no
+ * `firstOnboardedAt`. Without this, "Reset all data" and a second onboarding
+ * would hand them a fresh 72 hours. Call once both stores have hydrated.
+ */
+export function backfillFirstOnboarding(): void {
+  const onboardedAt = useUserStore.getState().onboardedAt
+  if (onboardedAt) useSettingsStore.getState().recordFirstOnboarding(onboardedAt)
+}

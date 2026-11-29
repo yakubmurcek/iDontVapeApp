@@ -35,6 +35,16 @@ describe('computeQuitStats', () => {
     expect(s.slipDays).toBe(1)
   })
 
+  it('never shows a total below the current run (slip on day one)', () => {
+    const s = computeQuitStats({
+      quitDate: quit.toISOString(),
+      slipDates: [at(0, 5).toISOString()],
+      now: at(0, 20),
+    })
+    expect(s.currentRunMs).toBe(15 * MS_PER_HOUR)
+    expect(s.totalVapeFreeMs).toBe(15 * MS_PER_HOUR)
+  })
+
   it('counts two slips on the same day as one lost day', () => {
     const s = computeQuitStats({
       quitDate: quit.toISOString(),
@@ -71,7 +81,8 @@ describe('computeQuitStats', () => {
       slipDates: [at(0, 1).toISOString()],
       now: at(0, 5),
     })
-    expect(s.totalVapeFreeMs).toBe(0)
+    // Never negative, and never below the 4 h run since the slip.
+    expect(s.totalVapeFreeMs).toBe(4 * MS_PER_HOUR)
   })
 })
 

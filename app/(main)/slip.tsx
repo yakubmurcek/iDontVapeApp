@@ -13,7 +13,7 @@ import { CRAVING_TRIGGERS, type CravingTrigger } from '@/store/logsStore'
 import { useUserStore } from '@/store/userStore'
 import { deviceLocale } from '@/utils/locale'
 import { syncNotifications } from '@/utils/notificationSync'
-import { MS_PER_DAY, formatMoney } from '@/utils/quit'
+import { MS_PER_DAY, computeQuitStats, formatMoney, moneySaved } from '@/utils/quit'
 import { useRouter } from 'expo-router'
 import React, { useState } from 'react'
 import { StyleSheet, Text, TextInput, View } from 'react-native'
@@ -23,11 +23,20 @@ export default function Slip() {
   const quit = useQuit()
   const recordSlip = useUserStore((s) => s.recordSlip)
   const userTriggers = useUserStore((s) => s.triggers)
+  const quitDate = useUserStore((s) => s.quitDate)
   const [trigger, setTrigger] = useState<CravingTrigger | null>(null)
   const [note, setNote] = useState('')
   const [saved, setSaved] = useState(false)
 
-  const totalDays = Math.floor(quit.totalVapeFreeMs / MS_PER_DAY)
+  // What the totals will be once this slip is saved: a slip day does not count
+  // as vape-free, so show the after numbers, not today's.
+  const after = computeQuitStats({
+    quitDate,
+    slipDates: [...quit.slipDates, quit.now.toISOString()],
+    now: quit.now,
+  })
+  const totalDays = Math.floor(after.totalVapeFreeMs / MS_PER_DAY)
+  const savedAfter = moneySaved(quit.weeklySpend, after.totalVapeFreeMs)
   const options = [
     ...CRAVING_TRIGGERS.filter((t) => userTriggers.includes(t.id)),
     ...CRAVING_TRIGGERS.filter((t) => !userTriggers.includes(t.id)),
@@ -90,12 +99,14 @@ export default function Slip() {
       <View style={styles.compare}>
         <View style={[styles.box, styles.keep]}>
           <Text style={styles.boxLabel}>Stays</Text>
-          <Text style={[styles.boxValue, TABULAR]}>{totalDays} days</Text>
+          <Text style={[styles.boxValue, TABULAR]}>
+            {totalDays} {totalDays === 1 ? 'day' : 'days'}
+          </Text>
           <Text style={styles.boxSub}>vape-free in total</Text>
           {quit.weeklySpend > 0 ? (
             <>
               <Text style={[styles.boxValue, styles.gap, TABULAR]}>
-                {formatMoney(quit.saved, quit.currency, deviceLocale())}
+                {formatMoney(savedAfter, quit.currency, deviceLocale())}
               </Text>
               <Text style={styles.boxSub}>not spent</Text>
             </>

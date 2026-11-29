@@ -171,6 +171,13 @@ export function usePaywallGate() {
     hasCompletedOnboarding,
   ])
 
+  // A subscriber whose status resolved after the free-window decision (a
+  // reinstall, a slow first read) is a subscriber: drop the countdown pill
+  // and the relock at 72 h.
+  useEffect(() => {
+    if (unlockedBy === 'freeWindow' && entitlement === 'ACTIVE') unlock('entitlement')
+  }, [unlockedBy, entitlement, unlock])
+
   // Close the free window on time. iOS pauses JS timers in the background, so
   // the foreground check is what catches a user who comes back on day 4.
   useEffect(() => {
@@ -219,7 +226,14 @@ export function usePaywallGate() {
         // offline-subscriber case this path exists for. Fail-closed is deliberate:
         // "unknown" must never read as entitled, and the subscriber can retry once
         // they are back online.
-        await setSubscriptionStatus(entitlementsToStatus(await getEntitlements()))
+        const next = entitlementsToStatus(await getEntitlements())
+        // An empty local read (offline) must not take a known subscriber back
+        // to INACTIVE and put the wall over an unlocked app (Restore in
+        // Settings runs this path). Expiry still arrives through the SDK's own
+        // status event.
+        const current = useSuperwallStore.getState().subscriptionStatus.status
+        if (current === 'ACTIVE' && next.status !== 'ACTIVE') return
+        await setSubscriptionStatus(next)
       } catch (err) {
         onGateError(err)
       }

@@ -20,6 +20,8 @@ export interface QuitSnapshot extends QuitStats {
   now: Date
   runStart: Date | null
   saved: number
+  /** Slip timestamps (ISO), oldest first. */
+  slipDates: string[]
   weeklySpend: number
   currency: string
 }
@@ -48,6 +50,7 @@ export function useQuit(intervalMs?: number): QuitSnapshot {
       now,
       runStart,
       saved: moneySaved(weeklySpend, stats.totalVapeFreeMs),
+      slipDates,
       weeklySpend,
       currency,
     }
