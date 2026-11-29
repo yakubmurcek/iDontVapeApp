@@ -32,10 +32,13 @@ export function syncFreeWindowAnchor(): Promise<void> {
 
 async function applyAnchor(): Promise<void> {
   let stored: string | null = null
+  let readFailed = false
   try {
     stored = await SecureStore.getItemAsync(KEY, OPTIONS)
   } catch {
-    // Keychain unavailable: AsyncStorage alone still covers "Reset all data".
+    // Keychain unavailable (e.g. a background launch before the first
+    // unlock): AsyncStorage alone still covers "Reset all data".
+    readFailed = true
   }
 
   const settings = useSettingsStore.getState()
@@ -45,5 +48,7 @@ async function applyAnchor(): Promise<void> {
 
   if (settings.firstOnboardedAt !== anchor) settings.setFirstOnboardedAt(anchor)
   if (user.hasCompletedOnboarding && user.onboardedAt !== anchor) user.setOnboardedAt(anchor)
-  if (stored !== anchor) await SecureStore.setItemAsync(KEY, anchor, OPTIONS)
+  // Never write after a failed read: that could replace an older start the
+  // Keychain still holds with this install's newer one.
+  if (!readFailed && stored !== anchor) await SecureStore.setItemAsync(KEY, anchor, OPTIONS)
 }

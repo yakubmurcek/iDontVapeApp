@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: November 4, 2026**
+**Last updated: November 29, 2026**
 
 ## Introduction
 
@@ -21,19 +21,26 @@ described in detail below.
 The following is saved using your device's local storage and is **never
 transmitted to us or to any server we control**:
 
-- **Your vaping history** (collected during onboarding): how long you vaped,
-  nicotine strength, puffs per day, and your estimated spend.
-- **Your recovery data:** quit date, any relapse/restart dates, daily scan
-  results, streaks, and milestones reached.
-- **Your craving and relapse logs:** triggers you tag, HALT check-ins
-  (hungry/angry/lonely/tired), and any **free-text journal notes** you write.
-- **Your personalization:** your stated motivation for quitting, your selected
-  triggers, and your "risk window."
+- **Your quit details** (collected during onboarding): when you last vaped,
+  your weekly spend and currency.
+- **Your progress:** your quit date, any slips you log, daily check-ins
+  (how many cravings, your mood), cravings you got through and what helped,
+  and a savings goal if you set one.
+- **Your notes and triggers:** the triggers you tag and any short notes you
+  write when logging a slip.
+- **Your personalization:** your stated reason for quitting, your selected
+  triggers, and the time of day your cravings usually hit.
 - **Your app settings:** notification preferences, reminder times, and similar.
+
+One item is kept in your iPhone's **Keychain** instead of the app's storage:
+the date and time this iPhone first finished the app's setup. It is used only
+to count the free days before a subscription is needed, so deleting and
+reinstalling the app does not restart them. It contains nothing else and is
+never sent to us.
 
 Some of this is **health-related information** (relating to nicotine use and
 cessation). Because it never leaves your device, you remain in sole control of
-it. Your **journal notes and the detailed contents of your logs are never sent
+it. Your **notes and the detailed contents of your logs are never sent
 off your device.**
 
 ## 2. Anonymous usage analytics (PostHog)
@@ -45,7 +52,7 @@ infrastructure).
 
 **What this includes:**
 
-- Screens you view and features you use (e.g. running a scan, opening the SOS
+- Screens you view and features you use (e.g. logging a check-in, opening the craving
   breathing tool, viewing a citation, tapping share, reaching a milestone).
 - Paywall and subscription interactions (a paywall was shown, dismissed,
   converted, or skipped; your subscription tier changed).
@@ -57,7 +64,7 @@ infrastructure).
 
 - Your name, email, phone number, or any account credentials (the app has no
   accounts or logins).
-- The **content of your journal entries or notes.**
+- The **content of your notes or your reason for quitting.**
 - Your precise or approximate **location.** We explicitly disable PostHog's
   IP-based geolocation, so we do not collect or store your location or IP-derived
   region.
@@ -99,7 +106,7 @@ This data is processed on Sentry's **European (EU) infrastructure.**
 **What this never includes:**
 
 - Your name, email, or any account credentials (the app has no accounts).
-- The **content of your journal entries or notes.**
+- The **content of your notes or your reason for quitting.**
 - Your **IP address** — we disable Sentry's collection of it — and we capture
   **no screenshots and no session recordings.**
 
@@ -146,8 +153,10 @@ port, or object to the processing of your personal data, and to withdraw consent
 
 Because of how the app is built, you can exercise these directly:
 
-- **Local data:** delete the app or clear its data in your device settings to
-  permanently erase everything stored on the device.
+- **Local data:** delete the app or use **Settings → Reset all data** to
+  permanently erase your quit data, logs and notes from the device. The single
+  setup timestamp in the Keychain (section 1) stays, because iOS keeps Keychain
+  items after an app is deleted; it holds no other information.
 - **Analytics & crash diagnostics:** turn these off in **Settings → Privacy** to
   stop collection and reset the anonymous profile.
 
@@ -159,8 +168,9 @@ information.
 
 ## 8. Data retention
 
-- **On-device data** remains until you delete it, clear app data, or uninstall
-  the app.
+- **On-device data** remains until you delete it, reset the app's data, or
+  uninstall the app. The setup timestamp in the Keychain remains on the iPhone
+  after uninstalling.
 - **Analytics events** are retained by PostHog for our analysis and may be
   deleted in bulk; they contain no information identifying you.
 - **Crash diagnostics** are retained by Sentry for a limited period for
@@ -168,7 +178,7 @@ information.
 
 ## 9. Data security
 
-Your on-device data (including any journal notes and quit-motivation text) is
+Your on-device data (including your notes and your reason for quitting) is
 kept in the app's private, sandboxed storage and protected by your operating
 system's device-level encryption. On modern devices this encryption is tied to
 your device lock — your passcode, and Face ID or Touch ID where you've enabled
@@ -180,8 +190,7 @@ connections.
 
 ## 10. Children's privacy
 
-The app addresses nicotine cessation and is **not directed to children under
-13.** It is rated 12+ on the App Store. We do not knowingly collect personal
+The app addresses nicotine cessation and is **not directed to children under 13.** It is rated 12+ on the App Store. We do not knowingly collect personal
 information from children under 13. If you believe a child has provided us
 information, contact us and we will address it.
 

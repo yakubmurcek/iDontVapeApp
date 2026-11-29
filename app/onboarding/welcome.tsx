@@ -25,7 +25,7 @@ export default function Welcome() {
     hoursLeft === null
       ? `5 short questions. The app is free for your first ${FREE_DAYS} days.`
       : hoursLeft > 0
-        ? `5 short questions. You still have ${hoursLeft > 24 ? `${Math.ceil(hoursLeft / 24)} days` : `${hoursLeft} hours`} free on this iPhone.`
+        ? `5 short questions. You still have ${formatFreeLeft(hoursLeft)} free on this iPhone.`
         : `5 short questions. You've used the ${FREE_DAYS} free days on this iPhone, so the app will ask you to subscribe.`
 
   return (
@@ -103,3 +103,12 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: 24, paddingBottom: 8, gap: 12 },
   fine: { color: Colors.textFaint, fontSize: 13, textAlign: 'center' },
 })
+
+/** Never overstates: 25 hours is "1 day", 47 is "1 day", 1 is "1 hour". */
+function formatFreeLeft(hours: number): string {
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24)
+    return days === 1 ? 'about 1 day' : `about ${days} days`
+  }
+  return hours === 1 ? '1 hour' : `${hours} hours`
+}
