@@ -145,6 +145,7 @@ Phase 0 status (2026-11-29):
 - External group "Quitters beta" exists with a 30-person public link, build 11 attached.
   The link only works after Beta App Review, which needs the owner's review contact details
   (name, phone, email) and a beta description.
+  Owner said "not yet" to submitting it (2026-11-29); held until he says go.
 - Simulator loop: `eas build --profile simulator` + `.env.local` with
   `EXPO_PUBLIC_DEV_SKIP_PAYWALL=1` + Metro. Installed and connected; driving it needs the
   owner to grant the simulator panel access once. The "before" screenshots wait on that.
