@@ -27,6 +27,8 @@ describe('parseAmount', () => {
     expect(parseAmount('12,')).toBe(12)
     expect(parseAmount('1.2.3')).toBeNull()
     expect(parseAmount('1234.567')).toBe(1234.567)
+    expect(parseAmount('1,00,000')).toBe(100000)
+    expect(parseAmount('10,00,000.50')).toBe(1000000.5)
   })
 })
 

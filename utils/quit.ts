@@ -68,7 +68,8 @@ export function computeQuitStats(input: {
     const slip = boundaries[i]
     const d = new Date(slip)
     const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-    lostMs += slip - Math.max(midnight, boundaries[i - 1])
+    // Capped: the day the clocks go back has 25 hours.
+    lostMs += Math.min(MS_PER_DAY, slip - Math.max(midnight, boundaries[i - 1]))
   }
   const totalVapeFreeMs = Math.max(0, now - quitMs - lostMs)
 

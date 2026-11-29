@@ -30,10 +30,17 @@ export function parseAmount(text: string): number | null {
   return Number.isFinite(value) ? value : null
 }
 
-/** "1", "234", "567" style groups: a 1-3 digit head without a leading 0, then 3-digit groups. */
+/**
+ * Digit groups split at a thousands separator: a 1-3 digit head without a
+ * leading 0, then 3-digit groups ("1,234,567"), or Indian lakh grouping with
+ * 2-digit groups before the last 3 ("1,00,000").
+ */
 function isThousandsGrouped(parts: string[]): boolean {
   if (parts.length < 2) return parts.length === 1
-  return /^[1-9]\d{0,2}$/.test(parts[0]) && parts.slice(1).every((p) => /^\d{3}$/.test(p))
+  const [head, ...groups] = parts
+  if (!/^[1-9]\d{0,2}$/.test(head) || !/^\d{3}$/.test(groups[groups.length - 1])) return false
+  const middle = groups.slice(0, -1)
+  return middle.every((g) => /^\d{3}$/.test(g)) || middle.every((g) => /^\d{2}$/.test(g))
 }
 
 /** 18, 22 -> "6pm–10pm"; wraps midnight fine (22, 5 -> "10pm–5am"). */

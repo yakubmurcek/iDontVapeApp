@@ -35,3 +35,18 @@ describe('day stepping across daylight saving', () => {
     expect(checkInStreak(logs, now)).toBe(2)
   })
 })
+
+describe('slip cost across daylight saving', () => {
+  it('never charges more than one day on the 25 hour day', async () => {
+    const { computeQuitStats, MS_PER_DAY } = await import('../utils/quit')
+    const quit = new Date(2026, 9, 20, 9, 0)
+    const slip = new Date(2026, 9, 25, 23, 30)
+    const now = new Date(2026, 9, 26, 9, 0)
+    const s = computeQuitStats({
+      quitDate: quit.toISOString(),
+      slipDates: [slip.toISOString()],
+      now,
+    })
+    expect(now.getTime() - quit.getTime() - s.totalVapeFreeMs).toBe(MS_PER_DAY)
+  })
+})
