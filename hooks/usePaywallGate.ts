@@ -109,6 +109,7 @@ export function usePaywallGate() {
   useEffect(() => {
     if (entitlementResolved) return
     if (isDevGateBypass(__DEV__, process.env.EXPO_PUBLIC_DEV_SKIP_PAYWALL)) {
+      console.warn('[paywall] gate skipped: EXPO_PUBLIC_DEV_SKIP_PAYWALL=1 (dev only)')
       markResolved()
       unlock()
       return
