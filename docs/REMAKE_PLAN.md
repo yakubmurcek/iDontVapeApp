@@ -44,7 +44,8 @@ build on this machine and the TestFlight ones expired. Phase 0 fixes that.
 8. **The paywall meets the user before the product does.** Hard wall, no trial, right after a
    founder note that calls other apps a "money grab". Notification permission is asked before
    the wall, so people who do not pay get the full reminder schedule and every tap lands on the
-   wall. Restore Purchases is only reachable from an error screen.
+   wall. Outside the paywall itself (which has Restore), Restore Purchases is only reachable
+   from an error screen.
 9. **Table stakes are missing.** No widget, no lock screen presence, no backdated quit date, no
    profile edit, no rating prompt, English and USD only.
 
@@ -74,7 +75,37 @@ Reading:
 - AppGoblin puts the seven-year category leader under $10k a month (a third-party bucket, not
   a measured figure). A newcomer that works should expect hundreds of dollars a month, not
   thousands. This is a side bet.
-- Not checked: how Exhale got its installs, and whether its wall is hard. Phase 0.
+- Not checked: how Exhale got its installs.
+
+### Phase 0 findings (2026-11-29)
+
+Prices, from each app's US App Store page and, for this app, the App Store Connect API:
+
+| App                     | Monthly         | Yearly           | Other                      |
+| ----------------------- | --------------- | ---------------- | -------------------------- |
+| **I Don't Vape (live)** | **$7.99**       | **$49.99**       | no trial                   |
+| Exhale                  | $9.99 to $12.99 | $24.99 to $49.99 | $4.99 weekly; hard paywall |
+| Quit Vaping (Kopp)      | $19.99          | $99.99           | 6 months $64.99; freemium  |
+
+What users say (newest 50 Kopp reviews, newest 6 Exhale reviews, US store RSS):
+
+- The loudest complaint in both: **paying before seeing anything**, and "it tells you how
+  much you save, then charges you". Kopp: 16 of 50 recent reviews are one star, about half
+  of those on price or paywall, most of the rest on a crashing update.
+- Exhale has a hard paywall and still reached 318 ratings in nine months, so a hard wall is
+  not fatal; its one-star reviews are about the wall and screens stuck after paying.
+- Praise goes to: seeing progress day by day, the community, encouragement messages, and
+  "for free". A wrong relapse reset ("it said I caved... and reset my progress") makes people
+  sad and angry.
+
+r/QuitVaping (live rules and newest posts, `reddit` command):
+
+- Rule 4 bans advertising. An indie quit app post on 2026-11-28 was removed by the mods 17
+  minutes after posting ("without moderator approval"). Three indie quit apps posted there
+  in five days; two of them are free forever. Recruitment there needs mod approval first.
+
+What this changes: the 72-hour free start in Phase 3 now has user evidence behind it, and
+"free for life" competitors on Reddit mean the paid app has to show its value before asking.
 
 ## 4. The remake
 
@@ -88,9 +119,11 @@ and gets you through the next craving.**
 ### Phase 0: see it and measure it (1 day)
 
 - EAS build to TestFlight and to the owner's phone; screenshot every screen as the "before".
-- Read PostHog and Superwall for any data that exists.
+- PostHog and Superwall: skipped. No build has been live since Aug 1 and the app never
+  reached the store, so there is no real-user data to read.
 - Tear down Exhale and Quit Vaping (Kopp): onboarding, wall, price, first week of notifications.
-- Recruit 10 real vapers for TestFlight now (r/QuitVaping, friends). They test every phase.
+- Recruit 10 real vapers for TestFlight now (people he knows; r/QuitVaping only after mod
+  approval, draft in `docs/outreach/2026-11-tester-recruitment.md`). They test every phase.
   This is the step skipped since June; it starts on day 1 and runs alongside the build.
 
 ### Phase 1: the honest core (about 1 week)
@@ -126,8 +159,9 @@ and gets you through the next craving.**
   right after calibration". Nobody has ever reached either wall, so this is a judgement, not
   data; Superwall can A/B it against the hard wall once there is traffic.
 - Notification permission asked after the first check-in, not before the wall.
-- Prices: start at the playbook's $4.99 a month and $29.99 a year. Verify against Exhale's
-  live prices in Phase 0.
+- Prices: keep the live $7.99 a month and $49.99 a year. They already sit below Exhale and
+  Kopp; what reviews punish is paying before seeing value, which the free 72 hours answers.
+  Changing price is the owner's call.
 - Listing: captioned screenshots, a 15 second preview video, description that matches the
   build. Run `scripts/check-legal-links.sh`, check the layout on an iPad-size screen.
 - Submit for review: owner taps submit.
@@ -136,7 +170,7 @@ and gets you through the next craving.**
 
 - The 10 testers: watch who opens on day 2 and day 7, ask what they would pay.
 - TikTok slideshows on the same pipeline as Sleep Like CEO, hero visual first.
-- One honest founder post in r/QuitVaping once the app is live.
+- One honest founder post in r/QuitVaping once the app is live, with mod approval first.
 - Stop rule: 30 days after going live, fewer than 100 downloads or zero paying users means
   the app is parked for good and the shell is reused elsewhere.
 
