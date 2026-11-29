@@ -126,6 +126,17 @@ and gets you through the next craving.**
   approval, draft in `docs/outreach/2026-11-tester-recruitment.md`). They test every phase.
   This is the step skipped since June; it starts on day 1 and runs alongside the build.
 
+Phase 0 status (2026-11-29):
+
+- Build 11 (current `dev` code) is on TestFlight for the internal team, so the owner can
+  update it on his phone now.
+- External group "Quitters beta" exists with a 30-person public link, build 11 attached.
+  The link only works after Beta App Review, which needs the owner's review contact details
+  (name, phone, email) and a beta description.
+- Simulator loop: `eas build --profile simulator` + `.env.local` with
+  `EXPO_PUBLIC_DEV_SKIP_PAYWALL=1` + Metro. Installed and connected; driving it needs the
+  owner to grant the simulator panel access once. The "before" screenshots wait on that.
+
 ### Phase 1: the honest core (about 1 week)
 
 - Onboarding down to 5 screens: quit date (can be in the past), what you vape and how much,
