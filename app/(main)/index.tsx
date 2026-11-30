@@ -193,21 +193,24 @@ export default function Today() {
               </View>
             </Animated.View>
 
-            <Animated.View
-              entering={enter(1)}
-              style={[styles.headline, headlineStyle]}
-              accessible
-              accessibilityRole="header"
-              accessibilityLabel={`I haven't vaped in ${count}`}
-            >
-              <Text style={styles.kicker}>I haven&apos;t vaped in</Text>
-              <Text
-                style={[styles.big, TABULAR]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
+            {/* Entrance on the outer view, scroll parallax on the inner one:
+                both set opacity and transform. */}
+            <Animated.View entering={enter(1)}>
+              <Animated.View
+                style={[styles.headline, headlineStyle]}
+                accessible
+                accessibilityRole="header"
+                accessibilityLabel={`I haven't vaped in ${count}`}
               >
-                {shownCount}
-              </Text>
+                <Text style={styles.kicker}>I haven&apos;t vaped in</Text>
+                <Text
+                  style={[styles.big, TABULAR]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {shownCount}
+                </Text>
+              </Animated.View>
             </Animated.View>
 
             <Animated.View

@@ -37,16 +37,23 @@ export function PressableScale({
 }: PressableScaleProps) {
   const reduceMotion = useReducedMotion()
   const scale = useSharedValue(1)
-  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
+  const dim = useSharedValue(1)
+  const animated = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+    opacity: dim.value,
+  }))
 
   return (
     <AnimatedPressable
       {...rest}
       onPressIn={(e) => {
-        if (!reduceMotion) scale.value = withSpring(scaleTo, PRESS_IN)
+        // Reduce Motion: dim instead of squish, so the press still shows.
+        if (reduceMotion) dim.value = 0.6
+        else scale.value = withSpring(scaleTo, PRESS_IN)
         onPressIn?.(e)
       }}
       onPressOut={(e) => {
+        dim.value = 1
         scale.value = reduceMotion ? 1 : withSpring(1, RELEASE)
         onPressOut?.(e)
       }}

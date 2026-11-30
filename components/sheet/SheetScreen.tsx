@@ -7,8 +7,9 @@ import { Colors, Night, Rounded } from '@/constants/Colors'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import { X } from 'lucide-react-native'
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -46,6 +47,16 @@ export function SheetScreen({
   const insets = useSafeAreaInsets()
   // Without a footer the list runs under the home bar and fades out there.
   const underHomeBar = scroll && !footer
+  // The fade would sit on the keyboard's top edge and hide the field being typed in.
+  const [keyboardUp, setKeyboardUp] = useState(false)
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardWillShow', () => setKeyboardUp(true))
+    const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboardUp(false))
+    return () => {
+      show.remove()
+      hide.remove()
+    }
+  }, [])
 
   return (
     <SafeAreaView
@@ -104,7 +115,7 @@ export function SheetScreen({
             </Animated.View>
           )}
         </Body>
-        {underHomeBar ? (
+        {underHomeBar && !keyboardUp ? (
           // Content fades out at the bottom edge instead of a hard cut.
           <LinearGradient
             pointerEvents="none"

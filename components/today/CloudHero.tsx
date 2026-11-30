@@ -58,7 +58,7 @@ export function CloudHero({ width, scrollY }: { width: number; scrollY?: SharedV
     if (y < 0) {
       // Pulled down: grow from the bottom edge so the cloud stays seated.
       const grow = 1 + -y / (height * 1.6)
-      return { transform: [{ translateY: y * 0.5 }, { scale: grow }] }
+      return { transform: [{ translateY: y * 0.5 }, { scale: grow }], opacity: 1 }
     }
     return {
       transform: [{ translateY: y * 0.38 }],
