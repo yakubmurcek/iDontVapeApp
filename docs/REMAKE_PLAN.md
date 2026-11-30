@@ -267,3 +267,15 @@ placement as a hard gate. Notification permission asked after the first check-in
 - App Store Connect: en-US subtitle, promotional text, keywords and description replaced on
   version 1.0 (state REJECTED, not resubmitted). Support URL is the site root; `/support` and
   `/terms` return 404 on the legal site.
+
+2026-11-30
+
+- Owner on the remade look: "templatish", not improved over the old one. The Phase 2 step
+  (show 2-3 looks before building) had been skipped; done now with home screen mockups.
+- Reference set (App Store, US): Finch, Sunflower, Sobo and Exhale win with a character;
+  Opal (Apple Design Award) with dark glass; Nomo is the plain dark ring we had.
+- Owner picks: **A (bright, friendly, cloud character) is the direction**; likes its personal
+  tone and the cloud graphics. B (dark glass orb) "cool but not polished", the orb means nothing.
+  The current dark look "not that bad, but templatish". C (cream, serif, arch) rejected outright.
+- Next: refine A (cloud that changes with each stage; try a dark-mode version) before restyling
+  every screen.
