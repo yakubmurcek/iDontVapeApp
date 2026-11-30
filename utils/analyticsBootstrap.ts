@@ -14,7 +14,13 @@
 
 import { useSettingsStore } from '@/store/settingsStore'
 import { getSlipDates, useUserStore } from '@/store/userStore'
-import { ANALYTICS_EVENTS, register, setAnalyticsConsent, track, unregister } from '@/utils/analytics'
+import {
+  ANALYTICS_EVENTS,
+  register,
+  setAnalyticsConsent,
+  track,
+  unregister,
+} from '@/utils/analytics'
 import { type AnalyticsConsent, bucketDaysClean, resolveInitialConsent } from '@/utils/consent'
 import { initSentry, setCrashReportingConsent } from '@/utils/crashReporting'
 import { emitInstallOnce } from '@/utils/installEvent'
