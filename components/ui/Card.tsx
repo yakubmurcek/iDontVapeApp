@@ -1,4 +1,4 @@
-import { Colors, Radius } from '@/constants/Colors'
+import { Colors, Radius, Rounded } from '@/constants/Colors'
 import React from 'react'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 
@@ -24,12 +24,13 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.border,
-    padding: 20,
+    padding: 18,
   },
   label: {
+    ...Rounded,
     color: Colors.textFaint,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '800',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
     marginBottom: 10,

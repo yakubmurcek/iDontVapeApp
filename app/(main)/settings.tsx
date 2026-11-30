@@ -5,7 +5,7 @@
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Card } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
-import { Colors, Radius, TABULAR } from '@/constants/Colors'
+import { Colors, Radius, TABULAR, Rounded } from '@/constants/Colors'
 import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants/links'
 import { useRestorePurchases } from '@/hooks/useRestorePurchases'
 import { RISK_WINDOWS, ONBOARDING_MOTIVATION_MAX_LENGTH } from '@/store/onboardingStore'
@@ -146,7 +146,7 @@ export default function SettingsScreen() {
             returnKeyType="done"
             placeholder="0"
             placeholderTextColor={Colors.textFaint}
-            style={[styles.input, styles.flex, TABULAR]}
+            style={[styles.input, styles.inRow, styles.flex, TABULAR]}
             accessibilityLabel="Weekly spend"
           />
           <Text style={styles.code}>{user.currency}</Text>
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   disabled: { opacity: 0.35 },
-  date: { color: Colors.text, fontSize: 18, fontWeight: '600' },
+  date: { ...Rounded, color: Colors.text, fontSize: 18, fontWeight: '800' },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -385,6 +385,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
+  /** Inside inputRow, which already draws the field's background. */
+  inRow: { backgroundColor: 'transparent' },
   multi: { minHeight: 72, textAlignVertical: 'top' },
   code: { color: Colors.textMuted, fontSize: 15, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

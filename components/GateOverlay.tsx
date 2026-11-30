@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(15, 18, 20, 0.35)',
+    backgroundColor: 'rgba(13, 29, 73, 0.35)',
   },
   box: { width: '82%', gap: 12 },
   text: { color: Colors.text, fontSize: 16, lineHeight: 23, textAlign: 'center', marginBottom: 8 },

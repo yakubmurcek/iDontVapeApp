@@ -160,3 +160,32 @@ export function earliestIso(...values: (string | null | undefined)[]): string | 
   }
   return best ? best.iso : null
 }
+
+/** Day counts the home screen's day ring fills toward, in order. */
+export const DAY_MILESTONES = [1, 3, 7, 14, 21, 30, 60, 90, 180, 365] as const
+/** Beaten-craving counts the craving ring fills toward, in order. */
+export const CRAVING_MILESTONES = [1, 3, 5, 10, 25, 50, 100, 250, 500, 1000] as const
+
+/**
+ * The next milestone strictly above `value` from `steps`. Past the last step
+ * it keeps adding the last step (365 → 730 → 1095 days).
+ */
+export function nextMilestone(value: number, steps: readonly number[]): number {
+  const found = steps.find((s) => s > value)
+  if (found !== undefined) return found
+  const last = steps[steps.length - 1] ?? 1
+  return (Math.floor(value / last) + 1) * last
+}
+
+/** The next "round" money amount above `value`: 1, 2, 5, 10, 20, 50, 100, ... */
+export function nextRoundAmount(value: number): number {
+  if (!(value > 0)) return 10
+  if (!Number.isFinite(value)) return value
+  let magnitude = 10 ** Math.floor(Math.log10(value))
+  for (;;) {
+    for (const m of [1, 2, 5]) {
+      if (m * magnitude > value) return m * magnitude
+    }
+    magnitude *= 10
+  }
+}

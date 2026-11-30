@@ -267,3 +267,38 @@ placement as a hard gate. Notification permission asked after the first check-in
 - App Store Connect: en-US subtitle, promotional text, keywords and description replaced on
   version 1.0 (state REJECTED, not resubmitted). Support URL is the site root; `/support` and
   `/terms` return 404 on the legal site.
+
+2026-11-30
+
+- Owner on the remade look: "templatish", not improved over the old one. The Phase 2 step
+  (show 2-3 looks before building) had been skipped; done now with home screen mockups.
+- Reference set (App Store, US): Finch, Sunflower, Sobo and Exhale win with a character;
+  Opal (Apple Design Award) with dark glass; Nomo is the plain dark ring we had.
+- Owner picks: **A (bright, friendly, cloud character) is the direction**; likes its personal
+  tone and the cloud graphics. B (dark glass orb) "cool but not polished", the orb means nothing.
+  The current dark look "not that bad, but templatish". C (cream, serif, arch) rejected outright.
+- Next: refine A (cloud that changes with each stage; try a dark-mode version) before restyling
+  every screen.
+- **Parked idea, owner likes it ("super cool, we might switch to it"): the breath bubble.**
+  Look B's glass orb, given a meaning: a glass bubble of your breath, full of grey smoke on
+  day 1, thinner smoke at every stage, clear glass with light inside by day 90. Same stage
+  story as the A cloud, in the premium dark-glass style (Opal). Candidate for a later switch,
+  a premium theme, or the share card. Mockups: `docs/design/2026-11-looks/` (b-glass-orb.png is
+  the orb before it had a meaning; a-day, a-night, a-cloud-stages are the current direction).
+- Owner's own generated reference (`docs/design/2026-11-looks/ref-3d-night-owner.webp`): soft 3D
+  fluffy cloud resting on a rock under a dusk sky. He is torn between it and the flat 2D cloud.
+  Recommendation: the 3D scene as pre-rendered stage images (edits of the same image, prompts in
+  `prompts.md`), animated lightly in the app (breathing, drifting stars); real data only.
+- Owner idea: blend the app name into the counter ("I don't vape … for 12 days"). Native-English
+  catch: "I don't vape for 12 days" reads as a plan, not a streak. Proposed wording: "I don't
+  vape." then big "12 days" then "and counting". Awaiting his pick.
+- Owner: "puffs avoided" is fine if onboarding asks puffs per day (an estimate from their own
+  answer, like money). "Health gained" stays out (no basis). He wants real animation, so the
+  hero likely gets rebuilt in code or as rendered loops, not static images. He also asks whether
+  dropping the Bio-Twin was right; open question to him (cloud vs an honest 3D body/lungs that
+  follows the research timeline, no scan and no percentages).
+- **Decided 2026-11-30 (owner):** the cloud stays the hero (not the body); the 3D scene look from
+  his reference wins over the flat 2D cartoon; he generates the 5 stage images from the edit
+  prompts. Build order: home screen first, shown to him, then every other screen. Hero = stage
+  image with light code animation (breathing, drifting stars); a puffs-per-day onboarding
+  question feeds "puffs avoided".

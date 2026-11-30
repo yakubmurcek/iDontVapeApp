@@ -2,7 +2,8 @@
  * Frame for the modal screens (check-in, SOS, slip, progress, log,
  * settings): a grab bar, a title with a close button, and a scroll body.
  */
-import { Colors } from '@/constants/Colors'
+import { Sky } from '@/components/ui/Sky'
+import { Colors, Rounded } from '@/constants/Colors'
 import { useRouter } from 'expo-router'
 import { X } from 'lucide-react-native'
 import React from 'react'
@@ -46,6 +47,7 @@ export function SheetScreen({
       style={styles.safe}
       edges={['bottom']}
     >
+      <Sky />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -113,11 +115,11 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 8,
   },
-  title: { color: Colors.text, fontSize: 22, fontWeight: '700', flex: 1 },
+  title: { ...Rounded, color: Colors.text, fontSize: 24, fontWeight: '800', flex: 1 },
   close: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: Colors.surfaceRaised,
     alignItems: 'center',
     justifyContent: 'center',

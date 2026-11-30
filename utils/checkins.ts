@@ -25,11 +25,11 @@ export interface CravingDay {
  * Local noon `n` calendar days before `date`. Stepping by 24 h breaks on
  * daylight-saving days (a day repeats or is skipped near midnight).
  */
-function daysBefore(date: Date, n: number): Date {
+export function daysBefore(date: Date, n: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() - n, 12)
 }
 
-const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+export const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 /** The last `days` local days, oldest first, with that day's craving bucket. */
 export function cravingSeries(

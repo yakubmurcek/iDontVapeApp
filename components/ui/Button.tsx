@@ -1,8 +1,8 @@
 /**
- * Button: one primary style (mint), a quiet secondary, a text-only ghost and a
+ * Button: one primary style (lilac), a quiet secondary, a text-only ghost and a
  * destructive variant. Big hit targets; haptic on press.
  */
-import { Colors, Radius } from '@/constants/Colors'
+import { Colors, Radius, Rounded } from '@/constants/Colors'
 import * as Haptics from 'expo-haptics'
 import React from 'react'
 import {
@@ -91,24 +91,24 @@ const PALETTES: Record<ButtonVariant, { bg: string; fg: string; border: string }
   primary: { bg: Colors.accent, fg: Colors.onAccent, border: Colors.accent },
   secondary: { bg: Colors.surfaceRaised, fg: Colors.text, border: Colors.border },
   ghost: { bg: 'transparent', fg: Colors.textMuted, border: 'transparent' },
-  danger: { bg: 'transparent', fg: Colors.danger, border: 'rgba(232, 104, 93, 0.4)' },
-  warm: { bg: Colors.warmDim, fg: Colors.warm, border: 'rgba(240, 179, 106, 0.3)' },
+  danger: { bg: 'transparent', fg: Colors.danger, border: 'rgba(255, 138, 128, 0.4)' },
+  warm: { bg: Colors.warmDim, fg: Colors.warm, border: 'rgba(255, 201, 168, 0.35)' },
 }
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 52,
-    paddingHorizontal: 20,
-    borderRadius: Radius.md,
+    minHeight: 54,
+    paddingHorizontal: 22,
+    borderRadius: Radius.pill,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  large: { minHeight: 60, borderRadius: Radius.lg },
-  pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
+  large: { minHeight: 62 },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
   disabled: { opacity: 0.4 },
-  text: { fontSize: 16, fontWeight: '600' },
-  textLarge: { fontSize: 18 },
+  text: { ...Rounded, fontSize: 17, fontWeight: '800' },
+  textLarge: { fontSize: 19 },
 })

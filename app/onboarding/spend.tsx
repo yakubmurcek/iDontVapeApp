@@ -1,6 +1,6 @@
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Chip } from '@/components/ui/Chip'
-import { Colors, Radius, TABULAR } from '@/constants/Colors'
+import { Colors, Radius, Rounded, TABULAR } from '@/constants/Colors'
 import { useOnboardingStore } from '@/store/onboardingStore'
 import { parseAmount } from '@/utils/format'
 import { deviceCurrency } from '@/utils/locale'
@@ -84,13 +84,20 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#171B1E',
+    backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.borderStrong,
     paddingHorizontal: 20,
   },
-  input: { flex: 1, color: Colors.text, fontSize: 40, fontWeight: '700', paddingVertical: 16 },
+  input: {
+    ...Rounded,
+    flex: 1,
+    color: Colors.text,
+    fontSize: 40,
+    fontWeight: '800',
+    paddingVertical: 16,
+  },
   code: { color: Colors.textMuted, fontSize: 20, fontWeight: '600' },
   per: { color: Colors.textFaint, fontSize: 14, marginTop: 8, marginLeft: 4 },
   currencies: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 24 },

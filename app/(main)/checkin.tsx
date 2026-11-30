@@ -5,8 +5,8 @@
  */
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
-import { Chip } from '@/components/ui/Chip'
-import { Colors } from '@/constants/Colors'
+import { PickTile } from '@/components/checkin/PickTile'
+import { Colors, Night, Rounded } from '@/constants/Colors'
 import {
   CRAVING_BUCKETS,
   MOODS,
@@ -20,9 +20,43 @@ import { checkInForDay } from '@/utils/checkins'
 import { requestPermissions } from '@/utils/notifications'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
-import { Bell } from 'lucide-react-native'
+import {
+  Bell,
+  Cloud,
+  CloudLightning,
+  CloudRain,
+  CloudSun,
+  Sparkles,
+  Sun,
+  type LucideIcon,
+} from 'lucide-react-native'
 import React, { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+
+/** Dots drawn per craving bucket: a picture of "how many", not a number. */
+const CRAVING_DOTS: Record<CravingBucket, number> = { 0: 0, 1: 2, 2: 4, 3: 6 }
+
+/** Mood as weather, so it matches the cloud. */
+const MOOD_LOOK: Record<Mood, { icon: LucideIcon; color: string }> = {
+  1: { icon: CloudLightning, color: Night.cloudGrey },
+  2: { icon: CloudRain, color: Night.lilacStrong },
+  3: { icon: Cloud, color: Night.lilac },
+  4: { icon: CloudSun, color: Colors.success },
+  5: { icon: Sun, color: '#FFD98A' },
+}
+
+function Dots({ count, color }: { count: number; color: string }) {
+  return (
+    <View style={[styles.dots, { width: count === 4 ? 20 : 34 }]}>
+      {Array.from({ length: count }, (_, i) => (
+        <View
+          key={i}
+          style={[styles.dot, { backgroundColor: color }]}
+        />
+      ))}
+    </View>
+  )
+}
 
 export default function CheckIn() {
   const router = useRouter()
@@ -119,31 +153,60 @@ export default function CheckIn() {
       }
     >
       <Text style={styles.q}>Cravings today</Text>
-      <View style={styles.row}>
+      <View
+        style={styles.row}
+        accessibilityRole="radiogroup"
+      >
         {CRAVING_BUCKETS.map((b) => (
-          <Chip
+          <PickTile
             key={b.id}
-            kind="radio"
             label={b.label}
+            color={b.id >= 2 ? Colors.warm : Colors.success}
             selected={cravings === b.id}
             onPress={() => setCravings(b.id)}
-            style={styles.flexChip}
-          />
+          >
+            {b.id === 0 ? (
+              <Sparkles
+                size={26}
+                color={cravings === b.id ? Colors.success : Colors.textMuted}
+                strokeWidth={2.2}
+              />
+            ) : (
+              <Dots
+                count={CRAVING_DOTS[b.id]}
+                color={
+                  cravings === b.id ? (b.id >= 2 ? Colors.warm : Colors.success) : Colors.textMuted
+                }
+              />
+            )}
+          </PickTile>
         ))}
       </View>
 
       <Text style={styles.q}>Mood</Text>
-      <View style={styles.rowNoWrap}>
-        {MOODS.map((m) => (
-          <Chip
-            key={m.id}
-            kind="radio"
-            label={m.label}
-            selected={mood === m.id}
-            onPress={() => setMood(m.id)}
-            style={styles.moodChip}
-          />
-        ))}
+      <View
+        style={styles.row}
+        accessibilityRole="radiogroup"
+      >
+        {MOODS.map((m) => {
+          const look = MOOD_LOOK[m.id]
+          const Icon = look.icon
+          return (
+            <PickTile
+              key={m.id}
+              label={m.label}
+              color={look.color}
+              selected={mood === m.id}
+              onPress={() => setMood(m.id)}
+            >
+              <Icon
+                size={30}
+                color={mood === m.id ? look.color : Colors.textMuted}
+                strokeWidth={2}
+              />
+            </PickTile>
+          )
+        })}
       </View>
 
       <Text style={styles.note}>
@@ -162,14 +225,26 @@ export default function CheckIn() {
 }
 
 const styles = StyleSheet.create({
-  q: { color: Colors.textMuted, fontSize: 15, fontWeight: '600', marginTop: 16, marginBottom: 12 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  flexChip: { flexGrow: 1 },
-  rowNoWrap: { flexDirection: 'row', gap: 6 },
-  moodChip: { flex: 1, paddingHorizontal: 2 },
+  q: {
+    ...Rounded,
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: '800',
+    marginTop: 18,
+    marginBottom: 12,
+  },
+  row: { flexDirection: 'row', gap: 8 },
+  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, justifyContent: 'center' },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   note: { color: Colors.textFaint, fontSize: 14, lineHeight: 20, marginTop: 32 },
   link: { color: Colors.warm, textDecorationLine: 'underline' },
   ask: { alignItems: 'center', paddingTop: 40, gap: 14 },
-  askTitle: { color: Colors.text, fontSize: 24, fontWeight: '700', textAlign: 'center' },
+  askTitle: {
+    ...Rounded,
+    color: Colors.text,
+    fontSize: 24,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
   askText: { color: Colors.textMuted, fontSize: 16, lineHeight: 23, textAlign: 'center' },
 })

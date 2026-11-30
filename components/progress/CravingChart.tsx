@@ -38,7 +38,7 @@ export function CravingChart({ days }: { days: CravingDay[] }) {
                     styles.bar,
                     {
                       height: Math.max(6, ((d.bucket + 0.4) / 3.4) * HEIGHT),
-                      backgroundColor: d.bucket >= 2 ? Colors.warm : Colors.accent,
+                      backgroundColor: d.bucket >= 2 ? Colors.warm : Colors.success,
                     },
                   ]}
                 />
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
   col: { flex: 1, alignItems: 'center' },
   barArea: { height: HEIGHT, justifyContent: 'flex-end', alignItems: 'center', width: '100%' },
-  bar: { width: '70%', borderRadius: 4 },
+  bar: { width: '70%', borderRadius: 8 },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: Colors.borderStrong },
   day: { color: Colors.textFaint, fontSize: 11, marginTop: 6 },
   legend: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },

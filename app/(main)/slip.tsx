@@ -7,7 +7,7 @@ import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
-import { Colors, Radius, TABULAR } from '@/constants/Colors'
+import { Colors, Radius, Rounded, TABULAR } from '@/constants/Colors'
 import { useQuit } from '@/hooks/useQuit'
 import { CRAVING_TRIGGERS, type CravingTrigger } from '@/store/logsStore'
 import { useUserStore } from '@/store/userStore'
@@ -155,24 +155,31 @@ const styles = StyleSheet.create({
   lead: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
   compare: { flexDirection: 'row', gap: 12, marginTop: 20 },
   box: { flex: 1, borderRadius: Radius.lg, padding: 16, borderWidth: 1 },
-  keep: { backgroundColor: Colors.accentDim, borderColor: 'rgba(126, 217, 184, 0.3)' },
-  restart: { backgroundColor: Colors.warmDim, borderColor: 'rgba(240, 179, 106, 0.3)' },
+  keep: { backgroundColor: 'rgba(142, 240, 200, 0.12)', borderColor: 'rgba(142, 240, 200, 0.35)' },
+  restart: { backgroundColor: Colors.warmDim, borderColor: 'rgba(255, 201, 168, 0.35)' },
   boxLabel: {
-    color: Colors.accent,
+    color: Colors.success,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
     marginBottom: 8,
   },
-  boxValue: { color: Colors.text, fontSize: 20, fontWeight: '700' },
+  boxValue: { ...Rounded, color: Colors.text, fontSize: 21, fontWeight: '900' },
   boxSub: { color: Colors.textMuted, fontSize: 13, marginTop: 2 },
   gap: { marginTop: 12 },
-  q: { color: Colors.textMuted, fontSize: 15, fontWeight: '600', marginTop: 28, marginBottom: 12 },
+  q: {
+    ...Rounded,
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: '800',
+    marginTop: 28,
+    marginBottom: 12,
+  },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { marginTop: 24 },
   input: { color: Colors.text, fontSize: 16, paddingVertical: 4 },
   done: { paddingTop: 40, gap: 12 },
-  doneTitle: { color: Colors.text, fontSize: 24, fontWeight: '700' },
+  doneTitle: { ...Rounded, color: Colors.text, fontSize: 24, fontWeight: '900' },
   doneText: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
 })
