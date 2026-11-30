@@ -15,6 +15,9 @@ import { CloudHero } from '@/components/today/CloudHero'
 import { Ring } from '@/components/today/Ring'
 import { StageCard } from '@/components/today/StageCard'
 import { WeekStrip, checkInsThisWeek } from '@/components/today/WeekStrip'
+import { PressableScale } from '@/components/ui/PressableScale'
+import { Sky } from '@/components/ui/Sky'
+import { useCountUp } from '@/hooks/useCountUp'
 import { Night, Radius, Rounded, TABULAR } from '@/constants/Colors'
 import { currentStage, formatStageTime, nextStage } from '@/constants/timeline'
 import { useQuit } from '@/hooks/useQuit'
@@ -33,7 +36,6 @@ import {
   nextRoundAmount,
   splitDuration,
 } from '@/utils/quit'
-import * as Haptics from 'expo-haptics'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import {
@@ -46,8 +48,20 @@ import {
   ShieldCheck,
   Wind,
 } from 'lucide-react-native'
-import React from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import React, { useEffect } from 'react'
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import Animated, {
+  Easing,
+  Extrapolation,
+  FadeIn,
+  FadeInDown,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 export default function Today() {
@@ -88,24 +102,56 @@ export default function Today() {
   const weekCount = checkInsThisWeek(logs, quit.now)
   const freeLeft = unlockedBy === 'freeWindow' ? freeHoursLeft(onboardedAt, quit.now) : 0
 
+  // Numbers count up when the screen opens.
+  const shownSaved = useCountUp(quit.saved, 1100)
+  const shownBeaten = useCountUp(cravingsBeaten)
+  const shownTotal = useCountUp(totalDays)
+  const shownDays = useCountUp(days, 1000)
+  const shownCount = days >= 1 ? `${Math.round(shownDays)} ${days === 1 ? 'day' : 'days'}` : count
+
+  // Parallax: the headline drifts up and fades as the list scrolls.
+  const scrollY = useSharedValue(0)
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y
+  })
+  const headlineStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, 140], [1, 0], Extrapolation.CLAMP),
+    transform: [
+      { translateY: scrollY.value > 0 ? scrollY.value * 0.45 : scrollY.value * 0.2 },
+      {
+        scale: interpolate(scrollY.value, [-120, 0, 140], [1.08, 1, 0.94], Extrapolation.CLAMP),
+      },
+    ],
+  }))
+
+  // Local development only: open one screen on launch (the simulator asks for
+  // a tap on every deep link). Never set in a release build.
+  useEffect(() => {
+    const route = process.env.EXPO_PUBLIC_DEV_OPEN_ROUTE
+    if (!__DEV__ || !route) return
+    const timer = setTimeout(() => router.push(route as never), 1200)
+    return () => clearTimeout(timer)
+  }, [router])
+
   return (
     <View style={styles.safe}>
-      <LinearGradient
-        colors={[Night.skyTop, Night.sky, Night.skyLow, Night.ground, Night.bottom]}
-        locations={[0, 0.22, 0.42, 0.62, 1]}
-        style={StyleSheet.absoluteFill}
-      />
+      <Sky />
       <View style={styles.flex}>
         <View
           style={styles.flex}
           accessibilityElementsHidden={isLocked}
           importantForAccessibility={isLocked ? 'no-hide-descendants' : 'auto'}
         >
-          <ScrollView
+          <Animated.ScrollView
             contentContainerStyle={[styles.scroll, { paddingTop: insets.top }]}
             showsVerticalScrollIndicator={false}
+            onScroll={onScroll}
+            scrollEventThrottle={16}
           >
-            <View style={styles.topBar}>
+            <Animated.View
+              entering={enter(0)}
+              style={styles.topBar}
+            >
               {freeLeft > 0 ? (
                 <View style={styles.pill}>
                   <Gift
@@ -145,10 +191,11 @@ export default function Today() {
                   />
                 </IconButton>
               </View>
-            </View>
+            </Animated.View>
 
-            <View
-              style={styles.headline}
+            <Animated.View
+              entering={enter(1)}
+              style={[styles.headline, headlineStyle]}
               accessible
               accessibilityRole="header"
               accessibilityLabel={`I haven't vaped in ${count}`}
@@ -159,15 +206,24 @@ export default function Today() {
                 numberOfLines={1}
                 adjustsFontSizeToFit
               >
-                {count}
+                {shownCount}
               </Text>
-            </View>
+            </Animated.View>
 
-            <View style={styles.bleed}>
-              <CloudHero width={width} />
-            </View>
+            <Animated.View
+              entering={FadeIn.duration(900)}
+              style={styles.bleed}
+            >
+              <CloudHero
+                width={width}
+                scrollY={scrollY}
+              />
+            </Animated.View>
 
-            <View style={styles.rings}>
+            <Animated.View
+              entering={enter(2)}
+              style={styles.rings}
+            >
               <RingStat
                 color={Night.mint}
                 progress={hasSpend ? quit.saved / moneyTarget : 0}
@@ -177,12 +233,12 @@ export default function Today() {
                     color={Night.mint}
                   />
                 }
-                value={hasSpend ? formatMoney(quit.saved, quit.currency, locale) : '—'}
-                label={hasSpend ? 'not spent' : 'add spend'}
+                value={hasSpend ? formatMoney(shownSaved, quit.currency, locale) : '—'}
+                label={hasSpend ? 'saved' : 'add spend'}
                 a11y={
                   hasSpend
-                    ? `${formatMoney(quit.saved, quit.currency, locale)} not spent, next goal ${formatMoney(moneyTarget, quit.currency, locale)}`
-                    : 'Money not spent: add your spend in Settings'
+                    ? `${formatMoney(quit.saved, quit.currency, locale)} saved, next goal ${formatMoney(moneyTarget, quit.currency, locale)}`
+                    : 'Money saved: add your spend in Settings'
                 }
               />
               <RingStat
@@ -194,7 +250,7 @@ export default function Today() {
                     color={Night.pink}
                   />
                 }
-                value={`${cravingsBeaten}`}
+                value={`${Math.round(shownBeaten)}`}
                 suffix={`/${cravingTarget}`}
                 label={cravingsBeaten === 1 ? 'craving beaten' : 'cravings beaten'}
                 a11y={`${cravingsBeaten} cravings beaten, next badge at ${cravingTarget}`}
@@ -208,33 +264,44 @@ export default function Today() {
                     color={Night.lilacStrong}
                   />
                 }
-                value={`${totalDays}`}
+                value={`${Math.round(shownTotal)}`}
                 suffix={`/${dayTarget}`}
                 label={quit.slipDays > 0 ? 'days in total' : 'days strong'}
                 a11y={`${totalDays} days vape-free in total, next milestone ${dayTarget} days`}
               />
-            </View>
+            </Animated.View>
 
-            <Pressable
-              onPress={() => {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {})
-                router.push('/(main)/sos')
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="I'm craving"
-              accessibilityHint="Opens a 15 minute plan to ride out the craving"
-              style={({ pressed }) => [styles.craving, pressed && styles.pressed]}
-            >
-              <Wind
-                size={24}
-                color={Night.onLilac}
-                strokeWidth={2.4}
-              />
-              <Text style={styles.cravingText}>I&apos;m craving</Text>
-            </Pressable>
+            <Animated.View entering={enter(3)}>
+              <PressableScale
+                onPress={() => router.push('/(main)/sos')}
+                haptic="medium"
+                scaleTo={0.95}
+                accessibilityRole="button"
+                accessibilityLabel="I'm craving"
+                accessibilityHint="Opens a 15 minute plan to ride out the craving"
+                style={styles.cravingShadow}
+              >
+                <LinearGradient
+                  colors={[Night.lilac, '#F3D9F2']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.craving}
+                >
+                  <Wind
+                    size={24}
+                    color={Night.onLilac}
+                    strokeWidth={2.4}
+                  />
+                  <Text style={styles.cravingText}>I&apos;m craving</Text>
+                </LinearGradient>
+              </PressableScale>
+            </Animated.View>
 
             {upcoming ? (
-              <View style={styles.glass}>
+              <Animated.View
+                entering={enter(4)}
+                style={styles.glass}
+              >
                 <View style={styles.nextHead}>
                   <Text style={styles.glassLabel}>Next up</Text>
                   <Text style={styles.toGo}>
@@ -242,60 +309,51 @@ export default function Today() {
                   </Text>
                 </View>
                 <Text style={styles.glassTitle}>{upcoming.title}</Text>
-                <View style={styles.track}>
-                  <LinearGradient
-                    colors={[Night.lilacStrong, Night.pink]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={[
-                      styles.fill,
-                      { width: `${Math.max(8, Math.min(100, progress * 100))}%` },
-                    ]}
-                  >
-                    <View style={styles.knob} />
-                  </LinearGradient>
-                </View>
+                <ProgressBar progress={progress} />
                 <Text style={styles.pct}>{Math.floor(Math.min(1, progress) * 100)}% there</Text>
-              </View>
+              </Animated.View>
             ) : null}
 
-            <Pressable
-              onPress={() => {
-                void Haptics.selectionAsync().catch(() => {})
-                router.push('/(main)/checkin')
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`${todayCheckIn ? "Edit today's check-in" : 'Check in for today'}. Checked in on ${weekCount} of the last 7 days.`}
-              style={({ pressed }) => [styles.glass, pressed && styles.pressed]}
-            >
-              <View style={styles.checkHead}>
-                <View style={styles.flex}>
-                  <Text style={styles.rowTitle}>
-                    {todayCheckIn ? 'Checked in today' : 'How was today?'}
-                  </Text>
-                  <Text style={styles.rowText}>
-                    {todayCheckIn
-                      ? `Cravings ${CRAVING_BUCKETS.find((b) => b.id === todayCheckIn.cravings)?.label ?? '—'} · mood ${(MOODS.find((m) => m.id === todayCheckIn.mood)?.label ?? '—').toLowerCase()}`
-                      : 'Ten seconds. It builds your chart.'}
-                  </Text>
+            <Animated.View entering={enter(5)}>
+              <PressableScale
+                onPress={() => router.push('/(main)/checkin')}
+                haptic="selection"
+                scaleTo={0.97}
+                accessibilityRole="button"
+                accessibilityLabel={`${todayCheckIn ? "Edit today's check-in" : 'Check in for today'}. Checked in on ${weekCount} of the last 7 days.`}
+                style={styles.glass}
+              >
+                <View style={styles.checkHead}>
+                  <View style={styles.flex}>
+                    <Text style={styles.rowTitle}>
+                      {todayCheckIn ? 'Checked in today' : 'How was today?'}
+                    </Text>
+                    <Text style={styles.rowText}>
+                      {todayCheckIn
+                        ? `Cravings ${CRAVING_BUCKETS.find((b) => b.id === todayCheckIn.cravings)?.label ?? '—'} · mood ${(MOODS.find((m) => m.id === todayCheckIn.mood)?.label ?? '—').toLowerCase()}`
+                        : 'Ten seconds. It builds your chart.'}
+                    </Text>
+                  </View>
+                  <ChevronRight
+                    size={20}
+                    color={Night.textFaint}
+                  />
                 </View>
-                <ChevronRight
-                  size={20}
-                  color={Night.textFaint}
+                <WeekStrip
+                  logs={logs}
+                  now={quit.now}
                 />
-              </View>
-              <WeekStrip
-                logs={logs}
-                now={quit.now}
-              />
-            </Pressable>
+              </PressableScale>
+            </Animated.View>
 
-            <StageCard
-              stage={stage ?? upcoming}
-              reached={Boolean(stage)}
-              style={styles.glass}
-              compact
-            />
+            <Animated.View entering={enter(6)}>
+              <StageCard
+                stage={stage ?? upcoming}
+                reached={Boolean(stage)}
+                style={styles.glass}
+                compact
+              />
+            </Animated.View>
 
             <Pressable
               onPress={() => router.push('/(main)/slip')}
@@ -305,7 +363,7 @@ export default function Today() {
             >
               <Text style={styles.slipText}>I slipped</Text>
             </Pressable>
-          </ScrollView>
+          </Animated.ScrollView>
         </View>
       </View>
       <LinearGradient
@@ -377,15 +435,52 @@ function IconButton({
   children: React.ReactNode
 }) {
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
+      haptic="light"
+      scaleTo={0.85}
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.6 }]}
+      style={styles.iconButton}
     >
       {children}
-    </Pressable>
+    </PressableScale>
+  )
+}
+
+/** Staggered spring entrance for the i-th block on the screen. */
+function enter(i: number) {
+  return FadeInDown.delay(80 + i * 70)
+    .springify()
+    .damping(18)
+    .stiffness(170)
+}
+
+/** The next-stage bar: fills from empty on open, with a glowing knob. */
+function ProgressBar({ progress }: { progress: number }) {
+  const target = Math.max(0.08, Math.min(1, Number.isFinite(progress) ? progress : 0))
+  const fill = useSharedValue(0)
+  useEffect(() => {
+    fill.value = withDelay(
+      500,
+      withTiming(target, { duration: 1100, easing: Easing.out(Easing.cubic) }),
+    )
+  }, [fill, target])
+  const width = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }))
+  return (
+    <View style={styles.track}>
+      <Animated.View style={[styles.fillWrap, width]}>
+        <LinearGradient
+          colors={[Night.lilacStrong, Night.pink]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.fill}
+        >
+          <View style={styles.knob} />
+        </LinearGradient>
+      </Animated.View>
+    </View>
   )
 }
 
@@ -475,7 +570,8 @@ const styles = StyleSheet.create({
     marginTop: 14,
     justifyContent: 'center',
   },
-  fill: { height: '100%', borderRadius: 8, justifyContent: 'center', alignItems: 'flex-end' },
+  fillWrap: { height: '100%' },
+  fill: { flex: 1, borderRadius: 8, justifyContent: 'center', alignItems: 'flex-end' },
   knob: {
     width: 24,
     height: 24,
@@ -490,20 +586,22 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
   },
   pct: { ...Rounded, color: Night.textMuted, fontSize: 13, fontWeight: '700', marginTop: 10 },
-  craving: {
+  cravingShadow: {
     marginTop: 16,
-    minHeight: 64,
-    paddingVertical: 12,
     borderRadius: 32,
-    backgroundColor: Night.lilac,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
     shadowColor: Night.lilacStrong,
     shadowOpacity: 0.55,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 6 },
+  },
+  craving: {
+    minHeight: 64,
+    paddingVertical: 12,
+    borderRadius: 32,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
   },
   cravingText: { ...Rounded, color: Night.onLilac, fontSize: 20, fontWeight: '900' },
   pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },

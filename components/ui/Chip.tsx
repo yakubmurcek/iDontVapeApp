@@ -1,7 +1,14 @@
+import { PressableScale } from '@/components/ui/PressableScale'
 import { Colors, Radius, Rounded } from '@/constants/Colors'
-import * as Haptics from 'expo-haptics'
-import React from 'react'
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import React, { useEffect, useRef } from 'react'
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+} from 'react-native-reanimated'
 
 interface ChipProps {
   label: string
@@ -10,36 +17,69 @@ interface ChipProps {
   /** Multi-select chips read as checkboxes to VoiceOver; single-select as radios. */
   kind?: 'checkbox' | 'radio'
   style?: StyleProp<ViewStyle>
+  /** Style for the outer wrapper (width in a grid). */
+  containerStyle?: StyleProp<ViewStyle>
   /** Small picture before the label. */
   icon?: React.ReactNode
+  /** Smaller second line under the label (e.g. a time range). */
+  sub?: string
 }
 
-export function Chip({ label, selected, onPress, kind = 'checkbox', style, icon }: ChipProps) {
+/** A pill answer. Squishes on touch and gives a small pop when it turns on. */
+export function Chip({
+  label,
+  selected,
+  onPress,
+  kind = 'checkbox',
+  style,
+  containerStyle,
+  icon,
+  sub,
+}: ChipProps) {
+  const reduceMotion = useReducedMotion()
+  const pop = useSharedValue(1)
+  const wasSelected = useRef(selected)
+
+  useEffect(() => {
+    if (selected && !wasSelected.current && !reduceMotion) {
+      pop.value = withSequence(
+        withSpring(1.08, { damping: 10, stiffness: 500, mass: 0.5 }),
+        withSpring(1, { damping: 9, stiffness: 240 }),
+      )
+    }
+    wasSelected.current = selected
+  }, [selected, reduceMotion, pop])
+
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }))
+
+  const text = (
+    <View style={sub ? styles.stack : undefined}>
+      <Text style={[styles.text, selected && styles.textSelected]}>{label}</Text>
+      {sub ? <Text style={[styles.sub, selected && styles.subSelected]}>{sub}</Text> : null}
+    </View>
+  )
+
   return (
-    <Pressable
-      onPress={() => {
-        void Haptics.selectionAsync().catch(() => {})
-        onPress()
-      }}
-      accessibilityRole={kind}
-      accessibilityState={{ checked: selected, selected }}
-      accessibilityLabel={label}
-      style={({ pressed }) => [
-        styles.chip,
-        selected && styles.selected,
-        pressed && styles.pressed,
-        style,
-      ]}
-    >
-      {icon ? (
-        <View style={styles.withIcon}>
-          {icon}
-          <Text style={[styles.text, selected && styles.textSelected]}>{label}</Text>
-        </View>
-      ) : (
-        <Text style={[styles.text, selected && styles.textSelected]}>{label}</Text>
-      )}
-    </Pressable>
+    <Animated.View style={[popStyle, containerStyle]}>
+      <PressableScale
+        onPress={onPress}
+        haptic="selection"
+        scaleTo={0.93}
+        accessibilityRole={kind}
+        accessibilityState={{ checked: selected, selected }}
+        accessibilityLabel={sub ? `${label}, ${sub}` : label}
+        style={[styles.chip, sub && styles.tall, selected && styles.selected, style]}
+      >
+        {icon ? (
+          <View style={styles.withIcon}>
+            {icon}
+            {text}
+          </View>
+        ) : (
+          text
+        )}
+      </PressableScale>
+    </Animated.View>
   )
 }
 
@@ -54,9 +94,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  tall: { borderRadius: Radius.md, paddingVertical: 10, paddingHorizontal: 12 },
   selected: { backgroundColor: Colors.accentDim, borderColor: Colors.accent },
-  pressed: { opacity: 0.8 },
   withIcon: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stack: { alignItems: 'center' },
   text: { ...Rounded, color: Colors.textMuted, fontSize: 15, fontWeight: '600' },
   textSelected: { color: Colors.accent, fontWeight: '800' },
+  sub: { color: Colors.textFaint, fontSize: 12, marginTop: 2 },
+  subSelected: { color: Colors.accent },
 })

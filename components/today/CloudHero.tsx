@@ -1,15 +1,20 @@
 /**
  * The cloud scene at the top of Today: a rendered stage picture that breathes
- * slowly, with a few stars that twinkle above it. The picture's own alpha
+ * slowly, with a few stars that twinkle above it. With `scrollY` it moves in
+ * parallax (lags behind the content) and stretches when the list is pulled
+ * down, like a header photo in a native iOS app. The picture's own alpha
  * fades out at the top and bottom, so it melts into whatever sky is behind it.
  *
  * The picture is interim art cut from the owner's reference until the stage
  * renders (day 1 → day 90) arrive; then `source` switches by stage.
  */
 import React, { useEffect } from 'react'
-import { Image, StyleSheet, View } from 'react-native'
+import { Image, StyleSheet } from 'react-native'
 import Animated, {
   Easing,
+  Extrapolation,
+  interpolate,
+  type SharedValue,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -29,7 +34,7 @@ const STARS = [
   { left: '28%', top: '24%', size: 2, delay: 2400 },
 ] as const
 
-export function CloudHero({ width }: { width: number }) {
+export function CloudHero({ width, scrollY }: { width: number; scrollY?: SharedValue<number> }) {
   const reduceMotion = useReducedMotion()
   const breath = useSharedValue(0)
 
@@ -47,9 +52,26 @@ export function CloudHero({ width }: { width: number }) {
   }))
 
   const height = width / RATIO
+
+  const parallax = useAnimatedStyle(() => {
+    const y = scrollY ? scrollY.value : 0
+    if (y < 0) {
+      // Pulled down: grow from the bottom edge so the cloud stays seated.
+      const grow = 1 + -y / (height * 1.6)
+      return { transform: [{ translateY: y * 0.5 }, { scale: grow }] }
+    }
+    return {
+      transform: [{ translateY: y * 0.38 }],
+      opacity: interpolate(y, [0, height * 1.1], [1, 0.35], Extrapolation.CLAMP),
+    }
+  })
+  const starDepth = useAnimatedStyle(() => ({
+    transform: [{ translateY: (scrollY ? scrollY.value : 0) * 0.6 }],
+  }))
+
   return (
-    <View
-      style={{ width, height }}
+    <Animated.View
+      style={[{ width, height }, parallax]}
       accessibilityRole="image"
       accessibilityLabel="Your cloud, resting calmly"
     >
@@ -60,14 +82,19 @@ export function CloudHero({ width }: { width: number }) {
           resizeMode="cover"
         />
       </Animated.View>
-      {STARS.map((s, i) => (
-        <Star
-          key={i}
-          {...s}
-          still={reduceMotion}
-        />
-      ))}
-    </View>
+      <Animated.View
+        style={[StyleSheet.absoluteFill, starDepth]}
+        pointerEvents="none"
+      >
+        {STARS.map((s, i) => (
+          <Star
+            key={i}
+            {...s}
+            still={reduceMotion}
+          />
+        ))}
+      </Animated.View>
+    </Animated.View>
   )
 }
 
