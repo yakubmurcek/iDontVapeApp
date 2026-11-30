@@ -292,3 +292,8 @@ placement as a hard gate. Notification permission asked after the first check-in
 - Owner idea: blend the app name into the counter ("I don't vape … for 12 days"). Native-English
   catch: "I don't vape for 12 days" reads as a plan, not a streak. Proposed wording: "I don't
   vape." then big "12 days" then "and counting". Awaiting his pick.
+- Owner: "puffs avoided" is fine if onboarding asks puffs per day (an estimate from their own
+  answer, like money). "Health gained" stays out (no basis). He wants real animation, so the
+  hero likely gets rebuilt in code or as rendered loops, not static images. He also asks whether
+  dropping the Bio-Twin was right; open question to him (cloud vs an honest 3D body/lungs that
+  follows the research timeline, no scan and no percentages).
