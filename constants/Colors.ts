@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 /**
  * Palette for the remake: calm and dark, one accent.
  *
@@ -46,6 +47,9 @@ export const Night = {
   lilacStrong: '#B9B2FF',
   onLilac: '#161A3D',
   track: 'rgba(255, 255, 255, 0.12)',
+  mint: '#8EF0C8',
+  pink: '#FFB3D1',
+  peach: '#FFC9A8',
 } as const
 
 export const Radius = { sm: 10, md: 16, lg: 24, pill: 999 } as const
@@ -54,3 +58,6 @@ export const Space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const
 
 /** Numerals that don't jitter while a clock ticks. */
 export const TABULAR = { fontVariant: ['tabular-nums' as const] }
+
+/** SF Pro Rounded on iOS; the platform default elsewhere. */
+export const Rounded = Platform.select({ ios: { fontFamily: 'ui-rounded' }, default: {} })
