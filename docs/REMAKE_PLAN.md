@@ -297,3 +297,8 @@ placement as a hard gate. Notification permission asked after the first check-in
   hero likely gets rebuilt in code or as rendered loops, not static images. He also asks whether
   dropping the Bio-Twin was right; open question to him (cloud vs an honest 3D body/lungs that
   follows the research timeline, no scan and no percentages).
+- **Decided 2026-11-30 (owner):** the cloud stays the hero (not the body); the 3D scene look from
+  his reference wins over the flat 2D cartoon; he generates the 5 stage images from the edit
+  prompts. Build order: home screen first, shown to him, then every other screen. Hero = stage
+  image with light code animation (breathing, drifting stars); a puffs-per-day onboarding
+  question feeds "puffs avoided".
