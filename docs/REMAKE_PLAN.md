@@ -289,3 +289,6 @@ placement as a hard gate. Notification permission asked after the first check-in
   fluffy cloud resting on a rock under a dusk sky. He is torn between it and the flat 2D cloud.
   Recommendation: the 3D scene as pre-rendered stage images (edits of the same image, prompts in
   `prompts.md`), animated lightly in the app (breathing, drifting stars); real data only.
+- Owner idea: blend the app name into the counter ("I don't vape … for 12 days"). Native-English
+  catch: "I don't vape for 12 days" reads as a plan, not a streak. Proposed wording: "I don't
+  vape." then big "12 days" then "and counting". Awaiting his pick.
