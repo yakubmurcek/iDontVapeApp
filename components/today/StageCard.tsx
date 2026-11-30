@@ -70,41 +70,63 @@ export function StageCard({ stage, reached, style, compact = false }: StageCardP
           <Text style={[styles.more, Rounded]}>Read more</Text>
         </Card>
       </Pressable>
-      <Modal
+      <StageSheet
+        stage={stage}
+        label={label}
         visible={open}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setOpen(false)}
-      >
-        <View style={styles.backdrop}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setOpen(false)}
-            accessibilityLabel="Close"
-          />
-          <View style={styles.sheet}>
-            <View style={styles.sheetTop}>
-              <Text style={styles.sheetLabel}>{label}</Text>
-              <Pressable
-                onPress={() => setOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-                hitSlop={10}
-                style={styles.close}
-              >
-                <X
-                  size={20}
-                  color={Night.textMuted}
-                />
-              </Pressable>
-            </View>
-            <Text style={[styles.sheetTitle, Rounded]}>{stage.title}</Text>
-            <Text style={styles.sheetBody}>{stage.body}</Text>
-            <SourceLink stage={stage} />
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setOpen(false)}
+      />
     </>
+  )
+}
+
+/** The full text of a stage and its source, in a card that rises from the bottom. */
+export function StageSheet({
+  stage,
+  label,
+  visible,
+  onClose,
+}: {
+  stage: TimelineStage
+  label: string
+  visible: boolean
+  onClose: () => void
+}) {
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <View style={styles.backdrop}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityLabel="Close"
+        />
+        <View style={styles.sheet}>
+          <View style={styles.sheetTop}>
+            <Text style={styles.sheetLabel}>{label}</Text>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              hitSlop={10}
+              style={styles.close}
+            >
+              <X
+                size={20}
+                color={Night.textMuted}
+              />
+            </Pressable>
+          </View>
+          <Text style={[styles.sheetTitle, Rounded]}>{stage.title}</Text>
+          <Text style={styles.sheetBody}>{stage.body}</Text>
+          <SourceLink stage={stage} />
+        </View>
+      </View>
+    </Modal>
   )
 }
 

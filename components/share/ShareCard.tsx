@@ -1,12 +1,13 @@
 /**
- * The image people share: days vape-free, money not spent, the brand. Drawn
+ * The image people share: the cloud, days vape-free, money not spent, the brand. Drawn
  * off-screen at 360x640 and captured at 3x (1080x1920, story size) by
  * utils/shareCard.ts. Shows only what the user chose to share; no notes.
  */
 import { BRAND } from '@/constants/brand'
-import { Colors } from '@/constants/Colors'
+import { Sky } from '@/components/ui/Sky'
+import { Colors, Night, Rounded } from '@/constants/Colors'
 import React, { forwardRef } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Image, StyleSheet, Text, View } from 'react-native'
 
 interface ShareCardProps {
   days: number
@@ -24,20 +25,27 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
       collapsable={false}
       style={styles.card}
     >
+      <Sky />
       <Text style={styles.brand}>{BRAND.wordmark}</Text>
-      <View style={styles.ring}>
-        <Text style={styles.big}>{days}</Text>
-        <Text style={styles.caption}>{days === 1 ? 'day vape-free' : 'days vape-free'}</Text>
+      <View style={styles.headline}>
+        <Text style={styles.kicker}>I haven&apos;t vaped in</Text>
+        <Text style={styles.big}>
+          {days} {days === 1 ? 'day' : 'days'}
+        </Text>
       </View>
+      <Image
+        source={SCENE}
+        style={styles.scene}
+      />
       <View style={styles.stats}>
         {money ? (
           <View style={styles.stat}>
-            <Text style={styles.statValue}>{money}</Text>
+            <Text style={[styles.statValue, { color: Colors.success }]}>{money}</Text>
             <Text style={styles.statLabel}>not spent on vapes</Text>
           </View>
         ) : null}
         <View style={styles.stat}>
-          <Text style={styles.statValue}>{cravingsBeaten}</Text>
+          <Text style={[styles.statValue, { color: Night.pink }]}>{cravingsBeaten}</Text>
           <Text style={styles.statLabel}>cravings beaten</Text>
         </View>
       </View>
@@ -46,6 +54,9 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
   )
 })
 
+const SCENE = require('@/assets/images/cloud/scene-interim.png')
+const SCENE_RATIO = 852 / 478
+
 const styles = StyleSheet.create({
   card: {
     width: 360,
@@ -53,39 +64,33 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bg,
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 56,
-    paddingHorizontal: 32,
+    paddingTop: 48,
+    paddingBottom: 40,
+    overflow: 'hidden',
   },
   brand: {
+    ...Rounded,
     color: Colors.accent,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: 1.6,
     textTransform: 'uppercase',
   },
-  ring: {
-    width: 230,
-    height: 230,
-    borderRadius: 115,
-    borderWidth: 10,
-    borderColor: Colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.surface,
-  },
-  big: { color: Colors.text, fontSize: 80, fontWeight: '700', letterSpacing: -2 },
-  caption: { color: Colors.textMuted, fontSize: 17, marginTop: -4 },
-  stats: { flexDirection: 'row', gap: 12 },
+  headline: { alignItems: 'center' },
+  kicker: { ...Rounded, color: Colors.textMuted, fontSize: 19, fontWeight: '700' },
+  big: { ...Rounded, color: Colors.text, fontSize: 60, fontWeight: '900', letterSpacing: -1 },
+  scene: { width: 360, height: 360 / SCENE_RATIO },
+  stats: { flexDirection: 'row', gap: 12, paddingHorizontal: 24 },
   stat: {
     backgroundColor: Colors.surface,
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: Colors.border,
     paddingVertical: 14,
     paddingHorizontal: 18,
     alignItems: 'center',
   },
-  statValue: { color: Colors.text, fontSize: 22, fontWeight: '700' },
-  statLabel: { color: Colors.textFaint, fontSize: 12, marginTop: 2 },
-  tagline: { color: Colors.textMuted, fontSize: 15 },
+  statValue: { ...Rounded, color: Colors.text, fontSize: 22, fontWeight: '900' },
+  statLabel: { color: Colors.textMuted, fontSize: 12, marginTop: 2 },
+  tagline: { ...Rounded, color: Colors.textMuted, fontSize: 15, fontWeight: '600' },
 })

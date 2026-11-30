@@ -10,6 +10,35 @@ import { useRouter } from 'expo-router'
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { syncFreeWindowAnchor } from '@/utils/freeWindowAnchor'
+import { Colors } from '@/constants/Colors'
+import {
+  Moon,
+  Shuffle,
+  Sun,
+  SunMedium,
+  Sunrise,
+  Sunset,
+  type LucideIcon,
+} from 'lucide-react-native'
+
+/** A sky picture per time of day, by the window's label. */
+const WINDOW_ICON: Record<string, LucideIcon> = {
+  Morning: Sunrise,
+  Midday: Sun,
+  Afternoon: SunMedium,
+  Evening: Sunset,
+  'Late-night': Moon,
+}
+
+function WindowIcon({ icon: Icon, on }: { icon: LucideIcon; on: boolean }) {
+  return (
+    <Icon
+      size={20}
+      color={on ? Colors.accent : Colors.textMuted}
+      strokeWidth={2.2}
+    />
+  )
+}
 
 export default function When() {
   const router = useRouter()
@@ -50,6 +79,12 @@ export default function When() {
             selected={riskWindow?.label === w.label}
             onPress={() => setRiskWindow(w)}
             style={styles.item}
+            icon={
+              <WindowIcon
+                icon={WINDOW_ICON[w.label] ?? Sun}
+                on={riskWindow?.label === w.label}
+              />
+            }
           />
         ))}
         <Chip
@@ -58,6 +93,12 @@ export default function When() {
           selected={riskWindow === null}
           onPress={() => setRiskWindow(null)}
           style={styles.item}
+          icon={
+            <WindowIcon
+              icon={Shuffle}
+              on={riskWindow === null}
+            />
+          }
         />
       </View>
     </StepScreen>

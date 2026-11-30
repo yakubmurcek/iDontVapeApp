@@ -3,7 +3,8 @@
  * footer with Continue (and Skip where the answer is optional).
  */
 import { Button } from '@/components/ui/Button'
-import { Colors, Radius } from '@/constants/Colors'
+import { Sky } from '@/components/ui/Sky'
+import { Colors, Radius, Rounded } from '@/constants/Colors'
 import { ONBOARDING_STEPS, type OnboardingStep } from '@/store/onboardingStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { useRouter } from 'expo-router'
@@ -55,6 +56,7 @@ export function StepScreen({
       style={styles.safe}
       edges={['top', 'bottom']}
     >
+      <Sky />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -138,14 +140,14 @@ const styles = StyleSheet.create({
   back: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   track: {
     flex: 1,
-    height: 4,
+    height: 8,
     borderRadius: Radius.pill,
     backgroundColor: Colors.surfaceRaised,
     overflow: 'hidden',
   },
   fill: { height: '100%', backgroundColor: Colors.accent, borderRadius: Radius.pill },
   body: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24 },
-  title: { color: Colors.text, fontSize: 30, fontWeight: '700', lineHeight: 36 },
+  title: { ...Rounded, color: Colors.text, fontSize: 32, fontWeight: '800', lineHeight: 38 },
   subtitle: { color: Colors.textMuted, fontSize: 16, lineHeight: 23, marginTop: 10 },
   content: { marginTop: 28 },
   footer: { paddingHorizontal: 24, paddingBottom: 8, gap: 4 },

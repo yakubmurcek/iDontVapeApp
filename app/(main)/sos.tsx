@@ -10,7 +10,7 @@ import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
-import { Colors, TABULAR } from '@/constants/Colors'
+import { Colors, Night, Rounded, TABULAR } from '@/constants/Colors'
 import { useNow } from '@/hooks/useQuit'
 import {
   CRAVING_TRIGGERS,
@@ -132,7 +132,7 @@ export default function Sos() {
       ) : null}
 
       <View style={styles.center}>
-        <Breather />
+        <Breather progress={1 - remaining / SOS_MS} />
         <Text
           style={[styles.timer, TABULAR]}
           accessibilityLabel={
@@ -180,9 +180,9 @@ export default function Sos() {
 }
 
 const styles = StyleSheet.create({
-  why: { color: Colors.text, fontSize: 19, lineHeight: 27, fontWeight: '500' },
-  center: { alignItems: 'center', marginTop: 28 },
-  timer: { color: Colors.text, fontSize: 44, fontWeight: '700', marginTop: 24 },
+  why: { ...Rounded, color: Colors.text, fontSize: 19, lineHeight: 27, fontWeight: '700' },
+  center: { alignItems: 'center', marginTop: 20 },
+  timer: { ...Rounded, color: Night.pink, fontSize: 32, fontWeight: '900', marginTop: 6 },
   timerText: {
     color: Colors.textMuted,
     fontSize: 15,
@@ -191,10 +191,24 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 12,
   },
-  q: { color: Colors.textMuted, fontSize: 15, fontWeight: '600', marginTop: 28, marginBottom: 12 },
+  q: {
+    ...Rounded,
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: '800',
+    marginTop: 28,
+    marginBottom: 12,
+  },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   made: { alignItems: 'center', paddingTop: 48 },
-  madeBig: { color: Colors.accent, fontSize: 80, fontWeight: '700' },
-  madeText: { color: Colors.text, fontSize: 20, textAlign: 'center', marginTop: 4 },
+  madeBig: { ...Rounded, color: Colors.success, fontSize: 80, fontWeight: '900' },
+  madeText: {
+    ...Rounded,
+    color: Colors.text,
+    fontSize: 20,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 4,
+  },
   madeHint: { color: Colors.textFaint, fontSize: 15, textAlign: 'center', marginTop: 18 },
 })

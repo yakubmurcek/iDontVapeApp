@@ -113,8 +113,8 @@ export default function Today() {
                   />
                   <Text style={styles.pillText}>
                     Free for{' '}
-                    {freeLeft > 24
-                      ? `${Math.ceil(freeLeft / 24)} more days`
+                    {freeLeft >= 48
+                      ? `${Math.floor(freeLeft / 24)} more days`
                       : freeLeft === 1
                         ? '1 more hour'
                         : `${freeLeft} more hours`}

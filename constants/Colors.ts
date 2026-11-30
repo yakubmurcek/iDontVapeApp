@@ -1,36 +1,39 @@
 import { Platform } from 'react-native'
 /**
- * Palette for the remake: calm and dark, one accent.
+ * App-wide palette: the night sky of the cloud look (2026-11-30, from the
+ * owner's 3D reference). Surfaces are frosted glass over the sky gradient
+ * (`Sky`), so they are translucent by design.
  *
- * Mint is the only "you're doing well" colour. Warm amber is reserved for
- * slips and cravings, and is never used to shame (no red for a slip). Red is
- * only for destructive actions such as wiping data.
+ * Lilac is the main action colour, mint means "you're doing well", peach is
+ * for slips and cravings and never shames. Red only for destructive actions.
  */
 export const Colors = {
-  bg: '#0F1214',
-  surface: '#171B1E',
-  surfaceRaised: '#1F2428',
-  border: 'rgba(255, 255, 255, 0.08)',
-  borderStrong: 'rgba(255, 255, 255, 0.16)',
+  bg: '#1A2048',
+  surface: 'rgba(255, 255, 255, 0.08)',
+  surfaceRaised: 'rgba(255, 255, 255, 0.13)',
+  border: 'rgba(255, 255, 255, 0.14)',
+  borderStrong: 'rgba(255, 255, 255, 0.24)',
 
-  text: '#F3F5F4',
-  textMuted: 'rgba(243, 245, 244, 0.66)',
-  textFaint: 'rgba(243, 245, 244, 0.42)',
+  text: '#FFFFFF',
+  textMuted: 'rgba(225, 228, 255, 0.74)',
+  textFaint: 'rgba(225, 228, 255, 0.5)',
 
-  accent: '#7ED9B8',
-  accentDim: 'rgba(126, 217, 184, 0.14)',
-  accentGlow: 'rgba(126, 217, 184, 0.32)',
-  onAccent: '#0B1A14',
+  accent: '#DCD9FF',
+  accentDim: 'rgba(220, 217, 255, 0.16)',
+  accentGlow: 'rgba(185, 178, 255, 0.45)',
+  onAccent: '#161A3D',
 
-  warm: '#F0B36A',
-  warmDim: 'rgba(240, 179, 106, 0.14)',
+  success: '#8EF0C8',
 
-  danger: '#E8685D',
+  warm: '#FFC9A8',
+  warmDim: 'rgba(255, 201, 168, 0.14)',
+
+  danger: '#FF8A80',
 } as const
 
 /**
  * Night sky for the cloud redesign (2026-11-30): taken from the owner's 3D
- * reference. Screens move onto it one by one, starting with Today.
+ * reference. The named sky stops and the extra accent colours live here.
  */
 export const Night = {
   skyTop: '#0D1D49',
@@ -50,9 +53,10 @@ export const Night = {
   mint: '#8EF0C8',
   pink: '#FFB3D1',
   peach: '#FFC9A8',
+  cloudGrey: '#B4BAE0',
 } as const
 
-export const Radius = { sm: 10, md: 16, lg: 24, pill: 999 } as const
+export const Radius = { sm: 12, md: 20, lg: 28, pill: 999 } as const
 
 export const Space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const
 
