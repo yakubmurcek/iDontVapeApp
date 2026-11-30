@@ -12,10 +12,9 @@
  * helpers live in utils/consent; region logic in utils/region.
  */
 
-import { useLogsStore } from '@/store/logsStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { getSlipDates, useUserStore } from '@/store/userStore'
-import { ANALYTICS_EVENTS, register, setAnalyticsConsent, track } from '@/utils/analytics'
+import { ANALYTICS_EVENTS, register, setAnalyticsConsent, track, unregister } from '@/utils/analytics'
 import { type AnalyticsConsent, bucketDaysClean, resolveInitialConsent } from '@/utils/consent'
 import { initSentry, setCrashReportingConsent } from '@/utils/crashReporting'
 import { emitInstallOnce } from '@/utils/installEvent'
@@ -26,9 +25,9 @@ import { isConsentRequiredRegion } from '@/utils/region'
 export function syncAnalyticsContext(): void {
   const user = useUserStore.getState()
   const settings = useSettingsStore.getState()
-  const triggers = useLogsStore.getState().getRecentTriggers(90)
-  const topTrigger =
-    Object.entries(triggers).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0] ?? null
+  // Builds before 2026-11-30 registered `top_trigger`; triggers stay on the
+  // device (privacy policy, section 1), so drop it from this install.
+  unregister('top_trigger')
 
   register({
     onboarding_completed: user.hasCompletedOnboarding,
@@ -37,7 +36,6 @@ export function syncAnalyticsContext(): void {
     has_quit_fund_goal: user.moneyGoal != null,
     has_spend: user.weeklySpend > 0,
     trigger_count: user.triggers.length,
-    top_trigger: topTrigger,
     days_clean_bucket: bucketDaysClean(
       Math.floor(
         computeQuitStats({ quitDate: user.quitDate, slipDates: getSlipDates() }).currentRunMs /
