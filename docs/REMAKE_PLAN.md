@@ -285,3 +285,7 @@ placement as a hard gate. Notification permission asked after the first check-in
   story as the A cloud, in the premium dark-glass style (Opal). Candidate for a later switch,
   a premium theme, or the share card. Mockups: `docs/design/2026-11-looks/` (b-glass-orb.png is
   the orb before it had a meaning; a-day, a-night, a-cloud-stages are the current direction).
+- Owner's own generated reference (`docs/design/2026-11-looks/ref-3d-night-owner.webp`): soft 3D
+  fluffy cloud resting on a rock under a dusk sky. He is torn between it and the flat 2D cloud.
+  Recommendation: the 3D scene as pre-rendered stage images (edits of the same image, prompts in
+  `prompts.md`), animated lightly in the app (breathing, drifting stars); real data only.

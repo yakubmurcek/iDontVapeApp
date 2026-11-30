@@ -38,3 +38,36 @@ Character design sheet, 5 poses in one row on a plain soft-blue background, same
 
 Same character in all five, only colour, mood and small props change. Clean, premium, kid-friendly but not childish. No other text, no watermark.
 ```
+
+## 3. Owner's generated reference (2026-11-30): `ref-3d-night-owner.webp`
+
+Owner likes it and is torn between it and the flat 2D cloud. Keep from it: the dusk sky with
+soft lilac clouds and a moon, the fluffy cloud resting on a rock, glass cards, lilac palette.
+Drop: "240 puffs avoided" and "3 days health gained" (the app has no data for either) and the
+"Keep going" button (the main action is "I'm craving").
+
+### Edit prompts: one clean scene per stage, from that same image
+
+Run each as an edit of the reference image so the cloud, rock and framing stay identical.
+
+```text
+Edit this image: remove all text, cards and buttons. Keep exactly the same scene, camera, cloud character, rock, moon and sky. Extend the sky so the image is a clean vertical background 9:19.5 with the cloud on its rock in the upper-middle and calm empty sky below it for app UI. No text.
+```
+
+Then, each starting from that clean scene:
+
+```text
+Day 1: same scene and same cloud character, but the cloud is grey and heavy, a little droopy, with tired worried eyes and a light drizzle falling from it onto the rock. Sky darker and hazier, the moon behind thin fog. Nothing else changes. No text.
+```
+
+```text
+Day 3: same scene and same cloud character, the cloud light grey, calm neutral face, eyes open, two or three small drops. Haze thinning, the moon visible. Nothing else changes. No text.
+```
+
+```text
+Day 30: same scene and same cloud character, the cloud bright white and a little puffier, big happy smile, the sky turning to a soft dawn with the first warm light at the horizon. Nothing else changes. No text.
+```
+
+```text
+Day 90: same scene and same cloud character, the cloud glowing white, joyful open smile, clear morning sky with sunrise light and a soft rainbow behind it. Nothing else changes. No text.
+```
