@@ -279,3 +279,9 @@ placement as a hard gate. Notification permission asked after the first check-in
   The current dark look "not that bad, but templatish". C (cream, serif, arch) rejected outright.
 - Next: refine A (cloud that changes with each stage; try a dark-mode version) before restyling
   every screen.
+- **Parked idea, owner likes it ("super cool, we might switch to it"): the breath bubble.**
+  Look B's glass orb, given a meaning: a glass bubble of your breath, full of grey smoke on
+  day 1, thinner smoke at every stage, clear glass with light inside by day 90. Same stage
+  story as the A cloud, in the premium dark-glass style (Opal). Candidate for a later switch,
+  a premium theme, or the share card. Mockups: `docs/design/2026-11-looks/` (b-glass-orb.png is
+  the orb before it had a meaning; a-day, a-night, a-cloud-stages are the current direction).
