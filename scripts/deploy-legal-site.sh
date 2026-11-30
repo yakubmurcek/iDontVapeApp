@@ -10,4 +10,4 @@ export CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID:-eacf9e9729d93495d41ab23dc8
 if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] && command -v secrets >/dev/null; then
   CLOUDFLARE_API_TOKEN=$(secrets get CLOUDFLARE_API_TOKEN) && export CLOUDFLARE_API_TOKEN
 fi
-npx --yes wrangler@4 deploy --config wrangler.legal.jsonc
+npx --yes wrangler@4.169.1 deploy --config wrangler.legal.jsonc

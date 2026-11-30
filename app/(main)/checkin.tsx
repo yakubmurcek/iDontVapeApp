@@ -40,7 +40,8 @@ export default function CheckIn() {
     if (cravings === null || mood === null) return
     saveCheckIn(cravings, mood)
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
-    track(ANALYTICS_EVENTS.checkInLogged, { cravings, mood, edited: Boolean(existing) })
+    // Only that a check-in happened: the answers stay on the device (privacy policy, section 1).
+    track(ANALYTICS_EVENTS.checkInLogged, { edited: Boolean(existing) })
     if (!useSettingsStore.getState().notificationsAsked) {
       setAskReminder(true)
       return

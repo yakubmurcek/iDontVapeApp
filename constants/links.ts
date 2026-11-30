@@ -3,7 +3,7 @@
  *
  * PRIVACY_POLICY_URL is the single canonical hosted policy: PRIVACY_POLICY.md
  * (the source of truth) rendered by scripts/build-legal-page.sh and served by
- * the Cloudflare Pages project `idontvape`. Re-publish after editing the policy
+ * the Cloudflare worker `idontvape-legal`. Re-publish after editing the policy
  * with `scripts/deploy-legal-site.sh`. Surfaced in Settings + the analytics consent prompt,
  * and the same URL is set in App Store Connect and on the Superwall paywall.
  */

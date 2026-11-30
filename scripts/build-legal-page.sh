@@ -110,8 +110,12 @@ hero_cloud=$(cloud big)
 sed "s#<!--CLOUD-->#$(printf '%s' "$hero_cloud" | sed 's/[#&]/\\&/g')#" docs/legal-site/support.html |
   page index.html "I Don't Vape: Support" "Help with I Don't Vape, the quit-vaping app: contact, subscriptions, privacy." support
 
-{ echo '<article class="policy">'; npx --yes marked@15 --gfm -i PRIVACY_POLICY.md; echo '</article>'; } |
+{ echo '<article class="policy">'; npx --yes marked@15.0.12 --gfm -i PRIVACY_POLICY.md; echo '</article>'; } |
   page privacy.html "I Don't Vape: Privacy Policy" "What I Don't Vape stores, where it lives, and your choices." privacy
+
+cat <<'BODY' | page 404.html "I Don't Vape: Page not found" "This page doesn't exist." none
+<section class="hero"><h1>Nothing here</h1><p class="lead">This page doesn't exist. Try the <a href="/">support page</a> or the <a href="/privacy">privacy policy</a>.</p></section>
+BODY
 
 # Old links: /support (never existed) goes to the support page, /terms to Apple's EULA.
 printf '/support / 301\n/terms https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ 302\n' >public/_redirects

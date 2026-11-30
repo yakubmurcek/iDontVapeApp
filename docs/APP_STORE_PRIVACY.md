@@ -75,7 +75,7 @@ described in `PRIVACY_POLICY.md`.
 ## Cross-references
 
 - Canonical policy text: `PRIVACY_POLICY.md`, rendered by
-  `scripts/build-legal-page.sh` and served by the Cloudflare Pages project `idontvape`
+  `scripts/build-legal-page.sh` and served by the Cloudflare worker `idontvape-legal`
   (re-publish with `scripts/deploy-legal-site.sh` after editing). Earlier hosts:
   GitHub Pages (dead when the repo went private, 2026-08-23), then Vercel Hobby
   (its terms allow only non-commercial use; left 2026-11-30).
