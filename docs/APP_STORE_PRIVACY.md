@@ -75,10 +75,11 @@ described in `PRIVACY_POLICY.md`.
 ## Cross-references
 
 - Canonical policy text: `PRIVACY_POLICY.md`, rendered by
-  `scripts/build-legal-page.sh` and served by the Vercel project `idontvape`
-  (re-publish with `vercel deploy --prod` after editing). GitHub Pages stopped
-  serving when the repo went private on 2026-08-23.
-- Live policy URL: <https://idontvape.vercel.app/privacy>; support URL:
-  <https://idontvape.vercel.app/>
+  `scripts/build-legal-page.sh` and served by the Cloudflare Pages project `idontvape`
+  (re-publish with `scripts/deploy-legal-site.sh` after editing). Earlier hosts:
+  GitHub Pages (dead when the repo went private, 2026-08-23), then Vercel Hobby
+  (its terms allow only non-commercial use; left 2026-11-30).
+- Live policy URL: <https://idontvape.jakubmurcek.com/privacy>; support URL:
+  <https://idontvape.jakubmurcek.com/>
 - In-app link constant: `constants/links.ts` → `PRIVACY_POLICY_URL` (shown in
   Settings → Privacy and the analytics consent prompt).

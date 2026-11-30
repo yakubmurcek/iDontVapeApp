@@ -61,7 +61,7 @@ any time in your Apple ID settings.
 This app gives general wellness information, not medical advice.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy Policy: https://idontvape.vercel.app/privacy
+Privacy Policy: https://idontvape.jakubmurcek.com/privacy
 
 ## Paywall (Superwall, `onboarding` placement)
 
