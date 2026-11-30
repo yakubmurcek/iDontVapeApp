@@ -14,11 +14,11 @@ import { GateOverlay } from '@/components/GateOverlay'
 import { CloudHero } from '@/components/today/CloudHero'
 import { Ring } from '@/components/today/Ring'
 import { StageCard } from '@/components/today/StageCard'
-import { WeekStrip } from '@/components/today/WeekStrip'
+import { WeekStrip, checkInsThisWeek } from '@/components/today/WeekStrip'
 import { Night, Radius, Rounded, TABULAR } from '@/constants/Colors'
 import { currentStage, formatStageTime, nextStage } from '@/constants/timeline'
 import { useQuit } from '@/hooks/useQuit'
-import { useLogsStore } from '@/store/logsStore'
+import { CRAVING_BUCKETS, MOODS, useLogsStore } from '@/store/logsStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { useUserStore } from '@/store/userStore'
 import { checkInForDay } from '@/utils/checkins'
@@ -33,6 +33,7 @@ import {
   nextRoundAmount,
   splitDuration,
 } from '@/utils/quit'
+import * as Haptics from 'expo-haptics'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import {
@@ -84,6 +85,7 @@ export default function Today() {
   const locale = deviceLocale()
 
   const todayCheckIn = checkInForDay(logs, quit.now)
+  const weekCount = checkInsThisWeek(logs, quit.now)
   const freeLeft = unlockedBy === 'freeWindow' ? freeHoursLeft(onboardedAt, quit.now) : 0
 
   return (
@@ -213,6 +215,24 @@ export default function Today() {
               />
             </View>
 
+            <Pressable
+              onPress={() => {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {})
+                router.push('/(main)/sos')
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="I'm craving"
+              accessibilityHint="Opens a 15 minute plan to ride out the craving"
+              style={({ pressed }) => [styles.craving, pressed && styles.pressed]}
+            >
+              <Wind
+                size={24}
+                color={Night.onLilac}
+                strokeWidth={2.4}
+              />
+              <Text style={styles.cravingText}>I&apos;m craving</Text>
+            </Pressable>
+
             {upcoming ? (
               <View style={styles.glass}>
                 <View style={styles.nextHead}>
@@ -240,24 +260,12 @@ export default function Today() {
             ) : null}
 
             <Pressable
-              onPress={() => router.push('/(main)/sos')}
+              onPress={() => {
+                void Haptics.selectionAsync().catch(() => {})
+                router.push('/(main)/checkin')
+              }}
               accessibilityRole="button"
-              accessibilityLabel="I'm craving"
-              accessibilityHint="Opens a 15 minute plan to ride out the craving"
-              style={({ pressed }) => [styles.craving, pressed && styles.pressed]}
-            >
-              <Wind
-                size={24}
-                color={Night.onLilac}
-                strokeWidth={2.4}
-              />
-              <Text style={styles.cravingText}>I&apos;m craving</Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => router.push('/(main)/checkin')}
-              accessibilityRole="button"
-              accessibilityLabel={todayCheckIn ? "Edit today's check-in" : 'Check in for today'}
+              accessibilityLabel={`${todayCheckIn ? "Edit today's check-in" : 'Check in for today'}. Checked in on ${weekCount} of the last 7 days.`}
               style={({ pressed }) => [styles.glass, pressed && styles.pressed]}
             >
               <View style={styles.checkHead}>
@@ -266,7 +274,9 @@ export default function Today() {
                     {todayCheckIn ? 'Checked in today' : 'How was today?'}
                   </Text>
                   <Text style={styles.rowText}>
-                    {todayCheckIn ? 'Tap to change it.' : 'Ten seconds. It builds your chart.'}
+                    {todayCheckIn
+                      ? `Cravings ${CRAVING_BUCKETS.find((b) => b.id === todayCheckIn.cravings)?.label ?? '—'} · mood ${(MOODS.find((m) => m.id === todayCheckIn.mood)?.label ?? '—').toLowerCase()}`
+                      : 'Ten seconds. It builds your chart.'}
                   </Text>
                 </View>
                 <ChevronRight
@@ -299,9 +309,9 @@ export default function Today() {
         </View>
       </View>
       <LinearGradient
-        colors={[Night.skyTop, Night.skyTop, 'rgba(13, 29, 73, 0)']}
-        locations={[0, 0.7, 1]}
-        style={[styles.statusFade, { height: insets.top + 28 }]}
+        colors={[Night.skyTop, 'rgba(13, 29, 73, 0)']}
+        locations={[0.55, 1]}
+        style={[styles.statusFade, { height: insets.top }]}
         pointerEvents="none"
       />
       <GateOverlay />
@@ -481,8 +491,9 @@ const styles = StyleSheet.create({
   },
   pct: { ...Rounded, color: Night.textMuted, fontSize: 13, fontWeight: '700', marginTop: 10 },
   craving: {
-    marginTop: 18,
-    height: 64,
+    marginTop: 16,
+    minHeight: 64,
+    paddingVertical: 12,
     borderRadius: 32,
     backgroundColor: Night.lilac,
     flexDirection: 'row',

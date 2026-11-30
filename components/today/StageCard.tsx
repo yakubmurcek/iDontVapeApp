@@ -8,6 +8,7 @@ import React, { useState } from 'react'
 import {
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -121,9 +122,14 @@ export function StageSheet({
               />
             </Pressable>
           </View>
-          <Text style={[styles.sheetTitle, Rounded]}>{stage.title}</Text>
-          <Text style={styles.sheetBody}>{stage.body}</Text>
-          <SourceLink stage={stage} />
+          <ScrollView
+            style={styles.sheetScroll}
+            showsVerticalScrollIndicator={false}
+          >
+            <Text style={[styles.sheetTitle, Rounded]}>{stage.title}</Text>
+            <Text style={styles.sheetBody}>{stage.body}</Text>
+            <SourceLink stage={stage} />
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -172,7 +178,9 @@ const styles = StyleSheet.create({
     borderColor: Night.glassBorder,
     padding: 24,
     paddingBottom: 44,
+    maxHeight: '85%',
   },
+  sheetScroll: { flexGrow: 0 },
   sheetTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sheetLabel: {
     color: Night.textFaint,

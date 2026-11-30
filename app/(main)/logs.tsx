@@ -51,7 +51,7 @@ const TYPE_LOOK: Record<VapingLog['entryType'], { icon: LucideIcon; color: strin
 }
 
 function Icon({ type }: { type: VapingLog['entryType'] }) {
-  const look = TYPE_LOOK[type] ?? { icon: Flag, color: Colors.textMuted }
+  const look = TYPE_LOOK[type] ?? { icon: Flag, color: Night.cloudGrey }
   const Glyph = look.icon
   return (
     <View style={[styles.icon, { backgroundColor: `${look.color}26` }]}>

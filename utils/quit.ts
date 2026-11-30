@@ -180,6 +180,7 @@ export function nextMilestone(value: number, steps: readonly number[]): number {
 /** The next "round" money amount above `value`: 1, 2, 5, 10, 20, 50, 100, ... */
 export function nextRoundAmount(value: number): number {
   if (!(value > 0)) return 10
+  if (!Number.isFinite(value)) return value
   let magnitude = 10 ** Math.floor(Math.log10(value))
   for (;;) {
     for (const m of [1, 2, 5]) {
