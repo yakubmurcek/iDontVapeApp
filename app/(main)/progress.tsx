@@ -63,7 +63,8 @@ export default function Progress() {
   const saveGoal = () => {
     if (!parsedGoal || !goalLabel.trim()) return
     setMoneyGoal({ label: goalLabel.trim(), amount: parsedGoal })
-    track(ANALYTICS_EVENTS.quitFundGoalSet, { amount: parsedGoal })
+    // The amount stays on the device (privacy policy, section 1).
+    track(ANALYTICS_EVENTS.quitFundGoalSet, {})
     setEditingGoal(false)
   }
 

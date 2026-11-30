@@ -70,8 +70,9 @@ export default function Sos() {
     addLog('cravingResisted', { tactic: tactic ?? undefined, trigger: trigger ?? undefined })
     track(ANALYTICS_EVENTS.cravingResisted, {
       seconds: Math.round((Date.now() - startedAt.current) / 1000),
-      tactic,
-      trigger,
+      // What helped and what set it off stay on the device (privacy policy, section 1).
+      used_tactic: tactic !== null,
+      has_trigger: trigger !== null,
     })
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
     setMadeIt(beaten + 1)

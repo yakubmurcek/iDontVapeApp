@@ -13,7 +13,7 @@ bad() { printf '  FAIL  %s\n' "$1"; fail=1; }
 status() { curl -s --max-time 20 -o /dev/null -w '%{http_code}' -L "$1"; }
 
 app_url=$(sed -n "s/.*PRIVACY_POLICY_URL = '\(.*\)'.*/\1/p" constants/links.ts)
-for u in "$app_url" https://idontvape.vercel.app/ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/; do
+for u in "$app_url" https://idontvape.jakubmurcek.com/ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/; do
   [ "$(status "$u")" = 200 ] && ok "$u" || bad "$u is not 200"
 done
 
@@ -32,7 +32,7 @@ except Exception:
   for d in $doc_urls; do
     # The document JSON-escapes slashes, sometimes twice (https:\\\\/...); unescape.
     doc=$(curl -sL --max-time 20 "$d" | sed 's#\\\\*/#/#g')
-    links=$(printf '%s' "$doc" | grep -oE "https://[^\"\\\\ <>')]+" | grep -iE 'privacy|legal|terms|eula|vercel\.app|github\.io|notion' | sort -u)
+    links=$(printf '%s' "$doc" | grep -oE "https://[^\"\\\\ <>')]+" | grep -iE 'privacy|legal|terms|eula|jakubmurcek\.com|vercel\.app|github\.io|notion' | sort -u)
     [ -n "$links" ] || bad "paywall has no legal links"
     for l in $links; do
       [ "$(status "$l")" = 200 ] && ok "paywall link $l" || bad "paywall link $l is not 200"

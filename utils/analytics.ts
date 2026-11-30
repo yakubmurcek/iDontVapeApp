@@ -176,6 +176,17 @@ export function register(properties: AnalyticsProperties): void {
   }
 }
 
+/** Remove a super-property registered by an earlier build. */
+export function unregister(property: string): void {
+  const c = getClient()
+  if (!c) return
+  try {
+    void c.unregister(property)
+  } catch (err) {
+    if (__DEV__) console.warn('[analytics] unregister failed:', err)
+  }
+}
+
 export function identify(distinctId: string, properties?: AnalyticsProperties): void {
   const c = getClient()
   if (!c) return

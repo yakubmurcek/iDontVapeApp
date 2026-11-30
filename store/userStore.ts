@@ -107,7 +107,7 @@ export const useUserStore = create<UserState>()(
           has_motivation: result.motivation.trim().length > 0,
           has_spend: result.weeklySpend > 0,
           backdated: now.getTime() - lastVape.getTime() > 60 * 60 * 1000,
-          risk_window: result.riskWindow?.label ?? null,
+          has_risk_window: Boolean(result.riskWindow),
         })
       },
 
@@ -118,8 +118,9 @@ export const useUserStore = create<UserState>()(
         })
         // Stages are re-earned on the new run, so they can be celebrated again.
         set({ celebratedStageIds: [] })
+        // The trigger stays on the device (privacy policy, section 1).
         track(ANALYTICS_EVENTS.relapseLogged, {
-          trigger: context?.trigger ?? null,
+          has_trigger: Boolean(context?.trigger),
           has_journal: Boolean(context?.note && context.note.trim().length > 0),
         })
       },

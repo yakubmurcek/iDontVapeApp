@@ -1,0 +1,11 @@
+// The app's legal + support site (built by scripts/build-legal-page.sh), served as
+// Cloudflare Workers static assets at idontvape.jakubmurcek.com. Publish with
+// scripts/deploy-legal-site.sh. No Worker code: assets only.
+{
+  "name": "idontvape-legal",
+  "compatibility_date": "2026-11-27",
+  "assets": { "directory": "./public", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "idontvape.jakubmurcek.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

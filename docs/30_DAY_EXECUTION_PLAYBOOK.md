@@ -90,7 +90,7 @@ Rule: every item below exists to sell. Anything else from
       `app/(main)/index.tsx` to capture the Bio-Twin + stats via the existing
       `utils/shareCard.ts` path instead of `Share.share({message})`. Every
       user share is a free ad; text shares are wasted impressions.
-- [ ] **B2 — Sales page** (~2 days). Replace `docs/idontvapeweb/index.html`
+- [ ] **B2 — Sales page** (~2 days). Replace `docs/legal-site/support.html`
       support page with a single-scroll sales page, deployed on the real domain: 1. Autoplaying 10s Bio-Twin scan clip (screen recording, no sound needed) 2. H1: **"See yourself heal."** Sub: the decided positioning line 3. Founder story block, 120 words, first person, chest-pain story 4. Two buy buttons (Founding Lifetime $39 / Quit Challenge $59) with the
       $99.99 anchor shown struck through 5. 30-day money-back guarantee line 6. "Founding member \_\_ / 100" counter (update manually daily — it's real) 7. Citations strip: "Recovery timeline based on NHS/NIH data" → links
 - [ ] **B3 — Checkout** (~half day). Lemon Squeezy (merchant of record —

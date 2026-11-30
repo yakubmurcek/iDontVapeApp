@@ -214,7 +214,7 @@ Phase 0 status (2026-11-29):
 ## 6. Wiring
 
 EAS cloud builds to TestFlight; PostHog for the funnel (install, onboarding step, wall shown,
-purchase); Superwall for the wall and A/B tests; Vercel for the legal pages. Progress and
+purchase); Superwall for the wall and A/B tests; Cloudflare (static assets) for the legal pages. Progress and
 screenshots are reported in the working chat.
 
 ## 7. Remake design (2026-11-29, owner: "do the whole plan end to end, don't wait")
