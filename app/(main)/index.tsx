@@ -112,12 +112,23 @@ export default function Today() {
   const [arriving, setArriving] = useState<string[]>([])
   const shownRef = useRef(shownKeys)
   const baselined = useRef(false)
+  // In state, not read inline: zustand sets the loaded logs (a render) before
+  // it marks the store hydrated, so the render alone can miss the moment.
+  const [logsHydrated, setLogsHydrated] = useState(() => useLogsStore.persist.hasHydrated())
+  useEffect(() => {
+    if (logsHydrated) return
+    if (useLogsStore.persist.hasHydrated()) {
+      setLogsHydrated(true)
+      return
+    }
+    return useLogsStore.persist.onFinishHydration(() => setLogsHydrated(true))
+  }, [logsHydrated])
   useEffect(() => {
     const keys = stars.map((s) => s.key)
     // Stars loaded from storage on launch are already in the sky; only stars
     // earned after that fly in.
     if (!baselined.current) {
-      if (useLogsStore.persist.hasHydrated()) baselined.current = true
+      if (logsHydrated) baselined.current = true
       shownRef.current = keys
       setShownKeys(keys)
       return
@@ -130,7 +141,7 @@ export default function Today() {
     shownRef.current = keys
     setShownKeys(keys)
     setArriving(isLocked ? [] : fresh)
-  }, [stars, isFocused, isLocked])
+  }, [stars, isFocused, isLocked, logsHydrated])
   const visibleStars = useMemo(() => {
     const shown = new Set(shownKeys)
     return stars.filter((s) => shown.has(s.key))

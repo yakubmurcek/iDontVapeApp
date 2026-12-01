@@ -72,7 +72,22 @@ export async function clearLegacyScheduleOnce(): Promise<void> {
   await AsyncStorage.setItem(SCHEDULE_VERSION_KEY, SCHEDULE_VERSION)
 }
 
-export type ScheduleInput = Omit<PlanInput, 'now'>
+export type ScheduleInput = Omit<PlanInput, 'now' | 'sentAt'>
+
+// Fire times (ms) of everything planned lately, so a re-plan knows what has
+// already gone out today and keeps the daily cap (notificationPlan `sentAt`).
+const PLANNED_TIMES_KEY = 'notificationPlannedTimes'
+const SENT_MEMORY_MS = 2 * 24 * 60 * 60 * 1000
+
+async function readPlannedTimes(): Promise<number[]> {
+  try {
+    const raw = await AsyncStorage.getItem(PLANNED_TIMES_KEY)
+    const parsed: unknown = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed.filter((t): t is number => Number.isFinite(t)) : []
+  } catch {
+    return []
+  }
+}
 
 /**
  * Write the whole schedule from the plan (utils/notificationPlan.ts). Safe to
@@ -80,7 +95,12 @@ export type ScheduleInput = Omit<PlanInput, 'now'>
  * open, so the rolling week of daily pushes moves with the user.
  */
 export async function scheduleAll(input: ScheduleInput): Promise<void> {
-  const plan = planNotifications({ ...input, now: new Date() })
+  const now = new Date()
+  const nowMs = now.getTime()
+  // Planned earlier and due by now: assume delivered (over-counting only
+  // ever means fewer pushes, never more).
+  const sent = (await readPlannedTimes()).filter((t) => t <= nowMs && t > nowMs - SENT_MEMORY_MS)
+  const plan = planNotifications({ ...input, now, sentAt: sent.map((t) => new Date(t)) })
   await cancelAllNotifications()
   for (const n of plan) {
     await Notifications.scheduleNotificationAsync({
@@ -88,6 +108,10 @@ export async function scheduleAll(input: ScheduleInput): Promise<void> {
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.fireAt },
     })
   }
+  await AsyncStorage.setItem(
+    PLANNED_TIMES_KEY,
+    JSON.stringify([...sent, ...plan.map((n) => n.fireAt.getTime())]),
+  )
 }
 
 // De-dupe key for cold-start routing: the delivery time of the last response

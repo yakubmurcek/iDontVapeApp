@@ -180,6 +180,8 @@ export default function SettingsScreen() {
           placeholderTextColor={Colors.textFaint}
           style={[styles.input, styles.multi]}
           accessibilityLabel="Why you are quitting"
+          // The reason is quoted in the scheduled craving-time pushes.
+          onEndEditing={() => void syncNotifications()}
         />
 
         <Text style={styles.label}>When cravings usually hit</Text>

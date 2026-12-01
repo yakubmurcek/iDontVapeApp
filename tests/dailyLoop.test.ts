@@ -12,6 +12,7 @@ import {
   starCounts,
   starField,
   todayCardState,
+  commitToTomorrowKey,
   tomorrowKey,
 } from '../utils/dailyLoop'
 import { MS_PER_DAY, computeQuitStats, localDateKey, peakTotalVapeFreeMs } from '../utils/quit'
@@ -185,5 +186,13 @@ describe('STEPS', () => {
     expect(stepForDay(8)).toBeUndefined()
     expect(shortTipForDay(8)).toBe(STEPS[0].short)
     expect(shortTipForDay(0)).toBe(STEPS[0].short)
+  })
+})
+
+describe('commitToTomorrowKey', () => {
+  it('is the next day in the evening, and the day just begun after midnight', () => {
+    expect(commitToTomorrowKey(new Date(2026, 11, 3, 22, 0))).toBe('2026-12-04')
+    expect(commitToTomorrowKey(new Date(2026, 11, 4, 0, 30))).toBe('2026-12-04')
+    expect(commitToTomorrowKey(new Date(2026, 11, 4, 4, 0))).toBe('2026-12-05')
   })
 })

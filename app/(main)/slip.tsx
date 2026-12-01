@@ -24,7 +24,7 @@ import {
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { lastWorkingTactic } from '@/utils/checkins'
-import { tomorrowKey } from '@/utils/dailyLoop'
+import { commitToTomorrowKey } from '@/utils/dailyLoop'
 import { deviceLocale } from '@/utils/locale'
 import { syncNotifications } from '@/utils/notificationSync'
 import { MS_PER_DAY, computeQuitStats, formatMoney, moneySaved } from '@/utils/quit'
@@ -80,7 +80,7 @@ export default function Slip() {
   }
 
   const commitToTomorrow = () => {
-    saveCommit(tomorrowKey(new Date()), plan ?? undefined)
+    saveCommit(commitToTomorrowKey(new Date()), plan ?? undefined)
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
     // Only that a plan was picked: the pick itself stays on the device.
     track(ANALYTICS_EVENTS.commitMade, { source: 'slip', has_plan: plan !== null })

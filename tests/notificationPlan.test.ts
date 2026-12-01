@@ -50,6 +50,30 @@ describe('planNotifications', () => {
     expect(Math.max(...perDay.values())).toBeLessThanOrEqual(DAILY_CAP)
   })
 
+  it('counts pushes already sent today toward the cap', () => {
+    // The 8:30 day-2 push went out and its tap opened the app at 9:00.
+    const now = new Date(2026, 11, 2, 9, 0)
+    const plan = planNotifications(input({ now, sentAt: [new Date(2026, 11, 2, 8, 30)] }))
+    const today = plan.filter((n) => localDateKey(n.fireAt) === localDateKey(now))
+    expect(today.map((n) => n.type)).toEqual(['checkInReminder'])
+  })
+
+  it('keeps the cap across re-plans on every open, for every day', () => {
+    // Re-plan every 30 minutes for 9 days, as if the app were opened that
+    // often; whatever came due between opens counts as sent.
+    const sent: Date[] = []
+    let pending: ReturnType<typeof planNotifications> = []
+    for (let t = onboarded.getTime(); t < onboarded.getTime() + 9 * 24 * HOUR; t += HOUR / 2) {
+      const now = new Date(t)
+      sent.push(...pending.filter((n) => n.fireAt.getTime() <= t).map((n) => n.fireAt))
+      pending = planNotifications(input({ now, sentAt: sent, until: null }))
+    }
+    const perDay = new Map<string, number>()
+    for (const at of sent) perDay.set(localDateKey(at), (perDay.get(localDateKey(at)) ?? 0) + 1)
+    expect(perDay.size).toBeGreaterThan(5)
+    expect(Math.max(...perDay.values())).toBeLessThanOrEqual(DAILY_CAP)
+  })
+
   it('stays within the 64 pending notifications iOS keeps', () => {
     expect(planNotifications(input()).length).toBeLessThan(64)
   })

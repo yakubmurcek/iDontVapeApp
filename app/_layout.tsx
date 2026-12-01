@@ -98,12 +98,14 @@ function RootLayout() {
       if (seed) {
         // Local development only: a named state for simulator screenshots.
         applyDevSeed(seed)
+        void syncNotifications()
       } else {
         // Before the user can finish onboarding: a reinstall gets its old free
         // window back from the Keychain (also backfills pre-remake users).
-        void syncFreeWindowAnchor()
+        // Pushes are planned after it: the anchor can move the free window's
+        // end, and nothing may be scheduled past it. It never rejects.
+        void syncFreeWindowAnchor().then(() => syncNotifications())
       }
-      void syncNotifications()
     }
     runInitialBootstrap()
     const unsubUserHydration = useUserStore.persist.onFinishHydration(runInitialBootstrap)

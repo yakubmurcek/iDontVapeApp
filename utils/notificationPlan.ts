@@ -91,6 +91,12 @@ export interface PlanInput {
   until: Date | null
   /** True when today's check-in is already in: no "close the day" tonight. */
   closedToday: boolean
+  /**
+   * Pushes from earlier plans that were due at or before `now`. Each one has
+   * used up a slot on its local day, so a re-plan later that day (the app is
+   * opened on every tap of a push) cannot add a third.
+   */
+  sentAt?: readonly Date[]
 }
 
 /** "HH:MM" to hour and minute; malformed input falls back to 20:00. */
@@ -256,8 +262,9 @@ function candidates(input: PlanInput): PlannedNotification[] {
 
 /**
  * The plan: future pushes before `until`, at most DAILY_CAP per local day by
- * priority, in time order. Without a run (not onboarded) there is nothing to
- * remind anyone of, so the plan is empty.
+ * priority, in time order. Pushes already sent that day (`sentAt`) count
+ * toward the cap. Without a run (not onboarded) there is nothing to remind
+ * anyone of, so the plan is empty.
  */
 export function planNotifications(input: PlanInput): PlannedNotification[] {
   if (!input.runStart) return []
@@ -273,12 +280,18 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
     const key = localDateKey(n.fireAt)
     byDay.set(key, [...(byDay.get(key) ?? []), n])
   }
+  const sentPerDay = new Map<string, number>()
+  for (const at of input.sentAt ?? []) {
+    if (!(at.getTime() <= nowMs)) continue
+    const key = localDateKey(at)
+    sentPerDay.set(key, (sentPerDay.get(key) ?? 0) + 1)
+  }
   const kept: PlannedNotification[] = []
-  for (const day of byDay.values()) {
+  for (const [key, day] of byDay) {
     day.sort(
       (a, b) => PRIORITY[a.type] - PRIORITY[b.type] || a.fireAt.getTime() - b.fireAt.getTime(),
     )
-    kept.push(...day.slice(0, DAILY_CAP))
+    kept.push(...day.slice(0, Math.max(0, DAILY_CAP - (sentPerDay.get(key) ?? 0))))
   }
   return kept.sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime())
 }

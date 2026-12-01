@@ -94,10 +94,10 @@ export default function Commit() {
         track(ANALYTICS_EVENTS.notificationsEnabled, { source: 'onboarding' })
       }
     }
-    // The profile exists now, so the plan has a run to schedule from.
-    void syncNotifications()
     // Writes a first start to the Keychain, so a reinstall cannot restart it.
-    void syncFreeWindowAnchor()
+    // The plan follows: the profile exists now, so it has a run to schedule
+    // from, and the anchor may move the free window's end (it never rejects).
+    void syncFreeWindowAnchor().then(() => syncNotifications())
     useOnboardingHandoffStore.getState().markJustCompletedOnboarding()
     draft.reset()
     router.replace('/(main)')
@@ -135,6 +135,7 @@ export default function Commit() {
   return (
     <StepScreen
       step="commit"
+      analyticsStep="reminders"
       title={committed ? 'Want a nudge tonight?' : 'Want a nudge from us?'}
       subtitle="Set up from your answers. Change it any time in Settings."
       continueLabel="Turn on reminders"

@@ -90,7 +90,10 @@ export default function Logs() {
           style: 'destructive',
           onPress: () => {
             removeLog(log.id)
-            if (log.entryType === 'relapse') void syncNotifications()
+            // A slip moves the run; a check-in decides tonight's "close the day".
+            if (log.entryType === 'relapse' || log.entryType === 'checkIn') {
+              void syncNotifications()
+            }
           },
         },
       ],

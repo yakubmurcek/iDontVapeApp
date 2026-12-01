@@ -45,7 +45,10 @@ const base = {
 }
 
 describe('scheduleAll', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    storage.clear()
+  })
 
   it('replaces the whole schedule with dated pushes from the plan', async () => {
     const { scheduleAll } = await import('../utils/notifications')
@@ -79,6 +82,35 @@ describe('scheduleAll', () => {
     expect(nudge.trigger.date!.getHours()).toBe(17)
     expect(nudge.trigger.date!.getMinutes()).toBe(30)
     expect(nudge.content.data?.screen).toBe('sos')
+  })
+
+  it('remembers what went out today, so a later open keeps the daily cap', async () => {
+    const { scheduleAll } = await import('../utils/notifications')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const start = new Date(2026, 11, 1, 14, 0)
+      vi.setSystemTime(start)
+      const evening: RiskWindow = { label: 'Evening', start: 18, end: 22 }
+      const input = {
+        ...base,
+        runStart: start,
+        onboardedAt: start.toISOString(),
+        riskWindow: evening,
+      }
+      await scheduleAll(input)
+      const day2 = (n: Scheduled) => n.trigger.date!.getDate() === 2
+      const firstDay2 = scheduled().filter(day2)
+      expect(firstDay2).toHaveLength(2)
+      const morning = firstDay2[0].trigger.date!
+
+      // The morning push fires; its tap opens the app half an hour later.
+      vi.clearAllMocks()
+      vi.setSystemTime(new Date(morning.getTime() + 30 * 60 * 1000))
+      await scheduleAll(input)
+      expect(scheduled().filter(day2)).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('schedules nothing without a run', async () => {

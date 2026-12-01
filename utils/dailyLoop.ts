@@ -40,6 +40,17 @@ export function tomorrowKey(now: Date): string {
   return localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12))
 }
 
+/** Before this hour, "tomorrow" means the day that has just started. */
+export const NIGHT_ENDS_HOUR = 4
+
+/**
+ * The day "Commit to tomorrow" is for: the next calendar day, except in the
+ * small hours, when the user means the day that has just begun.
+ */
+export function commitToTomorrowKey(now: Date): string {
+  return now.getHours() < NIGHT_ENDS_HOUR ? localDateKey(now) : tomorrowKey(now)
+}
+
 export type TodayCardState =
   | { kind: 'commit'; day: number | null; step: DailyStep | undefined }
   | { kind: 'step'; day: number | null; step: DailyStep | undefined; plan: Tactic | undefined }
