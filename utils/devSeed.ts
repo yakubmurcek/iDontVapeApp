@@ -6,6 +6,7 @@
  * environment can never touch a release build (same rule as the paywall
  * bypass in utils/paywallGate.ts).
  *
+ * - `day0`:   just onboarded and committed, nothing else yet
  * - `day3`:   day 3, two closed days, three cravings beaten, committed today
  * - `closed`: `day3`, plus today's check-in (the day is closed)
  * - `slip`:   day 6, four closed days, a slip two hours ago, a plan for tomorrow
@@ -16,11 +17,13 @@ import { useUserStore } from '@/store/userStore'
 import { tomorrowKey } from '@/utils/dailyLoop'
 import { MS_PER_HOUR, localDateKey } from '@/utils/quit'
 
-export type DevSeed = 'day3' | 'closed' | 'slip'
+export type DevSeed = 'day0' | 'day3' | 'closed' | 'slip'
 
 export function devSeedFromEnv(isDev: boolean, value: string | undefined): DevSeed | null {
   if (!isDev) return null
-  return value === 'day3' || value === 'closed' || value === 'slip' ? value : null
+  return value === 'day0' || value === 'day3' || value === 'closed' || value === 'slip'
+    ? value
+    : null
 }
 
 let seq = 0
@@ -38,6 +41,10 @@ function at(now: Date, daysAgo: number, hour: number, minute = 0): Date {
 }
 
 function build(seed: DevSeed, now: Date): { onboardedAt: Date; logs: VapingLog[] } {
+  if (seed === 'day0') {
+    const onboardedAt = new Date(now.getTime() - 5 * 60_000)
+    return { onboardedAt, logs: [entry('commit', onboardedAt, { day: localDateKey(now) })] }
+  }
   if (seed === 'slip') {
     const onboardedAt = at(now, 5, 9)
     const slip = new Date(now.getTime() - 2 * MS_PER_HOUR)

@@ -216,7 +216,7 @@ export default function Sos() {
 
 const styles = StyleSheet.create({
   why: { ...Rounded, color: Colors.text, fontSize: 19, lineHeight: 27, fontWeight: '700' },
-  center: { alignItems: 'center', marginTop: 20 },
+  center: { alignItems: 'center', marginTop: 20, marginBottom: 20 },
   timer: { ...Rounded, color: Night.pink, fontSize: 32, fontWeight: '900', marginTop: 6 },
   timerText: {
     color: Colors.textMuted,

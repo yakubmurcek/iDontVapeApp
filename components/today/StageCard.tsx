@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   title: { color: Colors.text, fontSize: 19, fontWeight: '800' },
   body: { color: Colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 6 },
   source: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
-  sourceText: { color: Colors.textFaint, fontSize: 13, flex: 1 },
+  sourceText: { color: Colors.textFaint, fontSize: 13, flexShrink: 1 },
   more: { color: Colors.accent, fontSize: 15, fontWeight: '800', marginTop: 10 },
   next: {
     flexDirection: 'row',

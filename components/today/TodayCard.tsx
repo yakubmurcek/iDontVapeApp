@@ -17,7 +17,7 @@
 import { WeekStrip } from '@/components/today/WeekStrip'
 import { PressableScale } from '@/components/ui/PressableScale'
 import { Night, Radius, Rounded } from '@/constants/Colors'
-import type { DailyStep } from '@/constants/steps'
+import { stepForDay, type DailyStep } from '@/constants/steps'
 import { useLogsStore, type VapingLog } from '@/store/logsStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { checkInsThisWeek } from '@/utils/checkins'
@@ -35,17 +35,19 @@ interface TodayCardProps {
   state: TodayCardState
   logs: VapingLog[]
   now: Date
-  /** The next timeline stage, for the closed state ("Next: … in 3 days"). */
-  nextLine: string | null
   /** The paywall gate is locked: every control is off. */
   disabled: boolean
   style?: StyleProp<ViewStyle>
 }
 
-export function TodayCard({ state, logs, now, nextLine, disabled, style }: TodayCardProps) {
+export function TodayCard({ state, logs, now, disabled, style }: TodayCardProps) {
   const router = useRouter()
   const saveCommit = useLogsStore((s) => s.saveCommit)
   const dayLabel = state.day ? `Day ${state.day}` : 'Today'
+  // The closed state looks ahead to tomorrow's step; the next timeline stage
+  // already sits on the stage card below, so it is not repeated here.
+  const tomorrow = state.day ? stepForDay(state.day + 1) : undefined
+  const tomorrowLine = tomorrow ? `Tomorrow's step: ${tomorrow.title.toLowerCase()}.` : null
 
   const commit = () => {
     if (disabled) return
@@ -159,7 +161,7 @@ export function TodayCard({ state, logs, now, nextLine, disabled, style }: Today
             haptic="selection"
             scaleTo={0.98}
             accessibilityRole="button"
-            accessibilityLabel={`Day closed. See you tomorrow.${nextLine ? ` ${nextLine}.` : ''}`}
+            accessibilityLabel={`Day closed. See you tomorrow.${tomorrowLine ? ` ${tomorrowLine}` : ''}`}
             accessibilityHint="Edit today's check-in"
             accessibilityState={{ disabled }}
           >
@@ -174,7 +176,7 @@ export function TodayCard({ state, logs, now, nextLine, disabled, style }: Today
               <Text style={styles.label}>{dayLabel} · closed</Text>
             </View>
             <Text style={styles.title}>Day closed. See you tomorrow.</Text>
-            {nextLine ? <Text style={styles.text}>{nextLine}</Text> : null}
+            {tomorrowLine ? <Text style={styles.text}>{tomorrowLine}</Text> : null}
           </PressableScale>
         ) : null}
       </Animated.View>

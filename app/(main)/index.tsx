@@ -89,15 +89,14 @@ export default function Today() {
     leadDays >= 1 ? `${Math.round(shownDays)} ${leadDays === 1 ? 'day' : 'days'}` : lead
 
   const cravingsBeaten = logs.filter((l) => l.entryType === 'cravingResisted').length
-  const hasSpend = quit.weeklySpend > 0
+  // Hidden until there is at least one whole unit to show: "CZK 0.00 not spent"
+  // on day 0 reads like a bill.
+  const hasSpend = quit.weeklySpend > 0 && quit.saved >= 1
   const locale = deviceLocale()
   const shownSaved = useCountUp(quit.saved, 1100)
   const freeLeft = unlockedBy === 'freeWindow' ? freeHoursLeft(onboardedAt, quit.now) : 0
 
   const card = todayCardState({ logs, now: quit.now, onboardedAt })
-  const nextLine = upcoming
-    ? `Next: ${upcoming.title.toLowerCase()}, in ${formatStageTime(Math.max(0, upcoming.hours - runHours))}.`
-    : null
 
   // The cloud's stage follows the highest total ever reached: a slip never
   // makes it regress.
@@ -290,7 +289,6 @@ export default function Today() {
                 state={card}
                 logs={logs}
                 now={quit.now}
-                nextLine={nextLine}
                 disabled={isLocked}
                 style={styles.todayCard}
               />

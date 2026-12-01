@@ -89,9 +89,15 @@ export function CloudHero({
       opacity: interpolate(y, [0, height * 1.1], [1, 0.35], Extrapolation.CLAMP),
     }
   })
-  const starDepth = useAnimatedStyle(() => ({
-    transform: [{ translateY: (scrollY ? scrollY.value : 0) * 0.6 }],
-  }))
+  // Stars sit deeper than the cloud and fade out early: behind the glass cards
+  // they would read as stray dots on the text.
+  const starDepth = useAnimatedStyle(() => {
+    const y = scrollY ? scrollY.value : 0
+    return {
+      transform: [{ translateY: y * 0.6 }],
+      opacity: interpolate(y, [0, height * 0.45], [1, 0], Extrapolation.CLAMP),
+    }
+  })
 
   const source = STAGE_ART[Math.max(0, Math.min(STAGE_ART.length - 1, stageIndex))]
   const days = stars.filter((s) => s.kind === 'day').length
@@ -220,12 +226,19 @@ function Star({
 }
 
 const styles = StyleSheet.create({
-  star: { position: 'absolute', backgroundColor: '#FFFFFF' },
+  star: {
+    position: 'absolute',
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#FFFFFF',
+    shadowOpacity: 0.8,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 0 },
+  },
   bright: {
     backgroundColor: '#FFF4D6',
     shadowColor: '#FFE9B0',
     shadowOpacity: 0.95,
-    shadowRadius: 5,
+    shadowRadius: 7,
     shadowOffset: { width: 0, height: 0 },
   },
 })
