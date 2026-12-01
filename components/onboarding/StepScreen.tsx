@@ -31,6 +31,10 @@ interface StepScreenProps {
   continueDisabled?: boolean
   /** Shown only for optional questions. */
   onSkip?: () => void
+  /** Label of the skip button (default "Skip"). */
+  skipLabel?: string
+  /** Hide the back arrow (a step that has already saved something). */
+  hideBack?: boolean
 }
 
 export function StepScreen({
@@ -42,6 +46,8 @@ export function StepScreen({
   continueLabel = 'Continue',
   continueDisabled = false,
   onSkip,
+  skipLabel = 'Skip',
+  hideBack = false,
 }: StepScreenProps) {
   const router = useRouter()
   const index = ONBOARDING_STEPS.indexOf(step)
@@ -62,18 +68,22 @@ export function StepScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.header}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            style={styles.back}
-          >
-            <ChevronLeft
-              size={26}
-              color={Colors.textMuted}
-            />
-          </Pressable>
+          {hideBack ? (
+            <View style={styles.back} />
+          ) : (
+            <Pressable
+              onPress={() => router.back()}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              style={styles.back}
+            >
+              <ChevronLeft
+                size={26}
+                color={Colors.textMuted}
+              />
+            </Pressable>
+          )}
           <View
             style={styles.track}
             accessibilityRole="progressbar"
@@ -113,7 +123,7 @@ export function StepScreen({
           />
           {onSkip ? (
             <Button
-              title="Skip"
+              title={skipLabel}
               variant="ghost"
               onPress={() => {
                 track(ANALYTICS_EVENTS.onboardingStepSkipped, { step, index })

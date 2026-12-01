@@ -14,8 +14,12 @@ import { createJSONStorage, persist } from 'zustand/middleware'
  *   "Started" and otherwise ignored.
  * - `cravingResisted`: the user rode out a craving in SOS.
  * - `relapse`: a slip. Restarts the current run only.
+ * - `commit`: "Today I'm not vaping" (daily loop, 2026-12). One per local
+ *   day, keyed by `day`, which can be tomorrow ("Commit to tomorrow" at the
+ *   end of the slip flow). Never counts toward time, money or stars; the logs
+ *   screen hides it.
  */
-export type LogEntryType = 'checkIn' | 'dailyCheckIn' | 'cravingResisted' | 'relapse'
+export type LogEntryType = 'checkIn' | 'dailyCheckIn' | 'cravingResisted' | 'relapse' | 'commit'
 
 /** Cravings today, as a bucket: 0 = none, 1 = 1-2, 2 = 3-5, 3 = 6+. */
 export type CravingBucket = 0 | 1 | 2 | 3
@@ -115,8 +119,10 @@ export interface VapingLog {
   cravings?: CravingBucket
   /** checkIn only */
   mood?: Mood
-  /** cravingResisted only */
+  /** cravingResisted: what helped. commit: the plan for next time (from the slip flow). */
   tactic?: Tactic
+  /** commit only: the local day (YYYY-MM-DD) the commitment is for. */
+  day?: string
 }
 
 export interface AddLogOptions {
@@ -136,6 +142,11 @@ interface LogsState {
   addLog: (type: LogEntryType, options?: AddLogOptions) => void
   /** Today's check-in replaces an earlier one from the same local day. */
   saveCheckIn: (cravings: CravingBucket, mood: Mood) => void
+  /**
+   * Commit to a local day (YYYY-MM-DD). A second commit for the same day
+   * replaces the first, keeping a plan the new one does not carry.
+   */
+  saveCommit: (day: string, plan?: Tactic) => void
   removeLog: (id: string) => void
   clearLogs: () => void
 
@@ -191,6 +202,20 @@ export const useLogsStore = create<LogsState>()(
               (l) => !(l.entryType === 'checkIn' && localDateKey(new Date(l.timestamp)) === today),
             ),
           ],
+        }))
+      },
+
+      saveCommit: (day, plan) => {
+        const previous = get().logs.find((l) => l.entryType === 'commit' && l.day === day)
+        const log: VapingLog = {
+          id: generateId(),
+          timestamp: new Date().toISOString(),
+          entryType: 'commit',
+          day,
+          tactic: plan ?? previous?.tactic,
+        }
+        set((state) => ({
+          logs: [log, ...state.logs.filter((l) => !(l.entryType === 'commit' && l.day === day))],
         }))
       },
 
@@ -256,5 +281,7 @@ export function getLogTitle(type: LogEntryType): string {
       return 'Craving beaten'
     case 'relapse':
       return 'Slip'
+    case 'commit':
+      return 'Commitment'
   }
 }

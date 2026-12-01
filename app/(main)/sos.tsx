@@ -4,6 +4,12 @@
  *
  * Why 15 minutes: a single craving usually passes in 3 to 5 (HSE, see
  * constants/timeline.ts `cravingsComeAndGo`); 15 gives a margin and a goal.
+ * The 15 is our choice, never a claim about cravings (PLAYBOOK_APPLIED §7),
+ * and the "within minutes" line shows its source, written for people
+ * quitting nicotine.
+ *
+ * "Ride the urge" teaches noticing the craving rather than only waiting it
+ * out (F13: the acceptance approach in iCanQuit beat avoidance-based advice).
  */
 import { Breather } from '@/components/sos/Breather'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
@@ -28,8 +34,12 @@ import React, { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated'
 import { Burst } from '@/components/ui/Burst'
+import { SourceLink } from '@/components/today/StageCard'
+import { TIMELINE } from '@/constants/timeline'
 
 const SOS_MS = 15 * 60 * 1000
+/** HSE, "Individual cravings usually pass in 3 to 5 minutes" (constants/timeline.ts). */
+const CRAVING_SOURCE = TIMELINE.find((s) => s.id === 'cravingsComeAndGo')
 
 export default function Sos() {
   const router = useRouter()
@@ -157,9 +167,21 @@ export default function Sos() {
         <Text style={styles.timerText}>
           {finished
             ? 'Fifteen minutes. The urge has most likely passed.'
-            : 'A craving usually passes in 3 to 5 minutes. Stay with this for 15.'}
+            : 'Most cravings pass within minutes. Stay with this for 15.'}
         </Text>
+        {CRAVING_SOURCE ? (
+          <View style={styles.source}>
+            <SourceLink stage={CRAVING_SOURCE} />
+          </View>
+        ) : null}
       </View>
+
+      <Card label="Ride the urge">
+        <Text style={styles.ride}>
+          Notice where you feel it. Let it rise and fall, like a wave. You don&apos;t have to act on
+          it.
+        </Text>
+      </Card>
 
       <Text style={styles.q}>
         {worked ? `Last time "${worked}" worked. Try something:` : 'Try something:'}
@@ -204,6 +226,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 12,
   },
+  source: { alignSelf: 'center', maxWidth: '90%' },
+  ride: { color: Colors.text, fontSize: 16, lineHeight: 23 },
   q: {
     ...Rounded,
     color: Colors.text,

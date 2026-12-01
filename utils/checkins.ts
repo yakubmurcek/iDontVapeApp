@@ -31,6 +31,16 @@ export function daysBefore(date: Date, n: number): Date {
 
 export const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
+/** Local noon of each of the last seven days, oldest first (safe across DST). */
+export function lastSevenDays(now: Date): Date[] {
+  return Array.from({ length: 7 }, (_, i) => daysBefore(now, 6 - i))
+}
+
+/** How many of the last seven local days (today included) have a check-in (a closed day). */
+export function checkInsThisWeek(logs: VapingLog[], now: Date): number {
+  return lastSevenDays(now).filter((d) => checkInForDay(logs, d)).length
+}
+
 /** The last `days` local days, oldest first, with that day's craving bucket. */
 export function cravingSeries(
   logs: VapingLog[],

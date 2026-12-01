@@ -1,57 +1,50 @@
 /**
  * Today: the home screen.
  *
- * Night-sky look (2026-11 remake), top to bottom: "I haven't vaped in / 12
- * days", the breathing cloud, three progress rings (money, cravings beaten,
- * days, each filling toward its next milestone), progress to the next body
- * stage, the "I'm craving" button, the last seven check-ins, and the stage the
- * user is in now (short; the full text opens in a sheet).
+ * Night-sky look (2026-11 remake), daily loop (2026-12, docs/PLAYBOOK_APPLIED.md
+ * §2-3), top to bottom:
+ * - "I haven't vaped in / 12 days". After a slip it leads with the total
+ *   vape-free days and shows the current run smaller (F10).
+ * - The breathing cloud under a sky the user fills: a star per closed day and
+ *   per craving beaten.
+ * - One quiet stat line: money not spent, cravings beaten.
+ * - The Today card: commit, today's step, close the day.
+ * - The "I'm craving" button.
+ * - The stage card: the stage the user is in now and the next one.
  *
  * The paywall gate (mounted in the group layout) renders its blur here; this
  * is the one route a locked user may sit on.
  */
 import { GateOverlay } from '@/components/GateOverlay'
 import { CloudHero } from '@/components/today/CloudHero'
-import { Ring } from '@/components/today/Ring'
 import { StageCard } from '@/components/today/StageCard'
-import { WeekStrip, checkInsThisWeek } from '@/components/today/WeekStrip'
+import { TodayCard } from '@/components/today/TodayCard'
 import { PressableScale } from '@/components/ui/PressableScale'
 import { Sky } from '@/components/ui/Sky'
 import { useCountUp } from '@/hooks/useCountUp'
 import { Night, Radius, Rounded, TABULAR } from '@/constants/Colors'
 import { currentStage, formatStageTime, nextStage } from '@/constants/timeline'
 import { useQuit } from '@/hooks/useQuit'
-import { CRAVING_BUCKETS, MOODS, useLogsStore } from '@/store/logsStore'
+import { useLogsStore } from '@/store/logsStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { useUserStore } from '@/store/userStore'
-import { checkInForDay } from '@/utils/checkins'
+import { cloudStageIndex, starCounts, starField, todayCardState } from '@/utils/dailyLoop'
 import { deviceLocale } from '@/utils/locale'
 import {
-  CRAVING_MILESTONES,
-  DAY_MILESTONES,
+  MS_PER_DAY,
   MS_PER_HOUR,
   formatMoney,
   freeHoursLeft,
-  nextMilestone,
-  nextRoundAmount,
+  peakTotalVapeFreeMs,
   splitDuration,
 } from '@/utils/quit'
+import { useIsFocused } from '@react-navigation/native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
-import {
-  BarChart3,
-  CalendarHeart,
-  ChevronRight,
-  Gift,
-  PiggyBank,
-  Settings,
-  ShieldCheck,
-  Wind,
-} from 'lucide-react-native'
-import React, { useEffect } from 'react'
+import { BarChart3, Gift, Settings, Wind } from 'lucide-react-native'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Animated, {
-  Easing,
   Extrapolation,
   FadeIn,
   FadeInDown,
@@ -59,55 +52,101 @@ import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
-  withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+/** "12 days", "5h 20m", "14 min". */
+function formatSpan(ms: number): string {
+  const { days, hours, minutes } = splitDuration(ms)
+  if (days >= 1) return `${days} ${days === 1 ? 'day' : 'days'}`
+  if (hours >= 1) return `${hours}h ${minutes}m`
+  return `${minutes} min`
+}
 
 export default function Today() {
   const router = useRouter()
   const quit = useQuit()
   const logs = useLogsStore((s) => s.logs)
   const onboardedAt = useUserStore((s) => s.onboardedAt)
-  const moneyGoal = useUserStore((s) => s.moneyGoal)
+  const quitDate = useUserStore((s) => s.quitDate)
   const isLocked = usePaywallGateStore((s) => s.isLocked)
   const unlockedBy = usePaywallGateStore((s) => s.unlockedBy)
+  const isFocused = useIsFocused()
   const { width } = useWindowDimensions()
   const insets = useSafeAreaInsets()
 
   const runHours = quit.currentRunMs / MS_PER_HOUR
-  const { days, hours, minutes } = splitDuration(quit.currentRunMs)
   const stage = currentStage(runHours)
   const upcoming = nextStage(runHours)
-  const from = stage?.hours ?? 0
-  const progress = upcoming ? (runHours - from) / (upcoming.hours - from) : 1
 
-  const count =
-    days >= 1
-      ? `${days} ${days === 1 ? 'day' : 'days'}`
-      : hours >= 1
-        ? `${hours}h ${minutes}m`
-        : `${minutes} min`
+  // After any slip the total leads: being shown zero drives people out (F10).
+  const totalFirst = quit.slipDays > 0
+  const leadMs = totalFirst ? quit.totalVapeFreeMs : quit.currentRunMs
+  const lead = formatSpan(leadMs)
+  const leadDays = splitDuration(leadMs).days
+  const shownDays = useCountUp(leadDays, 1000)
+  const shownLead =
+    leadDays >= 1 ? `${Math.round(shownDays)} ${leadDays === 1 ? 'day' : 'days'}` : lead
 
   const cravingsBeaten = logs.filter((l) => l.entryType === 'cravingResisted').length
-  const cravingTarget = nextMilestone(cravingsBeaten, CRAVING_MILESTONES)
-  const totalDays = Math.floor(quit.totalVapeFreeMs / (24 * MS_PER_HOUR))
-  const dayTarget = nextMilestone(totalDays, DAY_MILESTONES)
   const hasSpend = quit.weeklySpend > 0
-  const moneyTarget =
-    moneyGoal && moneyGoal.amount > quit.saved ? moneyGoal.amount : nextRoundAmount(quit.saved)
   const locale = deviceLocale()
-
-  const todayCheckIn = checkInForDay(logs, quit.now)
-  const weekCount = checkInsThisWeek(logs, quit.now)
+  const shownSaved = useCountUp(quit.saved, 1100)
   const freeLeft = unlockedBy === 'freeWindow' ? freeHoursLeft(onboardedAt, quit.now) : 0
 
-  // Numbers count up when the screen opens.
-  const shownSaved = useCountUp(quit.saved, 1100)
-  const shownBeaten = useCountUp(cravingsBeaten)
-  const shownTotal = useCountUp(totalDays)
-  const shownDays = useCountUp(days, 1000)
-  const shownCount = days >= 1 ? `${Math.round(shownDays)} ${days === 1 ? 'day' : 'days'}` : count
+  const card = todayCardState({ logs, now: quit.now, onboardedAt })
+  const nextLine = upcoming
+    ? `Next: ${upcoming.title.toLowerCase()}, in ${formatStageTime(Math.max(0, upcoming.hours - runHours))}.`
+    : null
+
+  // The cloud's stage follows the highest total ever reached: a slip never
+  // makes it regress.
+  const stageIndex = cloudStageIndex(
+    peakTotalVapeFreeMs({ quitDate, slipDates: quit.slipDates, now: quit.now }) / MS_PER_DAY,
+  )
+
+  // Stars: new ones fly in when Today is on screen (not under a sheet, not
+  // behind the paywall blur), so the user sees the star their act earned.
+  const counts = useMemo(() => starCounts(logs), [logs])
+  const stars = useMemo(() => starField(counts), [counts])
+  const [shownKeys, setShownKeys] = useState<string[]>(() => stars.map((s) => s.key))
+  const [arriving, setArriving] = useState<string[]>([])
+  const shownRef = useRef(shownKeys)
+  const baselined = useRef(false)
+  useEffect(() => {
+    const keys = stars.map((s) => s.key)
+    // Stars loaded from storage on launch are already in the sky; only stars
+    // earned after that fly in.
+    if (!baselined.current) {
+      if (useLogsStore.persist.hasHydrated()) baselined.current = true
+      shownRef.current = keys
+      setShownKeys(keys)
+      return
+    }
+    const known = new Set(shownRef.current)
+    const fresh = keys.filter((k) => !known.has(k))
+    const sameSize = keys.length === shownRef.current.length
+    if (fresh.length === 0 && sameSize) return
+    if (fresh.length > 0 && !isLocked && !isFocused) return // wait until it can be seen
+    shownRef.current = keys
+    setShownKeys(keys)
+    setArriving(isLocked ? [] : fresh)
+  }, [stars, isFocused, isLocked])
+  const visibleStars = useMemo(() => {
+    const shown = new Set(shownKeys)
+    return stars.filter((s) => shown.has(s.key))
+  }, [stars, shownKeys])
+
+  const statParts = [
+    hasSpend ? `${formatMoney(shownSaved, quit.currency, locale)} not spent` : null,
+    `${cravingsBeaten} ${cravingsBeaten === 1 ? 'craving' : 'cravings'} beaten`,
+  ].filter(Boolean)
+  const statA11y = [
+    hasSpend ? `${formatMoney(quit.saved, quit.currency, locale)} not spent` : null,
+    `${cravingsBeaten} ${cravingsBeaten === 1 ? 'craving' : 'cravings'} beaten`,
+  ]
+    .filter(Boolean)
+    .join(', ')
 
   // Parallax: the headline drifts up and fades as the list scrolls.
   const scrollY = useSharedValue(0)
@@ -200,16 +239,27 @@ export default function Today() {
                 style={[styles.headline, headlineStyle]}
                 accessible
                 accessibilityRole="header"
-                accessibilityLabel={`I haven't vaped in ${count}`}
+                accessibilityLabel={
+                  totalFirst
+                    ? `${lead} vape-free in total. Current run: ${formatSpan(quit.currentRunMs)}`
+                    : `I haven't vaped in ${lead}`
+                }
               >
-                <Text style={styles.kicker}>I haven&apos;t vaped in</Text>
+                <Text style={styles.kicker}>
+                  {totalFirst ? 'Vape-free in total' : 'I haven’t vaped in'}
+                </Text>
                 <Text
                   style={[styles.big, TABULAR]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
-                  {shownCount}
+                  {shownLead}
                 </Text>
+                {totalFirst ? (
+                  <Text style={[styles.run, TABULAR]}>
+                    Current run: {formatSpan(quit.currentRunMs)}
+                  </Text>
+                ) : null}
               </Animated.View>
             </Animated.View>
 
@@ -220,61 +270,33 @@ export default function Today() {
               <CloudHero
                 width={width}
                 scrollY={scrollY}
+                stars={visibleStars}
+                arriving={arriving}
+                stageIndex={stageIndex}
               />
             </Animated.View>
 
-            <Animated.View
-              entering={enter(2)}
-              style={styles.rings}
-            >
-              <RingStat
-                color={Night.mint}
-                progress={hasSpend ? quit.saved / moneyTarget : 0}
-                icon={
-                  <PiggyBank
-                    size={24}
-                    color={Night.mint}
-                  />
-                }
-                value={hasSpend ? formatMoney(shownSaved, quit.currency, locale) : '—'}
-                label={hasSpend ? 'saved' : 'add spend'}
-                a11y={
-                  hasSpend
-                    ? `${formatMoney(quit.saved, quit.currency, locale)} saved, next goal ${formatMoney(moneyTarget, quit.currency, locale)}`
-                    : 'Money saved: add your spend in Settings'
-                }
-              />
-              <RingStat
-                color={Night.pink}
-                progress={cravingsBeaten / cravingTarget}
-                icon={
-                  <ShieldCheck
-                    size={24}
-                    color={Night.pink}
-                  />
-                }
-                value={`${Math.round(shownBeaten)}`}
-                suffix={`/${cravingTarget}`}
-                label={cravingsBeaten === 1 ? 'craving beaten' : 'cravings beaten'}
-                a11y={`${cravingsBeaten} cravings beaten, next badge at ${cravingTarget}`}
-              />
-              <RingStat
-                color={Night.lilacStrong}
-                progress={totalDays / dayTarget}
-                icon={
-                  <CalendarHeart
-                    size={24}
-                    color={Night.lilacStrong}
-                  />
-                }
-                value={`${Math.round(shownTotal)}`}
-                suffix={`/${dayTarget}`}
-                label={quit.slipDays > 0 ? 'days in total' : 'days strong'}
-                a11y={`${totalDays} days vape-free in total, next milestone ${dayTarget} days`}
-              />
+            <Animated.View entering={enter(2)}>
+              <Text
+                style={[styles.stat, TABULAR]}
+                accessibilityLabel={statA11y}
+              >
+                {statParts.join('  ·  ')}
+              </Text>
             </Animated.View>
 
             <Animated.View entering={enter(3)}>
+              <TodayCard
+                state={card}
+                logs={logs}
+                now={quit.now}
+                nextLine={nextLine}
+                disabled={isLocked}
+                style={styles.todayCard}
+              />
+            </Animated.View>
+
+            <Animated.View entering={enter(4)}>
               <PressableScale
                 onPress={() => router.push('/(main)/sos')}
                 haptic="medium"
@@ -300,59 +322,18 @@ export default function Today() {
               </PressableScale>
             </Animated.View>
 
-            {upcoming ? (
-              <Animated.View
-                entering={enter(4)}
-                style={styles.glass}
-              >
-                <View style={styles.nextHead}>
-                  <Text style={styles.glassLabel}>Next up</Text>
-                  <Text style={styles.toGo}>
-                    {formatStageTime(Math.max(0, upcoming.hours - runHours))} to go
-                  </Text>
-                </View>
-                <Text style={styles.glassTitle}>{upcoming.title}</Text>
-                <ProgressBar progress={progress} />
-                <Text style={styles.pct}>{Math.floor(Math.min(1, progress) * 100)}% there</Text>
-              </Animated.View>
-            ) : null}
-
             <Animated.View entering={enter(5)}>
-              <PressableScale
-                onPress={() => router.push('/(main)/checkin')}
-                haptic="selection"
-                scaleTo={0.97}
-                accessibilityRole="button"
-                accessibilityLabel={`${todayCheckIn ? "Edit today's check-in" : 'Check in for today'}. Checked in on ${weekCount} of the last 7 days.`}
-                style={styles.glass}
-              >
-                <View style={styles.checkHead}>
-                  <View style={styles.flex}>
-                    <Text style={styles.rowTitle}>
-                      {todayCheckIn ? 'Checked in today' : 'How was today?'}
-                    </Text>
-                    <Text style={styles.rowText}>
-                      {todayCheckIn
-                        ? `Cravings ${CRAVING_BUCKETS.find((b) => b.id === todayCheckIn.cravings)?.label ?? '—'} · mood ${(MOODS.find((m) => m.id === todayCheckIn.mood)?.label ?? '—').toLowerCase()}`
-                        : 'Ten seconds. It builds your chart.'}
-                    </Text>
-                  </View>
-                  <ChevronRight
-                    size={20}
-                    color={Night.textFaint}
-                  />
-                </View>
-                <WeekStrip
-                  logs={logs}
-                  now={quit.now}
-                />
-              </PressableScale>
-            </Animated.View>
-
-            <Animated.View entering={enter(6)}>
               <StageCard
                 stage={stage ?? upcoming}
                 reached={Boolean(stage)}
+                next={
+                  stage && upcoming
+                    ? {
+                        stage: upcoming,
+                        in: formatStageTime(Math.max(0, upcoming.hours - runHours)),
+                      }
+                    : undefined
+                }
                 style={styles.glass}
                 compact
               />
@@ -376,54 +357,6 @@ export default function Today() {
         pointerEvents="none"
       />
       <GateOverlay />
-    </View>
-  )
-}
-
-function RingStat({
-  color,
-  progress,
-  icon,
-  value,
-  suffix,
-  label,
-  a11y,
-}: {
-  color: string
-  progress: number
-  icon: React.ReactNode
-  value: string
-  suffix?: string
-  label: string
-  a11y: string
-}) {
-  return (
-    <View
-      style={styles.ringStat}
-      accessible
-      accessibilityLabel={a11y}
-    >
-      <Ring
-        progress={progress}
-        color={color}
-      >
-        {icon}
-      </Ring>
-      <Text
-        style={[styles.ringValue, TABULAR]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {value}
-        {suffix ? <Text style={styles.ringSuffix}>{suffix}</Text> : null}
-      </Text>
-      <Text
-        style={styles.ringLabel}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {label}
-      </Text>
     </View>
   )
 }
@@ -458,33 +391,6 @@ function enter(i: number) {
     .springify()
     .damping(18)
     .stiffness(170)
-}
-
-/** The next-stage bar: fills from empty on open, with a glowing knob. */
-function ProgressBar({ progress }: { progress: number }) {
-  const target = Math.max(0.08, Math.min(1, Number.isFinite(progress) ? progress : 0))
-  const fill = useSharedValue(0)
-  useEffect(() => {
-    fill.value = withDelay(
-      500,
-      withTiming(target, { duration: 1100, easing: Easing.out(Easing.cubic) }),
-    )
-  }, [fill, target])
-  const width = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }))
-  return (
-    <View style={styles.track}>
-      <Animated.View style={[styles.fillWrap, width]}>
-        <LinearGradient
-          colors={[Night.lilacStrong, Night.pink]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.fill}
-        >
-          <View style={styles.knob} />
-        </LinearGradient>
-      </Animated.View>
-    </View>
-  )
 }
 
 const styles = StyleSheet.create({
@@ -522,21 +428,17 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
     marginTop: -2,
   },
+  run: { ...Rounded, color: Night.textMuted, fontSize: 16, fontWeight: '700', marginTop: -2 },
   bleed: { marginHorizontal: -20, marginTop: -6 },
-  rings: {
-    flexDirection: 'row',
-    backgroundColor: Night.glass,
-    borderColor: Night.glassBorder,
-    borderWidth: 1,
-    borderRadius: 28,
-    paddingVertical: 18,
-    paddingHorizontal: 6,
-    marginTop: -10,
+  stat: {
+    ...Rounded,
+    color: Night.textMuted,
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: -8,
   },
-  ringStat: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
-  ringValue: { ...Rounded, color: Night.text, fontSize: 20, fontWeight: '800', marginTop: 10 },
-  ringSuffix: { color: Night.textFaint, fontSize: 15, fontWeight: '700' },
-  ringLabel: { ...Rounded, color: Night.textMuted, fontSize: 13, fontWeight: '600', marginTop: 1 },
+  todayCard: { marginTop: 16 },
   glass: {
     backgroundColor: Night.glass,
     borderColor: Night.glassBorder,
@@ -545,50 +447,6 @@ const styles = StyleSheet.create({
     padding: 18,
     marginTop: 14,
   },
-  nextHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  glassLabel: {
-    ...Rounded,
-    color: Night.textFaint,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  toGo: {
-    ...Rounded,
-    color: Night.pink,
-    fontSize: 13,
-    fontWeight: '800',
-    backgroundColor: 'rgba(255, 179, 209, 0.14)',
-    borderRadius: Radius.pill,
-    overflow: 'hidden',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  glassTitle: { ...Rounded, color: Night.text, fontSize: 20, fontWeight: '800', marginTop: 6 },
-  track: {
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: Night.track,
-    marginTop: 14,
-    justifyContent: 'center',
-  },
-  fillWrap: { height: '100%' },
-  fill: { flex: 1, borderRadius: 8, justifyContent: 'center', alignItems: 'flex-end' },
-  knob: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    marginRight: -6,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 4,
-    borderColor: Night.pink,
-    shadowColor: Night.pink,
-    shadowOpacity: 0.8,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
-  },
-  pct: { ...Rounded, color: Night.textMuted, fontSize: 13, fontWeight: '700', marginTop: 10 },
   cravingShadow: {
     marginTop: 16,
     borderRadius: 32,
@@ -607,10 +465,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   cravingText: { ...Rounded, color: Night.onLilac, fontSize: 20, fontWeight: '900' },
-  pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
-  checkHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowTitle: { ...Rounded, color: Night.text, fontSize: 17, fontWeight: '800' },
-  rowText: { color: Night.textMuted, fontSize: 14, marginTop: 2 },
   slip: { alignSelf: 'center', marginTop: 24, padding: 12 },
   slipText: { ...Rounded, color: Night.textFaint, fontSize: 15, textDecorationLine: 'underline' },
 })

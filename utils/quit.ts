@@ -76,6 +76,28 @@ export function computeQuitStats(input: {
   return { currentRunMs, longestRunMs, totalVapeFreeMs, slipDays }
 }
 
+/**
+ * The highest total vape-free time ever reached: now, or just before any
+ * slip. A slip takes back up to a day of the total (that day's time before
+ * it), so anything that must never go backwards after a slip (the cloud's
+ * stage art) keys on this instead of the live total.
+ */
+export function peakTotalVapeFreeMs(input: {
+  quitDate: string | null
+  slipDates: string[]
+  now?: Date
+}): number {
+  const now = input.now ?? new Date()
+  let peak = computeQuitStats({ ...input, now }).totalVapeFreeMs
+  for (const iso of input.slipDates) {
+    const ms = toMs(iso)
+    if (ms === null || ms > now.getTime()) continue
+    const before = computeQuitStats({ ...input, now: new Date(ms - 1) }).totalVapeFreeMs
+    peak = Math.max(peak, before)
+  }
+  return peak
+}
+
 /** Money not spent on vaping over the given vape-free time. */
 export function moneySaved(weeklySpend: number, vapeFreeMs: number): number {
   if (!Number.isFinite(weeklySpend) || weeklySpend <= 0) return 0

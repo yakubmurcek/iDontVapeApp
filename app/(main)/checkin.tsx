@@ -1,7 +1,10 @@
 /**
- * Daily check-in: how many cravings, what mood. Ten seconds. The first time
- * it is saved, the app asks once whether to send an evening reminder; that is
- * the only place the notification prompt appears.
+ * Daily check-in: how many cravings, what mood. Ten seconds. Saving it closes
+ * the day (the end of the daily loop on Today, which adds a star to the sky).
+ *
+ * The reminder ask lives at the end of onboarding now; this is the fallback
+ * for anyone who answered "Not now" there: the first time a check-in is
+ * saved without an answer on file, the app asks once.
  */
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
@@ -16,8 +19,11 @@ import {
 } from '@/store/logsStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
+import { useUserStore } from '@/store/userStore'
 import { checkInForDay } from '@/utils/checkins'
+import { dayIndexSince } from '@/utils/dailyLoop'
 import { requestPermissions } from '@/utils/notifications'
+import { syncNotifications } from '@/utils/notificationSync'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import {
@@ -62,6 +68,7 @@ export default function CheckIn() {
   const router = useRouter()
   const existing = useLogsStore((s) => checkInForDay(s.logs, new Date()))
   const saveCheckIn = useLogsStore((s) => s.saveCheckIn)
+  const onboardedAt = useUserStore((s) => s.onboardedAt)
   const [cravings, setCravings] = useState<CravingBucket | null>(existing?.cravings ?? null)
   const [mood, setMood] = useState<Mood | null>(existing?.mood ?? null)
   const [askReminder, setAskReminder] = useState(false)
@@ -76,6 +83,11 @@ export default function CheckIn() {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
     // Only that a check-in happened: the answers stay on the device (privacy policy, section 1).
     track(ANALYTICS_EVENTS.checkInLogged, { edited: Boolean(existing) })
+    if (!existing) {
+      track(ANALYTICS_EVENTS.dayClosed, { day: dayIndexSince(onboardedAt, new Date()) })
+    }
+    // Tonight's "close the day" reminder is no longer needed.
+    void syncNotifications()
     if (!useSettingsStore.getState().notificationsAsked) {
       setAskReminder(true)
       return
@@ -130,10 +142,11 @@ export default function CheckIn() {
             size={36}
             color={Colors.accent}
           />
-          <Text style={styles.askTitle}>Want a nudge to check in?</Text>
+          <Text style={styles.askTitle}>Want a nudge to close the day?</Text>
           <Text style={styles.askText}>
             One reminder at {reminderTime} each evening, a heads-up before your usual craving time,
-            and a note when you reach a new stage. Change it any time in Settings.
+            and a note when you reach a new stage. Never more than two a day. Change it any time in
+            Settings.
           </Text>
         </View>
       </SheetScreen>
@@ -145,7 +158,7 @@ export default function CheckIn() {
       title="How was today?"
       footer={
         <Button
-          title={existing ? 'Update check-in' : 'Save check-in'}
+          title={existing ? 'Update check-in' : 'Close the day'}
           size="lg"
           onPress={save}
           disabled={cravings === null || mood === null}

@@ -302,3 +302,23 @@ placement as a hard gate. Notification permission asked after the first check-in
   prompts. Build order: home screen first, shown to him, then every other screen. Hero = stage
   image with light code animation (breathing, drifting stars); a puffs-per-day onboarding
   question feeds "puffs avoided".
+
+2026-12-01 (branch `feat/daily-loop`, from `docs/PLAYBOOK_APPLIED.md` §6 items 1-6 and 9)
+
+- **Decision change: the reminder ask moves back to the end of onboarding**, right after a
+  new "Commit to today" step, with the schedule pre-filled from their answers (evening close,
+  the heads-up before their craving window, one note before the free days end). Reason: with
+  the ask after the first check-in, a user who never checked in got no reminders at all, and
+  the evidence says ask right after the first completed action (playbook F11, F15). The
+  original reason for moving it (§2 item 8: non-payers' reminders all landed on the wall) is
+  now handled in the schedule itself: without an active subscription nothing is scheduled
+  past the end of the 72 hour window, so no push ever lands on the wall; a purchase re-arms
+  the full schedule (`utils/notificationPlan.ts`, `pushDeadline`). "Not now" keeps the first
+  check-in's ask as the fallback.
+- Notifications are now a rolling week of dated pushes, rebuilt on every open, capped at 2 a
+  day; new: day-2 morning, hour-48 "one free day left", risk-window copy with their own reason
+  and one step.
+- Today gets the daily loop (commit, today's step, close the day), stars for closed days and
+  beaten cravings, a total-first hero after a slip, and loses the three rings and the "Next
+  up" bar. Steps for days 1-7 are in `constants/steps.ts`, each with a quote checked live on
+  smokefree.gov on 2026-12-01.

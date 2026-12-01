@@ -4,20 +4,12 @@
  */
 import { Night, Rounded } from '@/constants/Colors'
 import type { VapingLog } from '@/store/logsStore'
-import { WEEKDAY_LETTERS, checkInForDay, daysBefore } from '@/utils/checkins'
+import { WEEKDAY_LETTERS, checkInForDay, lastSevenDays } from '@/utils/checkins'
 import { Check } from 'lucide-react-native'
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
-/** How many of the last seven local days (today included) have a check-in. */
-export function checkInsThisWeek(logs: VapingLog[], now: Date): number {
-  return lastSevenDays(now).filter((d) => checkInForDay(logs, d)).length
-}
-
-/** Local noon of each of the last seven days, oldest first (safe across DST). */
-function lastSevenDays(now: Date): Date[] {
-  return Array.from({ length: 7 }, (_, i) => daysBefore(now, 6 - i))
-}
+export { checkInsThisWeek } from '@/utils/checkins'
 
 export function WeekStrip({ logs, now }: { logs: VapingLog[]; now: Date }) {
   const days = lastSevenDays(now)

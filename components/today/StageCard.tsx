@@ -1,5 +1,5 @@
 import { Card } from '@/components/ui/Card'
-import { Colors, Rounded } from '@/constants/Colors'
+import { Colors, Night, Radius, Rounded } from '@/constants/Colors'
 import { formatStageTime, type TimelineStage } from '@/constants/timeline'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import * as WebBrowser from 'expo-web-browser'
@@ -7,7 +7,7 @@ import { PressableScale } from '@/components/ui/PressableScale'
 import { useRouter } from 'expo-router'
 import { ExternalLink } from 'lucide-react-native'
 import React from 'react'
-import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native'
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 
 interface StageCardProps {
   stage: TimelineStage | undefined
@@ -16,13 +16,18 @@ interface StageCardProps {
   style?: StyleProp<ViewStyle>
   /** Two lines of text and "Read more"; the full text opens in a sheet. */
   compact?: boolean
+  /** Compact only: the stage after this one, as "Next in 8 days: …". */
+  next?: { stage: TimelineStage; in: string }
 }
 
 /**
- * One timeline stage with its source. Compact: two lines and "Read more",
- * which opens the full text in the native stage sheet (app/(main)/stage.tsx).
+ * One timeline stage with its source. Compact: two lines, then the next stage
+ * ("Next in 8 days: Sleep usually settles") or "Read more"; a tap opens the
+ * full text in the native stage sheet (app/(main)/stage.tsx). On Today this
+ * one card holds both "now" and "next" (the old separate "Next up" bar was a
+ * clock in costume, PLAYBOOK_APPLIED §3).
  */
-export function StageCard({ stage, reached, style, compact = false }: StageCardProps) {
+export function StageCard({ stage, reached, style, compact = false, next }: StageCardProps) {
   const router = useRouter()
   if (!stage) return null
   const label = reached
@@ -50,7 +55,7 @@ export function StageCard({ stage, reached, style, compact = false }: StageCardP
       haptic="selection"
       scaleTo={0.97}
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${stage.title}`}
+      accessibilityLabel={`${label}: ${stage.title}.${next ? ` Next in ${next.in}: ${next.stage.title}.` : ''}`}
       accessibilityHint="Opens the full text and its source"
     >
       <Card
@@ -64,7 +69,19 @@ export function StageCard({ stage, reached, style, compact = false }: StageCardP
         >
           {stage.body}
         </Text>
-        <Text style={[styles.more, Rounded]}>Read more</Text>
+        {next ? (
+          <View style={styles.next}>
+            <Text style={[styles.nextWhen, Rounded]}>Next in {next.in}</Text>
+            <Text
+              style={[styles.nextTitle, Rounded]}
+              numberOfLines={1}
+            >
+              {next.stage.title}
+            </Text>
+          </View>
+        ) : (
+          <Text style={[styles.more, Rounded]}>Read more</Text>
+        )}
       </Card>
     </PressableScale>
   )
@@ -102,4 +119,24 @@ const styles = StyleSheet.create({
   source: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
   sourceText: { color: Colors.textFaint, fontSize: 13, flex: 1 },
   more: { color: Colors.accent, fontSize: 15, fontWeight: '800', marginTop: 10 },
+  next: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.border,
+  },
+  nextWhen: {
+    color: Night.pink,
+    fontSize: 13,
+    fontWeight: '800',
+    backgroundColor: 'rgba(255, 179, 209, 0.14)',
+    borderRadius: Radius.pill,
+    overflow: 'hidden',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  nextTitle: { color: Colors.text, fontSize: 15, fontWeight: '700', flex: 1 },
 })
