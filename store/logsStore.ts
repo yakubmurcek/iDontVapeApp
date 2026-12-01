@@ -15,7 +15,8 @@ import { createJSONStorage, persist } from 'zustand/middleware'
  * - `cravingResisted`: the user rode out a craving in SOS.
  * - `relapse`: a slip. Restarts the current run only.
  */
-export type LogEntryType = 'checkIn' | 'dailyCheckIn' | 'cravingResisted' | 'relapse'
+export const LOG_ENTRY_TYPES = ['checkIn', 'dailyCheckIn', 'cravingResisted', 'relapse'] as const
+export type LogEntryType = (typeof LOG_ENTRY_TYPES)[number]
 
 /** Cravings today, as a bucket: 0 = none, 1 = 1-2, 2 = 3-5, 3 = 6+. */
 export type CravingBucket = 0 | 1 | 2 | 3
@@ -63,6 +64,22 @@ const RETIRED_ENTRY_TYPE = 'cravingLost'
  */
 export function purgeLegacyCravingLostLogs(logs: VapingLog[]): VapingLog[] {
   return logs.filter((log) => (log.entryType as string) !== RETIRED_ENTRY_TYPE)
+}
+
+const KNOWN_ENTRY_TYPES: ReadonlySet<string> = new Set(LOG_ENTRY_TYPES)
+
+/**
+ * Keeps only rows whose entry type this build knows. A newer build can write
+ * types an older one has no title for (after a rollback, its log screen would
+ * crash on them), so every load drops them. It runs in persist's `merge`, on
+ * every rehydrate, so it needs no version bump to take effect.
+ */
+export function dropUnknownLogTypes(logs: unknown): VapingLog[] {
+  if (!Array.isArray(logs)) return []
+  return logs.filter(
+    (log): log is VapingLog =>
+      log != null && typeof log === 'object' && KNOWN_ENTRY_TYPES.has((log as VapingLog).entryType),
+  )
 }
 
 /**
@@ -240,6 +257,11 @@ export const useLogsStore = create<LogsState>()(
         const state = persisted as LogsState
         if (!Array.isArray(state.logs)) return state
         return { ...state, logs: purgeLegacyCravingLostLogs(state.logs) }
+      },
+      // Every load, after any migration: only rows this build can show.
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<LogsState>
+        return { ...current, ...saved, logs: dropUnknownLogTypes(saved.logs ?? current.logs) }
       },
       storage: createJSONStorage(() => asyncStorageAdapter),
     },
