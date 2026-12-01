@@ -4,7 +4,8 @@
  * 1. "Commit to today": one tap, so the first completed action happens on day
  *    0 (F15: a commitment step lifts return).
  * 2. Then the reminder ask, with the schedule already filled in from their
- *    answers: the evening close, the heads-up before their craving window,
+ *    answers: the evening close, the heads-up before their craving window
+ *    (one step to try; their reason never goes on the lock screen),
  *    and one note before the free days end (F11: ask right after the first
  *    success; F25: no surprise at the wall).
  *
@@ -155,7 +156,7 @@ export default function Commit() {
           <Row
             icon={BellRing}
             when={`At ${formatClock(Math.floor(nudgeMin / 60), nudgeMin % 60)}, before your ${riskWindow.label.toLowerCase()}`}
-            what="A heads-up with your own reason and one thing to try."
+            what="A heads-up with one thing to try."
           />
         ) : null}
         <Row

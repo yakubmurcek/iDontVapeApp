@@ -316,8 +316,8 @@ placement as a hard gate. Notification permission asked after the first check-in
   the full schedule (`utils/notificationPlan.ts`, `pushDeadline`). "Not now" keeps the first
   check-in's ask as the fallback.
 - Notifications are now a rolling week of dated pushes, rebuilt on every open, capped at 2 a
-  day; new: day-2 morning, hour-48 "one free day left", risk-window copy with their own reason
-  and one step.
+  day; new: day-2 morning, hour-48 "one free day left", risk-window copy with one step (the
+  user's reason stays off the lock screen for privacy).
 - Today gets the daily loop (commit, today's step, close the day), stars for closed days and
   beaten cravings, a total-first hero after a slip, and loses the three rings and the "Next
   up" bar. Steps for days 1-7 are in `constants/steps.ts`, each with a quote checked live on

@@ -16,6 +16,9 @@
  *   lands on the paywall (REMAKE_PLAN §2 item 8). null = no end (subscriber).
  * - No new health or withdrawal-timing claims in copy. Stage pushes reuse the
  *   sourced timeline text.
+ * - Nothing personal on the lock screen: the user's reason (which can be
+ *   private, like a pregnancy) is never in a push. It is not even an input
+ *   here; the SOS screen the risk-window push opens shows it in the app.
  */
 import { shortTipForDay } from '@/constants/steps'
 import { TIMELINE } from '@/constants/timeline'
@@ -85,8 +88,6 @@ export interface PlanInput {
   /** "HH:MM", local, for the evening close. */
   reminderTime: string
   riskWindow: RiskWindow | null
-  /** The user's own reason, as typed in onboarding. */
-  motivation: string
   /** Nothing fires at or after this. null = no end. */
   until: Date | null
   /** True when today's check-in is already in: no "close the day" tonight. */
@@ -117,22 +118,12 @@ function words(text: string): string[] {
 }
 
 /**
- * Their own reason, then one coping step, in at most RISK_BODY_MAX_WORDS
- * words. A long reason is cut with an ellipsis; an empty one (or one with no
- * room left) falls back to the step alone. Never moralising: no "remember
+ * One coping step, in at most RISK_BODY_MAX_WORDS words. Step only: the
+ * user's reason stays off the lock screen. Never moralising: no "remember
  * why", no "don't".
  */
-export function riskWindowBody(motivation: string, tip: string): string {
-  const step = `Try this: ${tip}`
-  const room = RISK_BODY_MAX_WORDS - words(step).length
-  const reason = words(motivation.replace(/["“”]/g, ''))
-  if (reason.length === 0 || room < 3) return step
-  const cut = reason.length > room
-  const shown = reason
-    .slice(0, room)
-    .join(' ')
-    .replace(/[.,;:!?]+$/, '')
-  return `“${shown}${cut ? '…' : ''}” ${step}`
+export function riskWindowBody(tip: string): string {
+  return words(`Try this: ${tip}`).slice(0, RISK_BODY_MAX_WORDS).join(' ')
 }
 
 function dayNumber(onboardedAt: string | null, at: Date): number {
@@ -183,10 +174,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
         type: 'riskWindow',
         fireAt,
         title: `Your ${riskWindow.label.toLowerCase()} is coming up`,
-        body: riskWindowBody(
-          input.motivation,
-          shortTipForDay(dayNumber(input.onboardedAt, fireAt)),
-        ),
+        body: riskWindowBody(shortTipForDay(dayNumber(input.onboardedAt, fireAt))),
         data: { type: 'riskWindow', screen: 'sos', windowLabel: riskWindow.label },
       })
     }

@@ -39,7 +39,6 @@ const base = {
   reminderTime: '21:30',
   riskWindow: null as RiskWindow | null,
   onboardedAt: new Date().toISOString(),
-  motivation: '',
   until: null as Date | null,
   closedToday: false,
 }

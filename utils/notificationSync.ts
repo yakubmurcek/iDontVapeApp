@@ -38,7 +38,6 @@ async function runSync(): Promise<void> {
     riskWindow: user.riskWindow,
     runStart: user.hasCompletedOnboarding ? getRunStartDate(user.quitDate, getSlipDates()) : null,
     onboardedAt: user.onboardedAt,
-    motivation: user.motivation,
     until: pushDeadline(entitled, user.onboardedAt, now),
     closedToday: Boolean(checkInForDay(useLogsStore.getState().logs, now)),
   })

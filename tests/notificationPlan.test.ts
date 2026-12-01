@@ -25,7 +25,6 @@ function input(overrides: Partial<PlanInput> = {}): PlanInput {
     onboardedAt: onboarded.toISOString(),
     reminderTime: '20:00',
     riskWindow: evening,
-    motivation: 'For my little sister',
     until: null,
     closedToday: false,
     ...overrides,
@@ -98,12 +97,11 @@ describe('planNotifications', () => {
     expect(dayTwo.data.screen).toBe('index')
   })
 
-  it('carries their reason and one step in the risk-window push, routed to SOS', () => {
+  it('carries the day’s step in the risk-window push, routed to SOS', () => {
     const plan = planNotifications(input())
     const [first] = ofType(plan, 'riskWindow')
     expect(first.fireAt).toEqual(new Date(2026, 11, 1, 17, 30))
-    expect(first.body).toContain('For my little sister')
-    expect(first.body).toContain(STEPS[0].short)
+    expect(first.body).toBe(`Try this: ${STEPS[0].short}`)
     expect(first.data.screen).toBe('sos')
   })
 
@@ -173,24 +171,35 @@ describe('planNotifications', () => {
 })
 
 describe('riskWindowBody', () => {
-  const tip = STEPS[2].short
-
-  it('keeps their reason and the step within 20 words', () => {
-    const long =
-      'I want to be able to run with my kids again without coughing and I want my money back for travel'
-    const body = riskWindowBody(long, tip)
-    expect(body.split(/\s+/).length).toBeLessThanOrEqual(RISK_BODY_MAX_WORDS)
-    expect(body).toContain('…')
-    expect(body).toContain(tip)
-  })
-
-  it('falls back to the step alone without a reason', () => {
-    expect(riskWindowBody('   ', tip)).toBe(`Try this: ${tip}`)
+  it('is one step, within 20 words, for every step', () => {
+    for (const s of STEPS) {
+      const body = riskWindowBody(s.short)
+      expect(body).toBe(`Try this: ${s.short}`)
+      expect(body.split(/\s+/).length).toBeLessThanOrEqual(RISK_BODY_MAX_WORDS)
+    }
   })
 
   it('never moralises', () => {
-    const body = riskWindowBody('my health', tip).toLowerCase()
-    expect(body).not.toMatch(/\bshould\b|\bdon't\b|remember why|ashamed|fail/)
+    for (const s of STEPS) {
+      expect(riskWindowBody(s.short).toLowerCase()).not.toMatch(
+        /\bshould\b|\bdon't\b|remember why|ashamed|fail/,
+      )
+    }
+  })
+})
+
+describe('privacy', () => {
+  it('never puts the user’s reason in any push, even if a caller passes it', () => {
+    const secret = 'For the baby we are expecting in May'
+    // A subscriber with every push type live, over the whole horizon.
+    const leaky = { ...input({ until: null }), motivation: secret } as PlanInput
+    const plan = planNotifications(leaky)
+    expect(plan.some((n) => n.type === 'riskWindow')).toBe(true)
+    for (const n of plan) {
+      const text = `${n.title} ${n.body} ${JSON.stringify(n.data)}`.toLowerCase()
+      expect(text).not.toContain('baby')
+      expect(text).not.toContain(secret.toLowerCase())
+    }
   })
 })
 

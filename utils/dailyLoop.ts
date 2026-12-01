@@ -109,6 +109,7 @@ export interface StarSpec {
   /** Percent of the hero's width / height. */
   x: number
   y: number
+  /** Points across the drawn star shape. */
   size: number
 }
 
@@ -164,11 +165,11 @@ export function starField(counts: StarCounts): StarSpec[] {
   const cravings = Math.min(STAR_CAP_PER_KIND, Math.max(0, counts.cravingsBeaten))
   for (let i = 0; i < days; i++) {
     const slot = STAR_SLOTS[i * 2]
-    stars.push({ key: `d${i}`, kind: 'day', index: i, x: slot.x, y: slot.y, size: 4.5 })
+    stars.push({ key: `d${i}`, kind: 'day', index: i, x: slot.x, y: slot.y, size: 15 })
   }
   for (let i = 0; i < cravings; i++) {
     const slot = STAR_SLOTS[i * 2 + 1]
-    stars.push({ key: `c${i}`, kind: 'craving', index: i, x: slot.x, y: slot.y, size: 6.5 })
+    stars.push({ key: `c${i}`, kind: 'craving', index: i, x: slot.x, y: slot.y, size: 18 })
   }
   return stars
 }

@@ -1,9 +1,11 @@
 /**
  * The cloud scene at the top of Today: a rendered stage picture that breathes
  * slowly, under a sky the user fills: one star per closed day and a brighter
- * one per craving beaten (utils/dailyLoop.ts `starField`, F16). A new star
- * flies up from the cloud on a short arc and lands with a success haptic
- * (F14). Nothing removes a star; a slip never does. With `scrollY` it moves in
+ * one per craving beaten (utils/dailyLoop.ts `starField`, F16). Earned stars
+ * are drawn as four-point sparkles with a soft glow (lilac for a day, warm for
+ * a craving), so they never read as the small dots painted into the scene. A
+ * new star flies up from the cloud on a short arc, lands with a small pop and
+ * a success haptic (F14). Nothing removes a star; a slip never does. With `scrollY` it moves in
  * parallax (lags behind the content) and stretches when the list is pulled
  * down, like a header photo in a native iOS app. The picture's own alpha
  * fades out at the top and bottom, so it melts into whatever sky is behind it.
@@ -14,10 +16,12 @@
  * uses the interim art cut from the owner's reference until his five stage
  * renders (day 1 → day 90) arrive; then they go into `STAGE_ART`.
  */
+import { Night } from '@/constants/Colors'
 import type { StarSpec } from '@/utils/dailyLoop'
 import * as Haptics from 'expo-haptics'
 import React, { useEffect } from 'react'
 import { Image, StyleSheet } from 'react-native'
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg'
 import Animated, {
   Easing,
   Extrapolation,
@@ -42,6 +46,17 @@ const STAGE_ART = [SCENE, SCENE, SCENE, SCENE, SCENE] as const
 const LAUNCH = { x: 50, y: 30 }
 const ARRIVE_DELAY_MS = 350
 const ARRIVE_MS = 950
+const POP_MS = 420
+
+/** A four-point sparkle in a 24 x 24 box (concave sides, sharp tips). */
+const SPARKLE =
+  'M12 0C12.9 7.2 16.8 11.1 24 12C16.8 12.9 12.9 16.8 12 24C11.1 16.8 7.2 12.9 0 12C7.2 11.1 11.1 7.2 12 0Z'
+/** How much wider than the star its glow is. */
+const HALO = 2.2
+const STAR_LOOK = {
+  day: { fill: Night.lilac, glow: Night.lilac },
+  craving: { fill: '#FFF4D6', glow: '#FFF4D6' },
+} as const
 const NO_STARS: StarSpec[] = []
 const NO_STARS_KEYS: readonly string[] = []
 
@@ -156,9 +171,11 @@ function Star({
   haptic: boolean
 }) {
   const bright = spec.kind === 'craving'
-  const glow = useSharedValue(bright ? 0.7 : 0.4)
+  const glow = useSharedValue(1)
   // 0 = at the cloud, 1 = in place. Stars already in the sky start in place.
   const flight = useSharedValue(arriving ? 0 : 1)
+  // A short swell as it lands, so the arrival reads as a moment.
+  const pop = useSharedValue(1)
   const x = (spec.x / 100) * width
   const y = (spec.y / 100) * height
   const fromX = (LAUNCH.x / 100) * width - x
@@ -173,6 +190,15 @@ function Star({
           ARRIVE_DELAY_MS,
           withTiming(1, { duration: ARRIVE_MS, easing: Easing.out(Easing.cubic) }),
         )
+    if (!still) {
+      pop.value = withDelay(
+        ARRIVE_DELAY_MS + ARRIVE_MS,
+        withSequence(
+          withTiming(1.6, { duration: POP_MS * 0.35, easing: Easing.out(Easing.quad) }),
+          withTiming(1, { duration: POP_MS * 0.65, easing: Easing.inOut(Easing.quad) }),
+        ),
+      )
+    }
     if (!haptic) return
     const timer = setTimeout(
       () =>
@@ -180,18 +206,16 @@ function Star({
       still ? 0 : ARRIVE_DELAY_MS + ARRIVE_MS,
     )
     return () => clearTimeout(timer)
-  }, [arriving, flight, haptic, still])
+  }, [arriving, flight, haptic, pop, still])
 
   useEffect(() => {
     if (still) return
-    // A slow twinkle, offset per star so the sky never pulses in unison.
+    // A slow, shallow twinkle, offset per star so the sky never pulses in
+    // unison; it never dims far enough to look like a painted dot.
     glow.value = withDelay(
       (spec.index * 733 + (bright ? 400 : 0)) % 2600,
       withRepeat(
-        withSequence(
-          withTiming(1, { duration: 1400 }),
-          withTiming(bright ? 0.6 : 0.35, { duration: 1800 }),
-        ),
+        withSequence(withTiming(0.82, { duration: 1800 }), withTiming(1, { duration: 1400 })),
         -1,
       ),
     )
@@ -200,45 +224,73 @@ function Star({
   const style = useAnimatedStyle(() => {
     const t = flight.value
     // A short arc: up and over from the cloud, settling into place.
-    const lift = Math.sin(Math.PI * t) * height * 0.22
+    // Low enough that the highest stars never fly up behind the headline.
+    const lift = Math.sin(Math.PI * t) * height * 0.12
     return {
       opacity: t < 1 ? Math.min(1, t * 3) : glow.value,
       transform: [
         { translateX: fromX * (1 - t) },
         { translateY: fromY * (1 - t) - lift },
-        { scale: t < 1 ? 0.4 + t * 1.6 - Math.max(0, t - 0.6) * 2.5 : 1 },
+        { scale: (t < 1 ? 0.4 + t * 1.6 - Math.max(0, t - 0.6) * 2.5 : 1) * pop.value },
+        { rotate: `${(1 - t) * 180}deg` },
       ],
     }
   })
 
-  const size = spec.size
+  // The box is HALO x the star, so the soft glow drawn around it has room.
+  const box = spec.size * HALO
+  const look = STAR_LOOK[spec.kind]
+  const gradientId = `halo-${spec.key}`
   return (
     <Animated.View
       pointerEvents="none"
-      style={[
-        styles.star,
-        bright && styles.bright,
-        { left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size },
-        style,
-      ]}
-    />
+      style={[styles.star, { left: x - box / 2, top: y - box / 2, width: box, height: box }, style]}
+    >
+      <Svg
+        width={box}
+        height={box}
+        viewBox={`0 0 ${24 * HALO} ${24 * HALO}`}
+      >
+        <Defs>
+          <RadialGradient
+            id={gradientId}
+            cx="50%"
+            cy="50%"
+            r="50%"
+          >
+            <Stop
+              offset="0"
+              stopColor={look.glow}
+              stopOpacity={bright ? 0.42 : 0.32}
+            />
+            <Stop
+              offset="0.45"
+              stopColor={look.glow}
+              stopOpacity={bright ? 0.16 : 0.12}
+            />
+            <Stop
+              offset="1"
+              stopColor={look.glow}
+              stopOpacity={0}
+            />
+          </RadialGradient>
+        </Defs>
+        <Circle
+          cx={12 * HALO}
+          cy={12 * HALO}
+          r={12 * HALO}
+          fill={`url(#${gradientId})`}
+        />
+        <Path
+          d={SPARKLE}
+          fill={look.fill}
+          transform={`translate(${12 * (HALO - 1)} ${12 * (HALO - 1)})`}
+        />
+      </Svg>
+    </Animated.View>
   )
 }
 
 const styles = StyleSheet.create({
-  star: {
-    position: 'absolute',
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#FFFFFF',
-    shadowOpacity: 0.8,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 0 },
-  },
-  bright: {
-    backgroundColor: '#FFF4D6',
-    shadowColor: '#FFE9B0',
-    shadowOpacity: 0.95,
-    shadowRadius: 7,
-    shadowOffset: { width: 0, height: 0 },
-  },
+  star: { position: 'absolute' },
 })
