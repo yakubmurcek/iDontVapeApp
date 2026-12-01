@@ -63,7 +63,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   splash: {
     image: './assets/images/splash-icon.png',
     resizeMode: 'contain',
-    backgroundColor: '#0D0D12',
+    // Night.skyTop, so the launch screen runs straight into the home sky.
+    backgroundColor: '#0D1D49',
   },
   ios: {
     supportsTablet: false,
@@ -87,7 +88,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
-      backgroundColor: '#0D0D12',
+      backgroundColor: '#0D1D49',
     },
     package: IS_DEV ? 'com.ykbmrck.idontvape.dev' : 'com.ykbmrck.idontvape',
     edgeToEdgeEnabled: true,
