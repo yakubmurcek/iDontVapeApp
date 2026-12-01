@@ -10,37 +10,82 @@
  * down, like a header photo in a native iOS app. The picture's own alpha
  * fades out at the top and bottom, so it melts into whatever sky is behind it.
  *
+ * The cloud is alive on its own layer, over a backdrop of sky and rock
+ * (both cut by scripts/cut-cloud-layers.py): it floats up and settles on a
+ * slow sine, breathes (a soft squash and stretch from where it rests, on a
+ * slightly different rhythm, so the two drift in and out of step), and a soft
+ * contact shadow on the rock thins as it lifts. It lifts at most 10 pt, which
+ * shows sky over the rock's clean top edge. A tap gives a jelly wobble
+ * and a light haptic; when an earned star lands it does a small happy hop.
+ * With Reduce Motion the cloud stays still (stars still land, haptics stay).
+ *
  * The stage picture is keyed to the highest TOTAL vape-free days ever
  * reached (`stageIndex`, utils/dailyLoop.ts `cloudStageIndex`), never the
  * current run, so a slip never makes the cloud regress (F10). Every stage
  * uses the interim art cut from the owner's reference until his five stage
- * renders (day 1 → day 90) arrive; then they go into `STAGE_ART`.
+ * renders (day 1 → day 90) arrive; then they go into `STAGE_ART`, split into
+ * layers by the script (a stage without layers shows its flat picture).
  */
 import { Night } from '@/constants/Colors'
+import { CLOUD_IN_SCENE, resolveStageArt, type StageArt } from '@/utils/cloudArt'
 import type { StarSpec } from '@/utils/dailyLoop'
 import * as Haptics from 'expo-haptics'
-import React, { useEffect } from 'react'
-import { Image, StyleSheet } from 'react-native'
+import React, { useCallback, useEffect } from 'react'
+import { Image, type ImageSourcePropType, Pressable, StyleSheet } from 'react-native'
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg'
 import Animated, {
+  cancelAnimation,
   Easing,
   Extrapolation,
   interpolate,
   type SharedValue,
   useAnimatedStyle,
+  useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
   withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated'
 
-const SCENE = require('@/assets/images/cloud/scene-interim.png')
 const RATIO = 852 / 478
 
-/** One picture per cloud stage (CLOUD_STAGE_DAYS); interim art for all until the renders land. */
-const STAGE_ART = [SCENE, SCENE, SCENE, SCENE, SCENE] as const
+/** The interim art: the flat scene, and the same scene split into two layers. */
+const INTERIM: StageArt<ImageSourcePropType> = {
+  flat: require('@/assets/images/cloud/scene-interim.png'),
+  body: require('@/assets/images/cloud/cloud-body.png'),
+  backdrop: require('@/assets/images/cloud/scene-backdrop.png'),
+  shadow: require('@/assets/images/cloud/cloud-shadow.png'),
+}
+
+/** One entry per cloud stage (CLOUD_STAGE_DAYS); interim art for all until the renders land. */
+const STAGE_ART: readonly StageArt<ImageSourcePropType>[] = [
+  INTERIM,
+  INTERIM,
+  INTERIM,
+  INTERIM,
+  INTERIM,
+]
+
+/** Cloud motion. Sine easing both ways, so a loop never snaps at its ends. */
+const FLOAT_PT = 8
+/** One rise (or one settle): a full float is 3.5 s. */
+const FLOAT_HALF_MS = 1750
+/** Breathing runs a little slower than the float, so they never lock in step. */
+const BREATH_HALF_MS = 2300
+/** Squash and stretch, each way from rest (2.5% peak to peak). */
+const BREATH_AMOUNT = 0.0125
+/** Tap: how far the jelly wobble squashes at its first beat. */
+const WOBBLE_AMOUNT = 0.05
+/**
+ * Star landing: how high the happy hop goes from rest. It shrinks as the float
+ * rises, so the cloud never lifts more than 10 pt: past that the filled-in rock
+ * under it would show.
+ */
+const HOP_PT = 5
+const HOP_AT_TOP = 0.4
 
 /** Where a new star starts its flight: the top of the cloud, in percent. */
 const LAUNCH = { x: 50, y: 30 }
@@ -75,22 +120,104 @@ export function CloudHero({
   stageIndex?: number
 }) {
   const reduceMotion = useReducedMotion()
+  const art = resolveStageArt(STAGE_ART, stageIndex)
+  const layered = art.kind === 'layers'
+  const height = width / RATIO
+  // Squash, stretch and the shadow's narrowing all pivot on the contact point.
+  const contactOrigin = {
+    transformOrigin: [CLOUD_IN_SCENE.contactX * width, CLOUD_IN_SCENE.contactY * height, 0],
+  }
+
+  // Flat fallback: the whole picture breathes a little.
   const breath = useSharedValue(0)
+  // Layered: the cloud's own motion. 0..1 each; see the constants above.
+  const float = useSharedValue(0)
+  const sway = useSharedValue(0)
+  const wobble = useSharedValue(0)
+  const squash = useSharedValue(0)
+  const hop = useSharedValue(0)
 
   useEffect(() => {
     if (reduceMotion) return
-    breath.value = withRepeat(
-      withTiming(1, { duration: 4200, easing: Easing.inOut(Easing.sin) }),
-      -1,
-      true,
+    const loop = (half: number) =>
+      withRepeat(withTiming(1, { duration: half, easing: Easing.inOut(Easing.sin) }), -1, true)
+    if (layered) {
+      float.value = loop(FLOAT_HALF_MS)
+      sway.value = withDelay(500, loop(BREATH_HALF_MS))
+    } else {
+      breath.value = loop(4200)
+    }
+    return () => {
+      for (const v of [breath, float, sway]) {
+        cancelAnimation(v)
+        v.value = 0
+      }
+    }
+  }, [breath, float, layered, reduceMotion, sway])
+
+  // A star landing: a quick squash as it touches down, then a small hop.
+  const arrivingKey = arriving.join(',')
+  useEffect(() => {
+    if (!arrivingKey || reduceMotion || !layered) return
+    const landed = ARRIVE_DELAY_MS + ARRIVE_MS
+    squash.value = withDelay(
+      landed,
+      withSequence(
+        withTiming(1, { duration: 110, easing: Easing.out(Easing.quad) }),
+        withSpring(0, { stiffness: 320, damping: 11, mass: 0.6, overshootClamping: true }),
+      ),
     )
-  }, [breath, reduceMotion])
+    hop.value = withDelay(
+      landed + 90,
+      withSequence(
+        withTiming(1, { duration: 240, easing: Easing.out(Easing.cubic) }),
+        // Clamped: an undershoot would sink the cloud into the rock.
+        withSpring(0, { stiffness: 170, damping: 10, mass: 0.8, overshootClamping: true }),
+      ),
+    )
+  }, [arrivingKey, hop, layered, reduceMotion, squash])
+
+  const onCloudTap = useCallback(() => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+    if (reduceMotion) return
+    // Squash on the press, then spring back past rest once and settle. A
+    // looser spring pulls the lobes in far enough to show the rock's edge.
+    wobble.value = withSequence(
+      withTiming(1, { duration: 90, easing: Easing.out(Easing.quad) }),
+      withSpring(0, { stiffness: 260, damping: 12, mass: 0.7 }),
+    )
+  }, [reduceMotion, wobble])
 
   const sceneStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -4 * breath.value }, { scale: 1 + 0.012 * breath.value }],
   }))
 
-  const height = width / RATIO
+  const lift = useDerivedValue(
+    () => FLOAT_PT * float.value + HOP_PT * hop.value * (1 - (1 - HOP_AT_TOP) * float.value),
+  )
+
+  const cloudStyle = useAnimatedStyle(() => {
+    const s = sway.value * 2 - 1
+    const w = wobble.value * WOBBLE_AMOUNT
+    const q = squash.value
+    return {
+      transform: [
+        { translateY: -lift.value },
+        { scaleX: (1 - BREATH_AMOUNT * s) * (1 + w) * (1 + 0.05 * q) },
+        { scaleY: (1 + BREATH_AMOUNT * s) * (1 - w) * (1 - 0.07 * q) * (1 + 0.03 * hop.value) },
+      ],
+    }
+  })
+
+  // The shadow stays on the rock: it thins and narrows a little as the cloud
+  // lifts. Kept small, so its rock-only mask stays on the rock's edge.
+  const shadowStyle = useAnimatedStyle(() => {
+    const up = Math.min(1, lift.value / FLOAT_PT)
+    return {
+      opacity: 1 - 0.45 * up,
+      transform: [{ scaleX: 1 - 0.08 * up + 0.03 * squash.value }],
+    }
+  })
 
   const parallax = useAnimatedStyle(() => {
     const y = scrollY ? scrollY.value : 0
@@ -114,7 +241,6 @@ export function CloudHero({
     }
   })
 
-  const source = STAGE_ART[Math.max(0, Math.min(STAGE_ART.length - 1, stageIndex))]
   const days = stars.filter((s) => s.kind === 'day').length
   const cravings = stars.length - days
   const label =
@@ -128,13 +254,57 @@ export function CloudHero({
       accessibilityRole="image"
       accessibilityLabel={label}
     >
-      <Animated.View style={[StyleSheet.absoluteFill, sceneStyle]}>
-        <Image
-          source={source}
-          style={{ width, height }}
-          resizeMode="cover"
-        />
-      </Animated.View>
+      {art.kind === 'layers' ? (
+        <>
+          <Image
+            source={art.backdrop}
+            style={[StyleSheet.absoluteFill, { width, height }]}
+            resizeMode="cover"
+          />
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, contactOrigin, shadowStyle]}
+          >
+            <Image
+              source={art.shadow}
+              style={{ width, height }}
+              resizeMode="cover"
+            />
+          </Animated.View>
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, contactOrigin, cloudStyle]}
+          >
+            <Image
+              source={art.body}
+              style={{ width, height }}
+              resizeMode="cover"
+            />
+          </Animated.View>
+          {/* Decorative: the wobble adds nothing to read, so the hero stays one
+              image to VoiceOver, with its label. */}
+          <Pressable
+            accessible={false}
+            importantForAccessibility="no"
+            onPress={onCloudTap}
+            style={{
+              position: 'absolute',
+              left: CLOUD_IN_SCENE.left * width,
+              top: CLOUD_IN_SCENE.top * height,
+              width: (CLOUD_IN_SCENE.right - CLOUD_IN_SCENE.left) * width,
+              height: (CLOUD_IN_SCENE.contactY - CLOUD_IN_SCENE.top) * height,
+            }}
+          />
+        </>
+      ) : (
+        <Animated.View style={[StyleSheet.absoluteFill, sceneStyle]}>
+          <Image
+            source={art.picture}
+            style={{ width, height }}
+            resizeMode="cover"
+          />
+        </Animated.View>
+      )}
       <Animated.View
         style={[StyleSheet.absoluteFill, starDepth]}
         pointerEvents="none"
