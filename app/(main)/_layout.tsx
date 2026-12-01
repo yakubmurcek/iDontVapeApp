@@ -9,7 +9,7 @@
  * would otherwise be fully interactive behind the wall.
  */
 
-import { Colors } from '@/constants/Colors'
+import { Colors, Night } from '@/constants/Colors'
 import { usePaywallGate } from '@/hooks/usePaywallGate'
 import { useUserHydrated } from '@/hooks/useUserHydrated'
 import { useUserStore } from '@/store/userStore'
@@ -80,6 +80,16 @@ export default function MainLayout() {
       <Stack.Screen name="progress" />
       <Stack.Screen name="logs" />
       <Stack.Screen name="settings" />
+      <Stack.Screen
+        name="stage"
+        options={{
+          presentation: 'formSheet',
+          sheetAllowedDetents: 'fitToContents',
+          sheetGrabberVisible: true,
+          sheetCornerRadius: 28,
+          contentStyle: { backgroundColor: Night.sky },
+        }}
+      />
     </Stack>
   )
 }

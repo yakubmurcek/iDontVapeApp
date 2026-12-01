@@ -151,7 +151,7 @@ export default function SettingsScreen() {
           />
           <Text style={styles.code}>{user.currency}</Text>
         </View>
-        <View style={styles.chips}>
+        <View style={[styles.chips, styles.afterInput]}>
           {(CURRENCIES.includes(user.currency) ? CURRENCIES : [user.currency, ...CURRENCIES]).map(
             (c) => (
               <Chip
@@ -188,7 +188,9 @@ export default function SettingsScreen() {
             <Chip
               key={w.label}
               kind="radio"
-              label={`${w.label} ${formatHourRange(w.start, w.end)}`}
+              label={w.label}
+              sub={formatHourRange(w.start, w.end)}
+              containerStyle={styles.half}
               selected={user.riskWindow?.label === w.label}
               onPress={() => {
                 user.updateProfile({ riskWindow: w })
@@ -199,6 +201,8 @@ export default function SettingsScreen() {
           <Chip
             kind="radio"
             label="No fixed time"
+            sub="Any time"
+            containerStyle={styles.half}
             selected={user.riskWindow === null}
             onPress={() => {
               user.updateProfile({ riskWindow: null })
@@ -390,6 +394,9 @@ const styles = StyleSheet.create({
   multi: { minHeight: 72, textAlignVertical: 'top' },
   code: { color: Colors.textMuted, fontSize: 15, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  afterInput: { marginTop: 12 },
+  /** Two per row; flexGrow lets the pair fill the card exactly. */
+  half: { flexBasis: '40%', flexGrow: 1 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowTitle: { color: Colors.text, fontSize: 16, fontWeight: '500' },
   hint: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 3 },

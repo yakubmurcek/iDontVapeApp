@@ -1,5 +1,5 @@
 /**
- * The image people share: the cloud, days vape-free, money not spent, the brand. Drawn
+ * The image people share: the cloud, days vape-free, money saved, the brand. Drawn
  * off-screen at 360x640 and captured at 3x (1080x1920, story size) by
  * utils/shareCard.ts. Shows only what the user chose to share; no notes.
  */
@@ -41,7 +41,7 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
         {money ? (
           <View style={styles.stat}>
             <Text style={[styles.statValue, { color: Colors.success }]}>{money}</Text>
-            <Text style={styles.statLabel}>not spent on vapes</Text>
+            <Text style={styles.statLabel}>saved by not vaping</Text>
           </View>
         ) : null}
         <View style={styles.stat}>

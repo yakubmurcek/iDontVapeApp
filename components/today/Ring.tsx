@@ -1,6 +1,6 @@
 /**
  * A small circular progress ring with something (an icon) in the middle.
- * The arc animates from empty to `progress` when it first shows.
+ * The arc fills from empty to `progress` just after the screen lands.
  */
 import { Night } from '@/constants/Colors'
 import React, { useEffect } from 'react'
@@ -10,6 +10,7 @@ import Animated, {
   useAnimatedProps,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withTiming,
 } from 'react-native-reanimated'
 import Svg, { Circle } from 'react-native-svg'
@@ -35,7 +36,7 @@ export function Ring({ progress, color, size = 64, stroke = 7, children }: RingP
   useEffect(() => {
     shown.value = reduceMotion
       ? clamped
-      : withTiming(clamped, { duration: 900, easing: Easing.out(Easing.cubic) })
+      : withDelay(350, withTiming(clamped, { duration: 1000, easing: Easing.out(Easing.cubic) }))
   }, [clamped, reduceMotion, shown])
 
   const arc = useAnimatedProps(() => ({

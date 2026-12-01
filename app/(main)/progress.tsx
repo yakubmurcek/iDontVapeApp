@@ -5,11 +5,10 @@
 import { CravingChart } from '@/components/progress/CravingChart'
 import { ShareCard } from '@/components/share/ShareCard'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
-import { StageSheet } from '@/components/today/StageCard'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Colors, Night, Radius, Rounded, TABULAR } from '@/constants/Colors'
-import { TIMELINE, type TimelineStage, formatStageTime, nextStage } from '@/constants/timeline'
+import { TIMELINE, formatStageTime, nextStage } from '@/constants/timeline'
 import { useQuit } from '@/hooks/useQuit'
 import { CRAVING_TRIGGERS, useLogsStore } from '@/store/logsStore'
 import { useUserStore } from '@/store/userStore'
@@ -34,6 +33,7 @@ import {
 } from 'lucide-react-native'
 import React, { useMemo, useRef, useState } from 'react'
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import Animated, { FadeInDown } from 'react-native-reanimated'
 
 export default function Progress() {
   const router = useRouter()
@@ -51,7 +51,6 @@ export default function Progress() {
   const checkIns = logs.filter((l) => l.entryType === 'checkIn').length
   const runHours = quit.currentRunMs / MS_PER_HOUR
   const nextId = nextStage(runHours)?.id
-  const [openStage, setOpenStage] = useState<TimelineStage | null>(null)
   /** Whole days, or hours while still under a day, so day one isn't a row of zeros. */
   const days = (ms: number) =>
     ms >= MS_PER_DAY ? String(Math.floor(ms / MS_PER_DAY)) : `${Math.floor(ms / MS_PER_HOUR)}h`
@@ -165,7 +164,7 @@ export default function Progress() {
               {formatMoney(quit.saved, quit.currency, locale)}
             </Text>
             <Text style={styles.muted}>
-              not spent, at {formatMoney(quit.weeklySpend, quit.currency, locale)} a week
+              saved, at {formatMoney(quit.weeklySpend, quit.currency, locale)} a week
             </Text>
           </>
         ) : (
@@ -305,56 +304,54 @@ export default function Progress() {
       </Text>
       <View style={styles.timeline}>
         <View style={styles.spine} />
-        {TIMELINE.map((stage) => {
+        {TIMELINE.map((stage, i) => {
           const reached = stage.hours <= runHours
           const isNext = stage.id === nextId
           return (
-            <Pressable
+            <Animated.View
               key={stage.id}
-              style={({ pressed }) => [styles.stage, pressed && styles.pressed]}
-              onPress={() => setOpenStage(stage)}
-              accessibilityRole="button"
-              accessibilityLabel={`${formatStageTime(stage.hours)}: ${stage.title}${reached ? ', reached' : ''}`}
-              accessibilityHint="Opens the full text and its source"
+              entering={FadeInDown.delay(200 + Math.min(i, 8) * 55)
+                .springify()
+                .damping(18)}
             >
-              <View
-                style={[styles.marker, reached && styles.markerOn, isNext && styles.markerNext]}
+              <Pressable
+                style={({ pressed }) => [styles.stage, pressed && styles.pressed]}
+                onPress={() => router.push({ pathname: '/(main)/stage', params: { id: stage.id } })}
+                accessibilityRole="button"
+                accessibilityLabel={`${formatStageTime(stage.hours)}: ${stage.title}${reached ? ', reached' : ''}`}
+                accessibilityHint="Opens the full text and its source"
               >
-                {reached ? (
-                  <Check
-                    size={13}
-                    color={Colors.onAccent}
-                    strokeWidth={3}
-                  />
-                ) : null}
-              </View>
-              <View style={styles.flex}>
-                <View style={styles.stageHead}>
-                  <Text style={[styles.stageTime, reached && styles.stageTimeOn]}>
-                    {formatStageTime(stage.hours)}
-                  </Text>
-                  {isNext ? <Text style={styles.nextPill}>Next</Text> : null}
-                </View>
-                <Text style={[styles.stageTitle, !reached && styles.dim]}>{stage.title}</Text>
-                <Text
-                  style={styles.stageBody}
-                  numberOfLines={2}
+                <View
+                  style={[styles.marker, reached && styles.markerOn, isNext && styles.markerNext]}
                 >
-                  {stage.body}
-                </Text>
-              </View>
-            </Pressable>
+                  {reached ? (
+                    <Check
+                      size={13}
+                      color={Colors.onAccent}
+                      strokeWidth={3}
+                    />
+                  ) : null}
+                </View>
+                <View style={styles.flex}>
+                  <View style={styles.stageHead}>
+                    <Text style={[styles.stageTime, reached && styles.stageTimeOn]}>
+                      {formatStageTime(stage.hours)}
+                    </Text>
+                    {isNext ? <Text style={styles.nextPill}>Next</Text> : null}
+                  </View>
+                  <Text style={[styles.stageTitle, !reached && styles.dim]}>{stage.title}</Text>
+                  <Text
+                    style={styles.stageBody}
+                    numberOfLines={2}
+                  >
+                    {stage.body}
+                  </Text>
+                </View>
+              </Pressable>
+            </Animated.View>
           )
         })}
       </View>
-      {openStage ? (
-        <StageSheet
-          stage={openStage}
-          label={formatStageTime(openStage.hours)}
-          visible
-          onClose={() => setOpenStage(null)}
-        />
-      ) : null}
     </SheetScreen>
   )
 }

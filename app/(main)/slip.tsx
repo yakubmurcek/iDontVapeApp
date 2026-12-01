@@ -108,7 +108,7 @@ export default function Slip() {
               <Text style={[styles.boxValue, styles.gap, TABULAR]}>
                 {formatMoney(savedAfter, quit.currency, deviceLocale())}
               </Text>
-              <Text style={styles.boxSub}>not spent</Text>
+              <Text style={styles.boxSub}>saved</Text>
             </>
           ) : null}
         </View>

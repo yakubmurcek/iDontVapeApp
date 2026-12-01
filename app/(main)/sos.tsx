@@ -26,6 +26,8 @@ import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import React, { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated'
+import { Burst } from '@/components/ui/Burst'
 
 const SOS_MS = 15 * 60 * 1000
 
@@ -91,12 +93,23 @@ export default function Sos() {
         }
       >
         <View style={styles.made}>
-          <Text style={[styles.madeBig, TABULAR]}>{madeIt}</Text>
-          <Text style={styles.madeText}>
+          <View style={styles.madeNumber}>
+            <Burst />
+            <Animated.Text
+              entering={ZoomIn.springify().damping(9).stiffness(160)}
+              style={[styles.madeBig, TABULAR]}
+            >
+              {madeIt}
+            </Animated.Text>
+          </View>
+          <Animated.Text
+            entering={FadeIn.delay(350).duration(500)}
+            style={styles.madeText}
+          >
             {madeIt === 1
               ? 'craving beaten. The first one is the hardest.'
               : 'cravings beaten so far.'}
-          </Text>
+          </Animated.Text>
           {tactic ? (
             <Text style={styles.madeHint}>
               Saved &quot;{tactic}&quot;. Next time, it will be at the top.
@@ -201,6 +214,7 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   made: { alignItems: 'center', paddingTop: 48 },
+  madeNumber: { alignItems: 'center', justifyContent: 'center', minWidth: 160, minHeight: 120 },
   madeBig: { ...Rounded, color: Colors.success, fontSize: 80, fontWeight: '900' },
   madeText: {
     ...Rounded,

@@ -3,11 +3,13 @@
  * settings): a grab bar, a title with a close button, and a scroll body.
  */
 import { Sky } from '@/components/ui/Sky'
-import { Colors, Rounded } from '@/constants/Colors'
+import { Colors, Night, Rounded } from '@/constants/Colors'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import { X } from 'lucide-react-native'
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -18,7 +20,8 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import Animated, { FadeInDown } from 'react-native-reanimated'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 interface SheetScreenProps {
   title: string
@@ -41,11 +44,24 @@ export function SheetScreen({
   const router = useRouter()
   const close = onClose ?? (() => (router.canGoBack() ? router.back() : router.replace('/(main)')))
   const Body = scroll ? ScrollView : View
+  const insets = useSafeAreaInsets()
+  // Without a footer the list runs under the home bar and fades out there.
+  const underHomeBar = scroll && !footer
+  // The fade would sit on the keyboard's top edge and hide the field being typed in.
+  const [keyboardUp, setKeyboardUp] = useState(false)
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardWillShow', () => setKeyboardUp(true))
+    const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboardUp(false))
+    return () => {
+      show.remove()
+      hide.remove()
+    }
+  }, [])
 
   return (
     <SafeAreaView
       style={styles.safe}
-      edges={['bottom']}
+      edges={underHomeBar ? [] : ['bottom']}
     >
       <Sky />
       <KeyboardAvoidingView
@@ -77,7 +93,11 @@ export function SheetScreen({
           style={styles.flex}
           {...(scroll
             ? {
-                contentContainerStyle: [styles.body, contentStyle],
+                contentContainerStyle: [
+                  styles.body,
+                  underHomeBar && { paddingBottom: 32 + insets.bottom },
+                  contentStyle,
+                ],
                 keyboardShouldPersistTaps: 'handled' as const,
                 keyboardDismissMode: 'interactive' as const,
                 showsVerticalScrollIndicator: false,
@@ -85,16 +105,32 @@ export function SheetScreen({
             : {})}
         >
           {scroll ? (
-            children
+            <Animated.View entering={ENTER}>{children}</Animated.View>
           ) : (
-            <View style={[styles.body, styles.flex, contentStyle]}>{children}</View>
+            <Animated.View
+              entering={ENTER}
+              style={[styles.body, styles.flex, contentStyle]}
+            >
+              {children}
+            </Animated.View>
           )}
         </Body>
+        {underHomeBar && !keyboardUp ? (
+          // Content fades out at the bottom edge instead of a hard cut.
+          <LinearGradient
+            pointerEvents="none"
+            colors={[`${Night.bottom}00`, Night.bottom]}
+            style={[styles.fade, { height: 28 + insets.bottom }]}
+          />
+        ) : null}
         {footer ? <View style={styles.footer}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
+
+/** Sheet content rises in with a soft spring after the sheet lands. */
+const ENTER = FadeInDown.delay(120).springify().damping(20).stiffness(180)
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
@@ -125,5 +161,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, gap: 8 },
 })
