@@ -81,8 +81,8 @@ const BREATH_AMOUNT = 0.0125
 const WOBBLE_AMOUNT = 0.05
 /**
  * Star landing: how high the happy hop goes from rest. It shrinks as the float
- * rises, so the cloud never lifts more than 10 pt: past that the filled-in rock
- * under it would show.
+ * rises, so the cloud never lifts more than 10 pt: the cut-out art was only
+ * checked up to that lift (scripts/cut-cloud-layers.py).
  */
 const HOP_PT = 5
 const HOP_AT_TOP = 0.4
@@ -180,8 +180,8 @@ export function CloudHero({
   const onCloudTap = useCallback(() => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
     if (reduceMotion) return
-    // Squash on the press, then spring back past rest once and settle. A
-    // looser spring pulls the lobes in far enough to show the rock's edge.
+    // Squash on the press, then spring back past rest once and settle. Kept
+    // stiff: the cut-out art was only checked down to about 2.5% narrower.
     wobble.value = withSequence(
       withTiming(1, { duration: 90, easing: Easing.out(Easing.quad) }),
       withSpring(0, { stiffness: 260, damping: 12, mass: 0.7 }),
