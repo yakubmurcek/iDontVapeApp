@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { resolveStageArt, type StageArt } from '../utils/cloudArt'
+import { INTERIM_CLOUD, resolveStageArt, STAGE_ART_NAMES, type StageArt } from '../utils/cloudArt'
+import { CLOUD_STAGE_DAYS } from '../utils/dailyLoop'
 
+const cloud = INTERIM_CLOUD
 const split: StageArt<string> = {
   flat: 'flat-0',
   body: 'body-0',
   backdrop: 'back-0',
   shadow: 'shadow-0',
+  cloud,
 }
 const flatOnly: StageArt<string> = { flat: 'flat-1' }
 
@@ -16,6 +19,7 @@ describe('resolveStageArt', () => {
       body: 'body-0',
       backdrop: 'back-0',
       shadow: 'shadow-0',
+      cloud,
     })
   })
 
@@ -28,6 +32,7 @@ describe('resolveStageArt', () => {
     expect(resolveStageArt([{ flat: 'f', body: 'b' }], 0)).toEqual(flat)
     expect(resolveStageArt([{ flat: 'f', backdrop: 'k' }], 0)).toEqual(flat)
     expect(resolveStageArt([{ flat: 'f', body: 'b', backdrop: 'k' }], 0)).toEqual(flat)
+    expect(resolveStageArt([{ ...split, cloud: undefined }], 0).kind).toBe('flat')
   })
 
   it('clamps the stage index to the stages there are', () => {
@@ -38,5 +43,11 @@ describe('resolveStageArt', () => {
 
   it('refuses an empty list', () => {
     expect(() => resolveStageArt([], 0)).toThrow()
+  })
+})
+
+describe('STAGE_ART_NAMES', () => {
+  it('has one art set per cloud stage', () => {
+    expect(STAGE_ART_NAMES).toHaveLength(CLOUD_STAGE_DAYS.length)
   })
 })

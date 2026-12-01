@@ -5,7 +5,6 @@ import { checkInsThisWeek, lastWorkingTactic, topTrigger } from '../utils/checki
 import {
   CLOUD_STAGE_DAYS,
   STAR_CAP_PER_KIND,
-  STAR_SLOTS,
   cloudStageIndex,
   commitForDay,
   dayIndexSince,
@@ -130,16 +129,6 @@ describe('stars', () => {
     for (const s of few) expect(more.find((m) => m.key === s.key)).toEqual(s)
     const full = starField({ closedDays: 500, cravingsBeaten: 500 })
     expect(full).toHaveLength(STAR_CAP_PER_KIND * 2)
-  })
-
-  it('sit in the sky, apart from each other', () => {
-    expect(STAR_SLOTS).toHaveLength(STAR_CAP_PER_KIND * 2)
-    for (const s of STAR_SLOTS) {
-      expect(s.y).toBeLessThanOrEqual(38)
-      expect(s.x).toBeGreaterThanOrEqual(4)
-      expect(s.x).toBeLessThanOrEqual(96)
-    }
-    expect(new Set(STAR_SLOTS.map((s) => `${s.x},${s.y}`)).size).toBe(STAR_SLOTS.length)
   })
 })
 

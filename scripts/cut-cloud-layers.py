@@ -403,21 +403,32 @@ def main() -> None:
 
     # 6. Contact shadow, drawn on the rock only (never on the sky a lifted
     #    cloud uncovers). The app fades and narrows it as the cloud rises.
-    shadow = None
-    if rock_line is not None:
-        x0, x1, _ = curve
-        cx_mid = (x0 + x1) / 2
-        cy = rock_line[int(round(cx_mid))] + SHADOW_DROP
-        rx, ry = SHADOW_W * w / 2, SHADOW_H * h / 2
-        xx = np.arange(w, dtype=np.float64)[None, :]
-        r = np.sqrt(((xx - cx_mid) / rx) ** 2 + ((yy - cy) / ry) ** 2)
-        a_sh = np.interp(r, [0.0, 0.55, 1.0], [0.55, 0.28, 0.0]) * (r < 1.0)
-        rock_below = np.clip(yy - rock_line[None, :] + 0.5, 0.0, 1.0)
-        a_sh = a_sh * rock_below
-        shadow = np.zeros((h, w, 4), np.uint8)
-        shadow[..., :3] = SHADOW_RGB
-        shadow[..., 3] = np.clip(np.round(a_sh * 255), 0, 255).astype(np.uint8)
-        print(f"contact point: x={cx_mid / w:.3f} y={rock_line[int(round(cx_mid))] / h:.3f} (fractions of the crop)")
+    if rock_line is None:
+        # Without a rock line there is no shadow, and a stage without all
+        # three layers falls back to its flat picture: stop rather than leave
+        # a stale cloud-shadow file from an earlier cut next to new layers.
+        raise SystemExit("no rock line found under the cloud (check --rect); nothing written")
+    x0, x1, _ = curve
+    cx_mid = (x0 + x1) / 2
+    cy = rock_line[int(round(cx_mid))] + SHADOW_DROP
+    rx, ry = SHADOW_W * w / 2, SHADOW_H * h / 2
+    xx = np.arange(w, dtype=np.float64)[None, :]
+    r = np.sqrt(((xx - cx_mid) / rx) ** 2 + ((yy - cy) / ry) ** 2)
+    a_sh = np.interp(r, [0.0, 0.55, 1.0], [0.55, 0.28, 0.0]) * (r < 1.0)
+    rock_below = np.clip(yy - rock_line[None, :] + 0.5, 0.0, 1.0)
+    a_sh = a_sh * rock_below
+    shadow = np.zeros((h, w, 4), np.uint8)
+    shadow[..., :3] = SHADOW_RGB
+    shadow[..., 3] = np.clip(np.round(a_sh * 255), 0, 255).astype(np.uint8)
+    # The stage's `cloud` placement in CloudHero's art list (utils/cloudArt.ts
+    # CloudPlacement), as fractions of the crop.
+    seen = alpha > 0.05
+    cols_c, rows_c = np.nonzero(seen.any(0))[0], np.nonzero(seen.any(1))[0]
+    print(
+        f"cloud: {{ left: {cols_c.min() / w:.3f}, right: {(cols_c.max() + 1) / w:.3f}, "
+        f"top: {rows_c.min() / h:.3f}, contactX: {cx_mid / w:.3f}, "
+        f"contactY: {rock_line[int(round(cx_mid))] / h:.3f} }}"
+    )
 
     os.makedirs(args.out_dir, exist_ok=True)
     body_path = os.path.join(args.out_dir, f"cloud-body{args.suffix}.png")
@@ -426,10 +437,9 @@ def main() -> None:
     Image.fromarray(backdrop, "RGBA").save(back_path, optimize=True)
     print(f"wrote {body_path} ({os.path.getsize(body_path) // 1024} KB)")
     print(f"wrote {back_path} ({os.path.getsize(back_path) // 1024} KB)")
-    if shadow is not None:
-        shadow_path = os.path.join(args.out_dir, f"cloud-shadow{args.suffix}.png")
-        Image.fromarray(shadow, "RGBA").save(shadow_path, optimize=True)
-        print(f"wrote {shadow_path} ({os.path.getsize(shadow_path) // 1024} KB)")
+    shadow_path = os.path.join(args.out_dir, f"cloud-shadow{args.suffix}.png")
+    Image.fromarray(shadow, "RGBA").save(shadow_path, optimize=True)
+    print(f"wrote {shadow_path} ({os.path.getsize(shadow_path) // 1024} KB)")
 
     if args.debug:
         os.makedirs(args.debug, exist_ok=True)

@@ -10,6 +10,7 @@
  * - `day3`:   day 3, two closed days, three cravings beaten, committed today
  * - `closed`: `day3`, plus today's check-in (the day is closed)
  * - `slip`:   day 6, four closed days, a slip two hours ago, a plan for tomorrow
+ * - `sky`:    twelve closed days, seven cravings beaten (a busy sky), in the free window
  */
 import { type VapingLog, useLogsStore } from '@/store/logsStore'
 import { useSettingsStore } from '@/store/settingsStore'
@@ -17,13 +18,12 @@ import { useUserStore } from '@/store/userStore'
 import { tomorrowKey } from '@/utils/dailyLoop'
 import { MS_PER_HOUR, localDateKey } from '@/utils/quit'
 
-export type DevSeed = 'day0' | 'day3' | 'closed' | 'slip'
+const SEEDS = ['day0', 'day3', 'closed', 'slip', 'sky'] as const
+export type DevSeed = (typeof SEEDS)[number]
 
 export function devSeedFromEnv(isDev: boolean, value: string | undefined): DevSeed | null {
   if (!isDev) return null
-  return value === 'day0' || value === 'day3' || value === 'closed' || value === 'slip'
-    ? value
-    : null
+  return (SEEDS as readonly string[]).includes(value ?? '') ? (value as DevSeed) : null
 }
 
 let seq = 0
@@ -63,6 +63,16 @@ function build(seed: DevSeed, now: Date): { onboardedAt: Date; logs: VapingLog[]
         entry('checkIn', at(now, 5, 22), { cravings: 3, mood: 2 }),
       ],
     }
+  }
+  if (seed === 'sky') {
+    const logs = [entry('commit', at(now, 0, 8), { day: localDateKey(now) })]
+    for (let d = 1; d <= 12; d++) {
+      logs.push(entry('checkIn', at(now, d, 21), { cravings: 1, mood: 4 }))
+      if (d <= 7) logs.push(entry('cravingResisted', at(now, d, 17), { tactic: 'A walk' }))
+    }
+    // Onboarded 2 h ago, so the free window keeps the paywall away; the
+    // stars come from the back-dated check-ins and cravings.
+    return { onboardedAt: new Date(now.getTime() - 2 * MS_PER_HOUR), logs }
   }
   const onboardedAt = at(now, 2, 9)
   const logs = [

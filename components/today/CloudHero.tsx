@@ -27,7 +27,14 @@
  * layers by the script (a stage without layers shows its flat picture).
  */
 import { Night } from '@/constants/Colors'
-import { CLOUD_IN_SCENE, resolveStageArt, type StageArt } from '@/utils/cloudArt'
+import {
+  CLOUD_REACH,
+  INTERIM_CLOUD,
+  resolveStageArt,
+  STAGE_ART_NAMES,
+  type StageArt,
+  type StageArtName,
+} from '@/utils/cloudArt'
 import type { StarSpec } from '@/utils/dailyLoop'
 import * as Haptics from 'expo-haptics'
 import React, { useCallback, useEffect } from 'react'
@@ -52,22 +59,19 @@ import Animated, {
 
 const RATIO = 852 / 478
 
-/** The interim art: the flat scene, and the same scene split into two layers. */
-const INTERIM: StageArt<ImageSourcePropType> = {
-  flat: require('@/assets/images/cloud/scene-interim.png'),
-  body: require('@/assets/images/cloud/cloud-body.png'),
-  backdrop: require('@/assets/images/cloud/scene-backdrop.png'),
-  shadow: require('@/assets/images/cloud/cloud-shadow.png'),
+/** Each art set: the flat scene, and the same scene split into layers. */
+const ART: Record<StageArtName, StageArt<ImageSourcePropType>> = {
+  interim: {
+    flat: require('@/assets/images/cloud/scene-interim.png'),
+    body: require('@/assets/images/cloud/cloud-body.png'),
+    backdrop: require('@/assets/images/cloud/scene-backdrop.png'),
+    shadow: require('@/assets/images/cloud/cloud-shadow.png'),
+    cloud: INTERIM_CLOUD,
+  },
 }
 
-/** One entry per cloud stage (CLOUD_STAGE_DAYS); interim art for all until the renders land. */
-const STAGE_ART: readonly StageArt<ImageSourcePropType>[] = [
-  INTERIM,
-  INTERIM,
-  INTERIM,
-  INTERIM,
-  INTERIM,
-]
+/** One entry per cloud stage (CLOUD_STAGE_DAYS), from utils/cloudArt.ts. */
+const STAGE_ART = STAGE_ART_NAMES.map((name) => ART[name])
 
 /** Cloud motion. Sine easing both ways, so a loop never snaps at its ends. */
 const FLOAT_PT = 8
@@ -86,6 +90,11 @@ const WOBBLE_AMOUNT = 0.05
  */
 const HOP_PT = 5
 const HOP_AT_TOP = 0.4
+// FLOAT_PT + HOP_PT * HOP_AT_TOP is the highest lift: stars are laid out to
+// clear it (CLOUD_REACH), so it must not grow past that.
+if (__DEV__ && FLOAT_PT + HOP_PT * HOP_AT_TOP > CLOUD_REACH.liftPt) {
+  throw new Error('CloudHero: lift exceeds CLOUD_REACH.liftPt')
+}
 
 /** Where a new star starts its flight: the top of the cloud, in percent. */
 const LAUNCH = { x: 50, y: 30 }
@@ -124,8 +133,9 @@ export function CloudHero({
   const layered = art.kind === 'layers'
   const height = width / RATIO
   // Squash, stretch and the shadow's narrowing all pivot on the contact point.
+  const place = art.kind === 'layers' ? art.cloud : INTERIM_CLOUD
   const contactOrigin = {
-    transformOrigin: [CLOUD_IN_SCENE.contactX * width, CLOUD_IN_SCENE.contactY * height, 0],
+    transformOrigin: [place.contactX * width, place.contactY * height, 0],
   }
 
   // Flat fallback: the whole picture breathes a little.
@@ -289,10 +299,10 @@ export function CloudHero({
             onPress={onCloudTap}
             style={{
               position: 'absolute',
-              left: CLOUD_IN_SCENE.left * width,
-              top: CLOUD_IN_SCENE.top * height,
-              width: (CLOUD_IN_SCENE.right - CLOUD_IN_SCENE.left) * width,
-              height: (CLOUD_IN_SCENE.contactY - CLOUD_IN_SCENE.top) * height,
+              left: art.cloud.left * width,
+              top: art.cloud.top * height,
+              width: (art.cloud.right - art.cloud.left) * width,
+              height: (art.cloud.contactY - art.cloud.top) * height,
             }}
           />
         </>

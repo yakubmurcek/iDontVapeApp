@@ -9,7 +9,7 @@ const { devSeedFromEnv } = await import('../utils/devSeed')
 
 describe('devSeedFromEnv', () => {
   it('is inert outside development, whatever the variable says', () => {
-    for (const value of ['day0', 'day3', 'closed', 'slip']) {
+    for (const value of ['day0', 'day3', 'closed', 'slip', 'sky']) {
       expect(devSeedFromEnv(false, value)).toBeNull()
     }
   })
@@ -17,6 +17,7 @@ describe('devSeedFromEnv', () => {
   it('accepts only the known seeds in development', () => {
     expect(devSeedFromEnv(true, 'day0')).toBe('day0')
     expect(devSeedFromEnv(true, 'slip')).toBe('slip')
+    expect(devSeedFromEnv(true, 'sky')).toBe('sky')
     expect(devSeedFromEnv(true, undefined)).toBeNull()
     expect(devSeedFromEnv(true, '')).toBeNull()
     expect(devSeedFromEnv(true, 'DAY3')).toBeNull()
