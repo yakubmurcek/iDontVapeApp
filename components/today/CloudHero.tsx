@@ -46,6 +46,7 @@ import Animated, {
   Easing,
   Extrapolation,
   interpolate,
+  runOnJS,
   type SharedValue,
   useAnimatedStyle,
   useDerivedValue,
@@ -110,8 +111,9 @@ if (
 }
 /** Boing timing, ms: press, rise, fall, then the smaller second bounce. */
 const BOING = { press: 90, rise: 230, fall: 210, land: 70, settle: 150, rise2: 130, fall2: 130 }
-/** From the start of a boing to its first touchdown, for the landing haptic. */
-const BOING_LAND_MS = BOING.press + BOING.rise + BOING.fall
+/** A whole boing, from the press to the end of the second bounce. */
+const BOING_MS = BOING.press + BOING.rise + BOING.fall + BOING.land + BOING.rise2 + BOING.fall2
+const landHaptic = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {})
 
 /** Where a new star starts its flight: the top of the cloud, in percent. */
 const LAUNCH = { x: 50, y: 30 }
@@ -162,21 +164,19 @@ export function CloudHero({
   const sway = useSharedValue(0)
   const squash = useSharedValue(0)
   const hop = useSharedValue(0)
-  const landTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(
-    () => () => {
-      if (landTimer.current) clearTimeout(landTimer.current)
-    },
-    [],
-  )
+  // Until when a star's boing is scheduled or playing: a tap then only buzzes,
+  // so it never replaces the cloud's reaction to the star.
+  const starBoingUntil = React.useRef(0)
 
   /**
    * A boing at `strength` (0..1), after `delay` ms: squash, hop up stretched,
    * land with a squish, one smaller bounce, settle. Both values stay >= 0, so
-   * the cloud never sinks into the rock or narrows past its breath.
+   * the cloud never sinks into the rock or narrows past its breath. `onLand`
+   * runs at the first touchdown, from the animation itself, so a haptic stays
+   * in step with the motion and a re-tap mid-air cancels it with the fall.
    */
   const boing = useCallback(
-    (strength: number, delay: number) => {
+    (strength: number, delay: number, onLand?: () => void) => {
       const out = (to: number, duration: number) =>
         withTiming(to, { duration, easing: Easing.out(Easing.quad) })
       const down = (duration: number) => withTiming(0, { duration, easing: Easing.in(Easing.quad) })
@@ -195,7 +195,9 @@ export function CloudHero({
         delay + BOING.press,
         withSequence(
           withTiming(strength, { duration: BOING.rise, easing: Easing.out(Easing.cubic) }),
-          down(BOING.fall),
+          withTiming(0, { duration: BOING.fall, easing: Easing.in(Easing.quad) }, (finished) => {
+            if (finished && onLand) runOnJS(onLand)()
+          }),
           withDelay(BOING.land, out(0.32 * strength, BOING.rise2)),
           down(BOING.fall2),
         ),
@@ -215,30 +217,27 @@ export function CloudHero({
       breath.value = loop(4200)
     }
     return () => {
-      for (const v of [breath, float, sway]) {
+      // Also stops a boing in flight when Reduce Motion turns on.
+      for (const v of [breath, float, sway, squash, hop]) {
         cancelAnimation(v)
         v.value = 0
       }
     }
-  }, [breath, float, layered, reduceMotion, sway])
+  }, [breath, float, hop, layered, reduceMotion, squash, sway])
 
   // A star landing: a gentler boing as it touches down (its own haptic is the
   // star's success tap).
   const arrivingKey = arriving.join(',')
   useEffect(() => {
     if (!arrivingKey || reduceMotion || !layered) return
+    starBoingUntil.current = Date.now() + ARRIVE_DELAY_MS + ARRIVE_MS + BOING_MS
     boing(0.7, ARRIVE_DELAY_MS + ARRIVE_MS)
   }, [arrivingKey, boing, layered, reduceMotion])
 
   const onCloudTap = useCallback(() => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
-    if (reduceMotion) return
-    boing(1, 0)
-    if (landTimer.current) clearTimeout(landTimer.current)
-    landTimer.current = setTimeout(
-      () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {}),
-      BOING_LAND_MS,
-    )
+    if (reduceMotion || Date.now() < starBoingUntil.current) return
+    boing(1, 0, landHaptic)
   }, [boing, reduceMotion])
 
   const sceneStyle = useAnimatedStyle(() => ({
