@@ -81,7 +81,14 @@ export default function Slip() {
     ...CRAVING_TRIGGERS.filter((t) => userTriggers.includes(t.id)),
     ...CRAVING_TRIGGERS.filter((t) => !userTriggers.includes(t.id)),
   ]
-  const close = () => router.replace('/(main)')
+  // Once: the header close, "Not now" and the delayed close can race.
+  const closed = useRef(false)
+  const close = () => {
+    if (closed.current) return
+    closed.current = true
+    if (closeTimer.current) clearTimeout(closeTimer.current)
+    router.replace('/(main)')
+  }
 
   const save = () => {
     recordSlip({ trigger: trigger ?? undefined, note })
@@ -152,6 +159,7 @@ export default function Slip() {
               label={t}
               selected={plan === t}
               onPress={() => {
+                if (committing) return
                 setPlan(plan === t ? null : t)
                 if (plan !== t) cloud.current?.wiggle('happy')
               }}

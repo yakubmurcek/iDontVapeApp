@@ -114,7 +114,15 @@ export default function CheckIn() {
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => void (closeTimer.current && clearTimeout(closeTimer.current)), [])
 
-  const done = () => (router.canGoBack() ? router.back() : router.replace('/(main)'))
+  // Once: the header close, the delayed close and the reminder ask can race.
+  const finished = useRef(false)
+  const done = () => {
+    if (finished.current) return
+    finished.current = true
+    if (closeTimer.current) clearTimeout(closeTimer.current)
+    if (router.canGoBack()) router.back()
+    else router.replace('/(main)')
+  }
 
   const react = (r: Reaction) => {
     setReaction(r)
@@ -244,6 +252,7 @@ export default function CheckIn() {
             color={b.id >= 2 ? Colors.warm : Colors.success}
             selected={cravings === b.id}
             onPress={() => {
+              if (closing) return
               setCravings(b.id)
               react(CRAVING_REACTION[b.id])
             }}
@@ -281,6 +290,7 @@ export default function CheckIn() {
               color={look.color}
               selected={mood === m.id}
               onPress={() => {
+                if (closing) return
                 setMood(m.id)
                 react(MOOD_REACTION[m.id])
               }}

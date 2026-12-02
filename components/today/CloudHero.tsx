@@ -278,17 +278,27 @@ export function CloudHero({
     ])
     if (!reduceMotion && layered) boing(0.45, 1100)
   }, [boing, layered, play, reduceMotion])
+  // Only on mount and on a real return from the background (not Control
+  // Center, a system alert or a purchase sheet, which only go 'inactive'),
+  // and only while Today is in view. Through a ref, so a Reduce Motion change
+  // never replays it.
+  const wakeRef = useRef(wake)
+  wakeRef.current = wake
   useEffect(() => {
-    wake()
+    if (activeRef.current) wakeRef.current()
+    let last = AppState.currentState
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active' && activeRef.current) wake()
+      if (s === 'active' && last === 'background' && activeRef.current) wakeRef.current()
+      last = s
     })
     return () => sub.remove()
-  }, [wake])
+  }, [])
 
-  // "I'm in": a cheer, the biggest boing.
+  // "I'm in": a cheer, the biggest boing. Once per bump of the key.
+  const cheered = useRef(cheerKey)
   useEffect(() => {
-    if (!cheerKey) return
+    if (!cheerKey || cheerKey === cheered.current) return
+    cheered.current = cheerKey
     play([['excited', 1600]])
     if (!reduceMotion && layered && Date.now() >= starBoingUntil.current) boing(1, 0, landHaptic)
   }, [boing, cheerKey, layered, play, reduceMotion])
@@ -297,7 +307,8 @@ export function CloudHero({
   const pet = usePet({
     onStart: () => {
       play([['happy', 60_000]])
-      if (reduceMotion || !layered) return
+      // A landing star's boing keeps the body; the face still purrs.
+      if (reduceMotion || !layered || Date.now() < starBoingUntil.current) return
       squash.value = withRepeat(
         withTiming(0.4, { duration: 260, easing: Easing.inOut(Easing.sin) }),
         -1,
@@ -306,7 +317,7 @@ export function CloudHero({
     },
     onEnd: () => {
       play([['giggle', 1100]])
-      if (reduceMotion || !layered) return
+      if (reduceMotion || !layered || Date.now() < starBoingUntil.current) return
       cancelAnimation(squash)
       squash.value = withTiming(0, { duration: 120 })
       boing(0.6, 120, landHaptic)

@@ -96,7 +96,6 @@ export function Breather({ size = 180, progress }: BreatherProps) {
             mood={phase === 'in' ? 'breatheIn' : 'breatheOut'}
             float={false}
             glances={false}
-            accessibilityLabel="Your cloud, breathing with you"
           />
         </Animated.View>
       </View>

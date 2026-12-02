@@ -99,9 +99,12 @@ export const CloudBuddy = forwardRef<
   // `hold` keeps the last face (sleep) until the screen's mood changes.
   const [moment, setMoment] = useState<CloudMood | null>(null)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  /** A held moment (asleep) is on: the next screen mood wakes it. */
+  const held = useRef(false)
   const play = useCallback((steps: readonly Step[], hold = false) => {
     timers.current.forEach(clearTimeout)
     timers.current = []
+    held.current = hold
     let at = 0
     for (const [m, ms] of steps) {
       timers.current.push(setTimeout(() => setMoment(m), at))
@@ -110,8 +113,12 @@ export const CloudBuddy = forwardRef<
     if (!hold) timers.current.push(setTimeout(() => setMoment(null), at))
   }, [])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  // A new screen mood ends a held moment (a sleeping cloud wakes to it).
+  // A new screen mood ends a held moment (a sleeping cloud wakes to it and
+  // sits up). Only then: a screen often changes the mood and plays a move in
+  // the same tap, and resetting here would cancel that move.
   useEffect(() => {
+    if (!held.current) return
+    held.current = false
     timers.current.forEach(clearTimeout)
     timers.current = []
     setMoment(null)
