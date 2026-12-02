@@ -1,0 +1,251 @@
+/**
+ * The cloud's live face, drawn over the faceless cloud art in the art's own
+ * pixels (components/cloud/faceShapes.ts). Put it in the same animated view as
+ * the cloud body, at the body's size, and it rides every float, squash and hop.
+ *
+ * A mood change springs every feature to its new shape, so a sleepy cloud
+ * opens its eyes, a petted one squeezes them shut and laughs. Open eyes blink
+ * every few seconds and can glance (`look`, in art pixels). With `still`
+ * (Reduce Motion) a mood change is instant and nothing blinks.
+ */
+import React, { useEffect } from 'react'
+import { StyleSheet } from 'react-native'
+import Animated, {
+  type SharedValue,
+  useAnimatedProps,
+  useDerivedValue,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated'
+import Svg, { Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg'
+
+import {
+  ART_SIZE,
+  BLUSH,
+  type CloudMood,
+  FACE_INK,
+  FACE_PLACE,
+  lensPath,
+  MOODS,
+  openness,
+  TONGUE,
+} from './faceShapes'
+
+const AnimatedPath = Animated.createAnimatedComponent(Path)
+const AnimatedEllipse = Animated.createAnimatedComponent(Ellipse)
+const AnimatedG = Animated.createAnimatedComponent(G)
+
+const ink = {
+  fill: FACE_INK,
+  stroke: FACE_INK,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+}
+
+/** The painted face leans with the cloud's three-quarter turn. */
+const TILT_DEG = -6
+/** Where a blinking eye goes: nearly a line, bent a little down. */
+const BLINK = { top: 0.05, bottom: 0.2 }
+const SPRING = { stiffness: 220, damping: 18, mass: 0.7 }
+
+export function CloudFace({
+  mood,
+  still = false,
+  look,
+  blinks = true,
+}: {
+  mood: CloudMood
+  still?: boolean
+  /** Glance offset in art pixels; a few pixels read clearly. */
+  look?: { x: SharedValue<number>; y: SharedValue<number> }
+  blinks?: boolean
+}) {
+  const target = MOODS[mood]
+  const eyeTop = useSharedValue(target.eye.top)
+  const eyeBottom = useSharedValue(target.eye.bottom)
+  const mouthTop = useSharedValue(target.mouth.top)
+  const mouthBottom = useSharedValue(target.mouth.bottom)
+  const mouthWidth = useSharedValue(target.mouthWidth)
+  const eyeScale = useSharedValue(target.eyeScale)
+  const blush = useSharedValue(target.blush)
+  const blink = useSharedValue(0)
+
+  useEffect(() => {
+    const to = (v: SharedValue<number>, n: number) => {
+      v.value = still ? n : withSpring(n, SPRING)
+    }
+    to(eyeTop, target.eye.top)
+    to(eyeBottom, target.eye.bottom)
+    to(mouthTop, target.mouth.top)
+    to(mouthBottom, target.mouth.bottom)
+    to(mouthWidth, target.mouthWidth)
+    to(eyeScale, target.eyeScale)
+    blush.value = still ? target.blush : withTiming(target.blush, { duration: 450 })
+  }, [blush, eyeBottom, eyeScale, eyeTop, mouthBottom, mouthTop, mouthWidth, still, target])
+
+  // Blink at a living, uneven rhythm, only while the eyes are open.
+  const eyesOpen = openness(target.eye.top, target.eye.bottom) > 0.3
+  useEffect(() => {
+    if (still || !blinks || !eyesOpen) return
+    let timer: ReturnType<typeof setTimeout>
+    const next = (first: boolean) => {
+      timer = setTimeout(
+        () => {
+          const twice = Math.random() < 0.22
+          const once = withSequence(
+            withTiming(1, { duration: 70 }),
+            withTiming(0, { duration: 120 }),
+          )
+          blink.value = twice ? withSequence(once, withDelay(90, once)) : once
+          next(false)
+        },
+        (first ? 1200 : 2600) + Math.random() * 3200,
+      )
+    }
+    next(true)
+    return () => {
+      clearTimeout(timer)
+      blink.value = 0
+    }
+  }, [blink, blinks, eyesOpen, still])
+
+  // An open eye mixed toward the blink line.
+  const eyeT = useDerivedValue(() => eyeTop.value + (BLINK.top - eyeTop.value) * blink.value)
+  const eyeB = useDerivedValue(
+    () => eyeBottom.value + (BLINK.bottom - eyeBottom.value) * blink.value,
+  )
+
+  const m = FACE_PLACE.mouth
+  const mouth = useAnimatedProps(() => ({
+    d: lensPath(m.x, m.y, m.r, mouthWidth.value, mouthTop.value, mouthBottom.value),
+  }))
+  // A tongue at the bottom of an open, wide mouth (a laugh, not an "o").
+  const tongue = useAnimatedProps(() => {
+    const depth = (Math.max(mouthBottom.value, mouthTop.value) - mouthTop.value) * m.r * 0.75
+    const wide = Math.min(1, Math.max(0, (mouthWidth.value - 0.75) / 0.25))
+    const open = Math.min(1, Math.max(0, (depth - m.r * 0.5) / (m.r * 0.4)))
+    const bottomY = m.y + mouthBottom.value * m.r * 0.75
+    return {
+      cx: m.x + m.r * 0.08,
+      cy: bottomY - depth * 0.22,
+      rx: m.r * mouthWidth.value * 0.42,
+      ry: depth * 0.24,
+      opacity: wide * open,
+    }
+  })
+
+  const cheeks = useAnimatedProps(() => ({ opacity: blush.value }))
+  const zero = useSharedValue(0)
+  const lx = look?.x ?? zero
+  const ly = look?.y ?? zero
+  const gaze = useAnimatedProps(() => ({
+    transform: [{ translateX: lx.value }, { translateY: ly.value }],
+  }))
+
+  return (
+    <Svg
+      style={StyleSheet.absoluteFill}
+      viewBox={`0 0 ${ART_SIZE.width} ${ART_SIZE.height}`}
+      preserveAspectRatio="xMidYMid slice"
+      pointerEvents="none"
+    >
+      <Defs>
+        <RadialGradient
+          id="blush"
+          cx="50%"
+          cy="50%"
+          r="50%"
+        >
+          <Stop
+            offset="0"
+            stopColor={BLUSH}
+            stopOpacity={0.9}
+          />
+          <Stop
+            offset="1"
+            stopColor={BLUSH}
+            stopOpacity={0}
+          />
+        </RadialGradient>
+      </Defs>
+      <AnimatedG animatedProps={cheeks}>
+        {[FACE_PLACE.leftCheek, FACE_PLACE.rightCheek].map((c) => (
+          <Ellipse
+            key={c.x}
+            cx={c.x}
+            cy={c.y}
+            rx={c.rx}
+            ry={c.ry}
+            fill="url(#blush)"
+          />
+        ))}
+      </AnimatedG>
+      <AnimatedG animatedProps={gaze}>
+        <G transform={`rotate(${TILT_DEG} ${m.x} ${m.y})`}>
+          {[FACE_PLACE.leftEye, FACE_PLACE.rightEye].map((e) => (
+            <Eye
+              key={e.x}
+              place={e}
+              top={eyeT}
+              bottom={eyeB}
+              scale={eyeScale}
+            />
+          ))}
+          <AnimatedPath
+            animatedProps={mouth}
+            {...ink}
+            strokeWidth={FACE_PLACE.stroke * m.r}
+          />
+          <AnimatedEllipse
+            animatedProps={tongue}
+            fill={TONGUE}
+          />
+        </G>
+      </AnimatedG>
+    </Svg>
+  )
+}
+
+/** One eye: the lens, and a glint that shows as it opens. */
+function Eye({
+  place,
+  top,
+  bottom,
+  scale,
+}: {
+  place: { x: number; y: number; r: number }
+  top: SharedValue<number>
+  bottom: SharedValue<number>
+  scale: SharedValue<number>
+}) {
+  const lens = useAnimatedProps(() => ({
+    d: lensPath(place.x, place.y, place.r * scale.value, 1, top.value, bottom.value),
+    strokeWidth: FACE_PLACE.stroke * place.r * scale.value,
+  }))
+  const glint = useAnimatedProps(() => {
+    const r = place.r * scale.value
+    const open = openness(top.value, bottom.value)
+    return {
+      cx: place.x - r * 0.3,
+      cy: place.y + top.value * r * 0.42,
+      rx: r * 0.24,
+      ry: r * 0.24 * Math.max(0.2, open),
+      opacity: open * 0.95,
+    }
+  })
+  return (
+    <>
+      <AnimatedPath
+        animatedProps={lens}
+        {...ink}
+      />
+      <AnimatedEllipse
+        animatedProps={glint}
+        fill="#FFFFFF"
+      />
+    </>
+  )
+}

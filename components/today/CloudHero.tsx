@@ -27,6 +27,8 @@
  * renders (day 1 → day 90) arrive; then they go into `STAGE_ART`, split into
  * layers by the script (a stage without layers shows its flat picture).
  */
+import { CloudFace } from '@/components/cloud/CloudFace'
+import type { CloudMood } from '@/components/cloud/faceShapes'
 import { Night } from '@/constants/Colors'
 import {
   CLOUD_REACH,
@@ -38,8 +40,8 @@ import {
 } from '@/utils/cloudArt'
 import type { StarSpec } from '@/utils/dailyLoop'
 import * as Haptics from 'expo-haptics'
-import React, { useCallback, useEffect } from 'react'
-import { Image, type ImageSourcePropType, Pressable, StyleSheet } from 'react-native'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { AppState, Image, type ImageSourcePropType, Pressable, StyleSheet } from 'react-native'
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg'
 import Animated, {
   cancelAnimation,
@@ -65,7 +67,7 @@ const RATIO = 852 / 478
 const ART: Record<StageArtName, StageArt<ImageSourcePropType>> = {
   interim: {
     flat: require('@/assets/images/cloud/scene-interim.png'),
-    body: require('@/assets/images/cloud/cloud-body.png'),
+    body: require('@/assets/images/cloud/cloud-body-blank.png'),
     backdrop: require('@/assets/images/cloud/scene-backdrop.png'),
     shadow: require('@/assets/images/cloud/cloud-shadow.png'),
     cloud: INTERIM_CLOUD,
@@ -139,6 +141,7 @@ export function CloudHero({
   stars = NO_STARS,
   arriving = NO_STARS_KEYS,
   stageIndex = 0,
+  mood = 'calm',
 }: {
   width: number
   scrollY?: SharedValue<number>
@@ -146,6 +149,8 @@ export function CloudHero({
   /** Keys of stars that just appeared: they fly in, the first one with a haptic. */
   arriving?: readonly string[]
   stageIndex?: number
+  /** How the cloud feels on this screen; taps, stars and waking borrow the face briefly. */
+  mood?: CloudMood
 }) {
   const reduceMotion = useReducedMotion()
   const art = resolveStageArt(STAGE_ART, stageIndex)
@@ -234,11 +239,55 @@ export function CloudHero({
     boing(0.7, ARRIVE_DELAY_MS + ARRIVE_MS)
   }, [arrivingKey, boing, layered, reduceMotion])
 
+  // A moment: a mood the face borrows for a while, then gives back. A list of
+  // steps plays in order (waking up); a new moment replaces the old one.
+  const [moment, setMoment] = useState<CloudMood | null>(null)
+  const momentTimers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const play = useCallback((steps: readonly (readonly [CloudMood | null, number])[]) => {
+    momentTimers.current.forEach(clearTimeout)
+    momentTimers.current = []
+    let at = 0
+    for (const [m, ms] of steps) {
+      momentTimers.current.push(setTimeout(() => setMoment(m), at))
+      at += ms
+    }
+    momentTimers.current.push(setTimeout(() => setMoment(null), at))
+  }, [])
+  useEffect(() => () => momentTimers.current.forEach(clearTimeout), [])
+
+  // Opening the app wakes it: asleep, eyes pop open, a happy beat, a little hop.
+  const wake = useCallback(() => {
+    play([
+      ['sleepy', 1100],
+      ['surprised', 380],
+      ['excited', 1100],
+    ])
+    if (!reduceMotion && layered) boing(0.45, 1100)
+  }, [boing, layered, play, reduceMotion])
+  useEffect(() => {
+    wake()
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') wake()
+    })
+    return () => sub.remove()
+  }, [wake])
+
+  // A star landing makes it light up.
+  useEffect(() => {
+    if (!arrivingKey) return
+    const t = setTimeout(
+      () => play([['excited', 1500]]),
+      reduceMotion ? 0 : ARRIVE_DELAY_MS + ARRIVE_MS,
+    )
+    return () => clearTimeout(t)
+  }, [arrivingKey, play, reduceMotion])
+
   const onCloudTap = useCallback(() => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+    play([['giggle', 1300]])
     if (reduceMotion || Date.now() < starBoingUntil.current) return
     boing(1, 0, landHaptic)
-  }, [boing, reduceMotion])
+  }, [boing, play, reduceMotion])
 
   const sceneStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -4 * breath.value }, { scale: 1 + 0.012 * breath.value }],
@@ -339,6 +388,10 @@ export function CloudHero({
               source={art.body}
               style={{ width, height }}
               resizeMode="cover"
+            />
+            <CloudFace
+              mood={moment ?? mood}
+              still={reduceMotion}
             />
           </Animated.View>
           {/* Decorative: the wobble adds nothing to read, so the hero stays one
