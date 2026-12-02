@@ -63,12 +63,10 @@ export type StageArtName = (typeof STAGE_ART_NAMES)[number]
 
 /**
  * How far the cloud's motion can carry it from rest (components/today/
- * CloudHero.tsx): up to 10 pt of lift, its height stretched up to 6% (breath,
- * the star-landing hop and the tap wobble's rebound together) and its width
- * widened up to 7% (breath plus the tap wobble or the landing squash), both
- * from the contact point. Earned stars keep clear of every pose inside this
- * (scripts/layout-stars.py; only a tap in the 0.1 s of a landing squash
- * briefly widens it further).
+ * CloudHero.tsx): up to 10 pt of lift, its height stretched up to 6% (breath
+ * plus a hop) and its width widened up to 7% (breath plus a squash), both from
+ * the contact point. Earned stars keep clear of every pose inside this
+ * (scripts/layout-stars.py); CloudHero clamps its motion to it.
  */
 export const CLOUD_REACH = { liftPt: 10, stretch: 1.06, widen: 1.07 } as const
 

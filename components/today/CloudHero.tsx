@@ -15,8 +15,9 @@
  * slow sine, breathes (a soft squash and stretch from where it rests, on a
  * slightly different rhythm, so the two drift in and out of step), and a soft
  * contact shadow on the rock thins as it lifts. It lifts at most 10 pt, which
- * shows sky over the rock's clean top edge. A tap gives a jelly wobble
- * and a light haptic; when an earned star lands it does a small happy hop.
+ * shows sky over the rock's clean top edge. A tap makes it boing: it squashes,
+ * hops up stretched, lands with a squish and a soft haptic, and bounces once
+ * more, smaller. When an earned star lands it does the same, gentler.
  * With Reduce Motion the cloud stays still (stars still land, haptics stay).
  *
  * The stage picture is keyed to the highest TOTAL vape-free days ever
@@ -81,20 +82,36 @@ const FLOAT_HALF_MS = 1750
 const BREATH_HALF_MS = 2300
 /** Squash and stretch, each way from rest (2.5% peak to peak). */
 const BREATH_AMOUNT = 0.0125
-/** Tap: how far the jelly wobble squashes at its first beat. */
-const WOBBLE_AMOUNT = 0.05
 /**
- * Star landing: how high the happy hop goes from rest. It shrinks as the float
- * rises, so the cloud never lifts more than 10 pt: the cut-out art was only
- * checked up to that lift (scripts/cut-cloud-layers.py).
+ * A boing (tap, star landing): how much a full squash widens and flattens the
+ * cloud, and how much a full hop stretches it. Squash never goes below rest, so
+ * the cloud is never narrower than its breath: a narrower cloud would uncover
+ * the filled-in hole in the backdrop (scripts/cut-cloud-layers.py).
  */
-const HOP_PT = 5
-const HOP_AT_TOP = 0.4
-// FLOAT_PT + HOP_PT * HOP_AT_TOP is the highest lift: stars are laid out to
-// clear it (CLOUD_REACH), so it must not grow past that.
-if (__DEV__ && FLOAT_PT + HOP_PT * HOP_AT_TOP > CLOUD_REACH.liftPt) {
-  throw new Error('CloudHero: lift exceeds CLOUD_REACH.liftPt')
+const SQUASH_WIDEN = 0.055
+const SQUASH_FLATTEN = 0.08
+const HOP_STRETCH = 0.045
+/**
+ * How high a full hop goes from rest. It shrinks as the float rises, so the
+ * cloud never lifts more than 10 pt: the cut-out art was only checked up to
+ * that lift.
+ */
+const HOP_PT = 7
+const HOP_AT_TOP = 2 / 7
+// Stars are laid out to clear the cloud's furthest pose (CLOUD_REACH), so no
+// pose may go past it. The worklet also clamps, for overlapping boings.
+if (
+  __DEV__ &&
+  (FLOAT_PT + HOP_PT * HOP_AT_TOP > CLOUD_REACH.liftPt + 1e-9 ||
+    (1 + BREATH_AMOUNT) * (1 + SQUASH_WIDEN) > CLOUD_REACH.widen ||
+    (1 + BREATH_AMOUNT) * (1 + HOP_STRETCH) > CLOUD_REACH.stretch)
+) {
+  throw new Error('CloudHero: motion exceeds CLOUD_REACH')
 }
+/** Boing timing, ms: press, rise, fall, then the smaller second bounce. */
+const BOING = { press: 90, rise: 230, fall: 210, land: 70, settle: 150, rise2: 130, fall2: 130 }
+/** From the start of a boing to its first touchdown, for the landing haptic. */
+const BOING_LAND_MS = BOING.press + BOING.rise + BOING.fall
 
 /** Where a new star starts its flight: the top of the cloud, in percent. */
 const LAUNCH = { x: 50, y: 30 }
@@ -143,9 +160,49 @@ export function CloudHero({
   // Layered: the cloud's own motion. 0..1 each; see the constants above.
   const float = useSharedValue(0)
   const sway = useSharedValue(0)
-  const wobble = useSharedValue(0)
   const squash = useSharedValue(0)
   const hop = useSharedValue(0)
+  const landTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (landTimer.current) clearTimeout(landTimer.current)
+    },
+    [],
+  )
+
+  /**
+   * A boing at `strength` (0..1), after `delay` ms: squash, hop up stretched,
+   * land with a squish, one smaller bounce, settle. Both values stay >= 0, so
+   * the cloud never sinks into the rock or narrows past its breath.
+   */
+  const boing = useCallback(
+    (strength: number, delay: number) => {
+      const out = (to: number, duration: number) =>
+        withTiming(to, { duration, easing: Easing.out(Easing.quad) })
+      const down = (duration: number) => withTiming(0, { duration, easing: Easing.in(Easing.quad) })
+      squash.value = withDelay(
+        delay,
+        withSequence(
+          out(strength, BOING.press),
+          withTiming(0, { duration: 110, easing: Easing.out(Easing.cubic) }),
+          withDelay(BOING.rise + BOING.fall - 110, out(0.75 * strength, BOING.land)),
+          withTiming(0, { duration: BOING.settle, easing: Easing.out(Easing.cubic) }),
+          withDelay(BOING.rise2 + BOING.fall2 - BOING.settle, out(0.3 * strength, 60)),
+          withSpring(0, { stiffness: 300, damping: 14, mass: 0.6, overshootClamping: true }),
+        ),
+      )
+      hop.value = withDelay(
+        delay + BOING.press,
+        withSequence(
+          withTiming(strength, { duration: BOING.rise, easing: Easing.out(Easing.cubic) }),
+          down(BOING.fall),
+          withDelay(BOING.land, out(0.32 * strength, BOING.rise2)),
+          down(BOING.fall2),
+        ),
+      )
+    },
+    [hop, squash],
+  )
 
   useEffect(() => {
     if (reduceMotion) return
@@ -165,56 +222,50 @@ export function CloudHero({
     }
   }, [breath, float, layered, reduceMotion, sway])
 
-  // A star landing: a quick squash as it touches down, then a small hop.
+  // A star landing: a gentler boing as it touches down (its own haptic is the
+  // star's success tap).
   const arrivingKey = arriving.join(',')
   useEffect(() => {
     if (!arrivingKey || reduceMotion || !layered) return
-    const landed = ARRIVE_DELAY_MS + ARRIVE_MS
-    squash.value = withDelay(
-      landed,
-      withSequence(
-        withTiming(1, { duration: 110, easing: Easing.out(Easing.quad) }),
-        withSpring(0, { stiffness: 320, damping: 11, mass: 0.6, overshootClamping: true }),
-      ),
-    )
-    hop.value = withDelay(
-      landed + 90,
-      withSequence(
-        withTiming(1, { duration: 240, easing: Easing.out(Easing.cubic) }),
-        // Clamped: an undershoot would sink the cloud into the rock.
-        withSpring(0, { stiffness: 170, damping: 10, mass: 0.8, overshootClamping: true }),
-      ),
-    )
-  }, [arrivingKey, hop, layered, reduceMotion, squash])
+    boing(0.7, ARRIVE_DELAY_MS + ARRIVE_MS)
+  }, [arrivingKey, boing, layered, reduceMotion])
 
   const onCloudTap = useCallback(() => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
     if (reduceMotion) return
-    // Squash on the press, then spring back past rest once and settle. Kept
-    // stiff: the cut-out art was only checked down to about 2.5% narrower.
-    wobble.value = withSequence(
-      withTiming(1, { duration: 90, easing: Easing.out(Easing.quad) }),
-      withSpring(0, { stiffness: 260, damping: 12, mass: 0.7 }),
+    boing(1, 0)
+    if (landTimer.current) clearTimeout(landTimer.current)
+    landTimer.current = setTimeout(
+      () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {}),
+      BOING_LAND_MS,
     )
-  }, [reduceMotion, wobble])
+  }, [boing, reduceMotion])
 
   const sceneStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -4 * breath.value }, { scale: 1 + 0.012 * breath.value }],
   }))
 
-  const lift = useDerivedValue(
-    () => FLOAT_PT * float.value + HOP_PT * hop.value * (1 - (1 - HOP_AT_TOP) * float.value),
+  const lift = useDerivedValue(() =>
+    Math.min(
+      CLOUD_REACH.liftPt,
+      FLOAT_PT * float.value + HOP_PT * hop.value * (1 - (1 - HOP_AT_TOP) * float.value),
+    ),
   )
 
   const cloudStyle = useAnimatedStyle(() => {
     const s = sway.value * 2 - 1
-    const w = wobble.value * WOBBLE_AMOUNT
-    const q = squash.value
+    const q = Math.max(0, squash.value)
+    const h = Math.max(0, hop.value)
     return {
       transform: [
         { translateY: -lift.value },
-        { scaleX: (1 - BREATH_AMOUNT * s) * (1 + w) * (1 + 0.05 * q) },
-        { scaleY: (1 + BREATH_AMOUNT * s) * (1 - w) * (1 - 0.07 * q) * (1 + 0.03 * hop.value) },
+        { scaleX: Math.min(CLOUD_REACH.widen, (1 - BREATH_AMOUNT * s) * (1 + SQUASH_WIDEN * q)) },
+        {
+          scaleY: Math.min(
+            CLOUD_REACH.stretch,
+            (1 + BREATH_AMOUNT * s) * (1 - SQUASH_FLATTEN * q) * (1 + HOP_STRETCH * h),
+          ),
+        },
       ],
     }
   })
@@ -225,7 +276,7 @@ export function CloudHero({
     const up = Math.min(1, lift.value / FLOAT_PT)
     return {
       opacity: 1 - 0.45 * up,
-      transform: [{ scaleX: 1 - 0.08 * up + 0.03 * squash.value }],
+      transform: [{ scaleX: 1 - 0.08 * up + 0.03 * Math.max(0, squash.value) }],
     }
   })
 
