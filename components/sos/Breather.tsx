@@ -1,13 +1,15 @@
 /**
- * Paced breathing: 4 seconds in, 6 out. The cloud, in a round window with a
- * soft glow, grows as you breathe in and shrinks as you breathe out, with a
- * label under it. Longer out-breaths are the usual advice for calming down.
- * Reduce Motion: the cloud stays still and only the label changes.
+ * Paced breathing: 4 seconds in, 6 out. The cloud breathes with you: it
+ * swells with closed eyes as you breathe in and blows out through a small "o"
+ * as you breathe out, over a soft glow, with a label under it. Longer
+ * out-breaths are the usual advice for calming down.
+ * Reduce Motion: the cloud stays still and only its face and the label change.
  */
+import { CloudBuddy } from '@/components/cloud/CloudBuddy'
 import { Ring } from '@/components/today/Ring'
 import { Colors, Night, Rounded } from '@/constants/Colors'
 import React, { useEffect, useState } from 'react'
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -17,8 +19,6 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated'
-
-const CLOUD = require('@/assets/images/cloud/breather.jpg')
 
 /** Room between the cloud and the time ring. */
 const RING_GAP = 56
@@ -90,12 +90,13 @@ export function Breather({ size = 180, progress }: BreatherProps) {
         <Animated.View
           style={[styles.glow, { width: size, height: size, borderRadius: size / 2 }, glow]}
         />
-        <Animated.View
-          style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }, circle]}
-        >
-          <Image
-            source={CLOUD}
-            style={{ width: size, height: size }}
+        <Animated.View style={circle}>
+          <CloudBuddy
+            size={size * 1.05}
+            mood={phase === 'in' ? 'breatheIn' : 'breatheOut'}
+            float={false}
+            glances={false}
+            accessibilityLabel="Your cloud, breathing with you"
           />
         </Animated.View>
       </View>
@@ -108,11 +109,5 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center' },
   stage: { alignItems: 'center', justifyContent: 'center' },
   glow: { position: 'absolute', backgroundColor: Night.lilacStrong },
-  circle: {
-    position: 'absolute',
-    overflow: 'hidden',
-    borderWidth: 3,
-    borderColor: Colors.accent,
-  },
   label: { ...Rounded, color: Colors.text, fontSize: 22, fontWeight: '900', marginTop: 14 },
 })

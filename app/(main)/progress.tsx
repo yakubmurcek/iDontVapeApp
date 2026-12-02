@@ -4,6 +4,7 @@
  */
 import { CravingChart } from '@/components/progress/CravingChart'
 import { ShareCard } from '@/components/share/ShareCard'
+import { CloudPeek } from '@/components/cloud/CloudPeek'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -86,27 +87,47 @@ export default function Progress() {
       ? Math.ceil((moneyGoal.amount - quit.saved) / (quit.weeklySpend / 7))
       : null
 
+  const sameRun =
+    days(quit.currentRunMs) === days(quit.longestRunMs) &&
+    days(quit.longestRunMs) === days(quit.totalVapeFreeMs)
+
   return (
     <SheetScreen title="Progress">
+      <CloudPeek
+        mood="proud"
+        line="Look how far you've come."
+      />
       <View style={styles.tiles}>
-        <Tile
-          value={days(quit.currentRunMs)}
-          label="current run"
-          color={Colors.accent}
-          icon={Sparkles}
-        />
-        <Tile
-          value={days(quit.longestRunMs)}
-          label="longest run"
-          color={Colors.warm}
-          icon={Trophy}
-        />
-        <Tile
-          value={days(quit.totalVapeFreeMs)}
-          label="vape-free in total"
-          color={Colors.success}
-          icon={CalendarHeart}
-        />
+        {sameRun ? (
+          // Early on (no slip yet) all three are the same number: show it once.
+          <Tile
+            value={days(quit.totalVapeFreeMs)}
+            label="vape-free, your longest run yet"
+            color={Colors.success}
+            icon={CalendarHeart}
+          />
+        ) : (
+          <>
+            <Tile
+              value={days(quit.currentRunMs)}
+              label="current run"
+              color={Colors.accent}
+              icon={Sparkles}
+            />
+            <Tile
+              value={days(quit.longestRunMs)}
+              label="longest run"
+              color={Colors.warm}
+              icon={Trophy}
+            />
+            <Tile
+              value={days(quit.totalVapeFreeMs)}
+              label="vape-free in total"
+              color={Colors.success}
+              icon={CalendarHeart}
+            />
+          </>
+        )}
       </View>
       <Button
         title="Share my progress"

@@ -38,9 +38,11 @@ interface TodayCardProps {
   /** The paywall gate is locked: every control is off. */
   disabled: boolean
   style?: StyleProp<ViewStyle>
+  /** Runs after "I'm in" is saved (the cloud cheers). */
+  onCommit?: () => void
 }
 
-export function TodayCard({ state, logs, now, disabled, style }: TodayCardProps) {
+export function TodayCard({ state, logs, now, disabled, style, onCommit }: TodayCardProps) {
   const router = useRouter()
   const saveCommit = useLogsStore((s) => s.saveCommit)
   const dayLabel = state.day ? `Day ${state.day}` : 'Today'
@@ -54,6 +56,7 @@ export function TodayCard({ state, logs, now, disabled, style }: TodayCardProps)
     saveCommit(localDateKey(now))
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
     track(ANALYTICS_EVENTS.commitMade, { source: 'today', day: state.day ?? null })
+    onCommit?.()
   }
 
   const closeDay = () => {

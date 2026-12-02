@@ -5,14 +5,16 @@
  *
  * A mood change springs every feature to its new shape, so a sleepy cloud
  * opens its eyes, a petted one squeezes them shut and laughs. Open eyes blink
- * every few seconds and can glance (`look`, in art pixels). With `still`
- * (Reduce Motion) a mood change is instant and nothing blinks.
+ * every few seconds and, with `glances`, now and then look aside. With
+ * `still` (Reduce Motion) a mood change is instant and nothing blinks.
+ * `blinks={false}` pauses the blink and glance timers (a screen out of view).
  */
-import React, { useEffect } from 'react'
-import { StyleSheet } from 'react-native'
+import React, { useEffect, useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 import Animated, {
   type SharedValue,
   useAnimatedProps,
+  useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
   withDelay,
@@ -36,7 +38,6 @@ import {
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
 const AnimatedEllipse = Animated.createAnimatedComponent(Ellipse)
-const AnimatedG = Animated.createAnimatedComponent(G)
 
 const ink = {
   fill: FACE_INK,
@@ -48,18 +49,20 @@ const ink = {
 /** Where a blinking eye goes: nearly a line, bent a little down. */
 const BLINK = { top: 0.05, bottom: 0.2 }
 const SPRING = { stiffness: 220, damping: 18, mass: 0.7 }
+/** How far a glance moves the face, in art pixels (x aside, y up). */
+const GLANCE = { x: 9, y: 3 }
 
 export function CloudFace({
   mood,
   still = false,
-  look,
   blinks = true,
+  glances = false,
 }: {
   mood: CloudMood
   still?: boolean
-  /** Glance offset in art pixels; a few pixels read clearly. */
-  look?: { x: SharedValue<number>; y: SharedValue<number> }
   blinks?: boolean
+  /** Look aside now and then while the eyes are open (idle life). */
+  glances?: boolean
 }) {
   const target = MOODS[mood]
   const eyeTop = useSharedValue(target.eye.top)
@@ -136,74 +139,111 @@ export function CloudFace({
   })
 
   const cheeks = useAnimatedProps(() => ({ opacity: blush.value }))
-  const zero = useSharedValue(0)
-  const lx = look?.x ?? zero
-  const ly = look?.y ?? zero
-  const gaze = useAnimatedProps(() => ({
-    transform: [{ translateX: lx.value }, { translateY: ly.value }],
+
+  // A glance: the whole face slides a few pixels aside (and a hair up), holds,
+  // and comes back, like a turn of the head. Moved as a view, because an
+  // animated transform on an SVG group is ignored, like its opacity.
+  const lookX = useSharedValue(0)
+  const lookY = useSharedValue(0)
+  useEffect(() => {
+    if (still || !blinks || !glances || !eyesOpen) return
+    let timer: ReturnType<typeof setTimeout>
+    const next = () => {
+      timer = setTimeout(
+        () => {
+          const side = Math.random() < 0.5 ? -1 : 1
+          const hold = 700 + Math.random() * 700
+          const go = { stiffness: 160, damping: 16 }
+          lookX.value = withSequence(withSpring(side, go), withDelay(hold, withSpring(0, go)))
+          lookY.value = withSequence(withSpring(1, go), withDelay(hold, withSpring(0, go)))
+          next()
+        },
+        4500 + Math.random() * 4500,
+      )
+    }
+    next()
+    return () => {
+      clearTimeout(timer)
+      lookX.value = withSpring(0)
+      lookY.value = withSpring(0)
+    }
+  }, [blinks, eyesOpen, glances, lookX, lookY, still])
+  const [width, setWidth] = useState(0)
+  const px = width / ART_SIZE.width
+  const gaze = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: lookX.value * GLANCE.x * px },
+      { translateY: -lookY.value * GLANCE.y * px },
+    ],
   }))
 
   return (
-    <Svg
+    <View
       style={StyleSheet.absoluteFill}
-      viewBox={`0 0 ${ART_SIZE.width} ${ART_SIZE.height}`}
-      preserveAspectRatio="xMidYMid slice"
       pointerEvents="none"
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     >
-      <Defs>
-        <RadialGradient
-          id="blush"
-          cx="50%"
-          cy="50%"
-          r="50%"
+      <Animated.View style={[StyleSheet.absoluteFill, gaze]}>
+        <Svg
+          style={StyleSheet.absoluteFill}
+          viewBox={`0 0 ${ART_SIZE.width} ${ART_SIZE.height}`}
+          preserveAspectRatio="xMidYMid slice"
+          pointerEvents="none"
         >
-          <Stop
-            offset="0"
-            stopColor={BLUSH}
-            stopOpacity={0.9}
-          />
-          <Stop
-            offset="1"
-            stopColor={BLUSH}
-            stopOpacity={0}
-          />
-        </RadialGradient>
-      </Defs>
-      {/* Opacity on each ellipse: an animated opacity on a G is ignored. */}
-      {[FACE_PLACE.leftCheek, FACE_PLACE.rightCheek].map((c) => (
-        <AnimatedEllipse
-          key={c.x}
-          cx={c.x}
-          cy={c.y}
-          rx={c.rx}
-          ry={c.ry}
-          fill="url(#blush)"
-          animatedProps={cheeks}
-        />
-      ))}
-      <AnimatedG animatedProps={gaze}>
-        <G>
-          {[FACE_PLACE.leftEye, FACE_PLACE.rightEye].map((e) => (
-            <Eye
-              key={e.x}
-              place={e}
-              top={eyeT}
-              bottom={eyeB}
-              scale={eyeScale}
+          <Defs>
+            <RadialGradient
+              id="blush"
+              cx="50%"
+              cy="50%"
+              r="50%"
+            >
+              <Stop
+                offset="0"
+                stopColor={BLUSH}
+                stopOpacity={0.9}
+              />
+              <Stop
+                offset="1"
+                stopColor={BLUSH}
+                stopOpacity={0}
+              />
+            </RadialGradient>
+          </Defs>
+          {/* Opacity on each ellipse: an animated opacity on a G is ignored. */}
+          {[FACE_PLACE.leftCheek, FACE_PLACE.rightCheek].map((c) => (
+            <AnimatedEllipse
+              key={c.x}
+              cx={c.x}
+              cy={c.y}
+              rx={c.rx}
+              ry={c.ry}
+              fill="url(#blush)"
+              animatedProps={cheeks}
             />
           ))}
-          <AnimatedPath
-            animatedProps={mouth}
-            {...ink}
-            strokeWidth={FACE_PLACE.stroke * m.r}
-          />
-          <AnimatedEllipse
-            animatedProps={tongue}
-            fill={TONGUE}
-          />
-        </G>
-      </AnimatedG>
-    </Svg>
+          <G>
+            {[FACE_PLACE.leftEye, FACE_PLACE.rightEye].map((e) => (
+              <Eye
+                key={e.x}
+                place={e}
+                top={eyeT}
+                bottom={eyeB}
+                scale={eyeScale}
+              />
+            ))}
+            <AnimatedPath
+              animatedProps={mouth}
+              {...ink}
+              strokeWidth={FACE_PLACE.stroke * m.r}
+            />
+            <AnimatedEllipse
+              animatedProps={tongue}
+              fill={TONGUE}
+            />
+          </G>
+        </Svg>
+      </Animated.View>
+    </View>
   )
 }
 

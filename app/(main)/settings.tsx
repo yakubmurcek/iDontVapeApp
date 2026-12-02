@@ -2,6 +2,7 @@
  * Settings: the quit profile (date, spend, why, craving time), reminders,
  * subscription (restore, manage), privacy and legal, and reset.
  */
+import { CloudPeek } from '@/components/cloud/CloudPeek'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Card } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
@@ -101,6 +102,7 @@ export default function SettingsScreen() {
 
   return (
     <SheetScreen title="Settings">
+      <CloudPeek line="Change anything here. I'll keep up." />
       <Card label="Your quit">
         <Text style={styles.label}>Quit date</Text>
         <View style={styles.stepper}>
