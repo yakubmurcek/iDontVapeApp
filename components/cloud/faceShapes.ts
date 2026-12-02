@@ -3,9 +3,10 @@
  * and path builders (components/cloud/CloudFace.tsx animates them).
  *
  * Coordinates are the cloud art's own pixels (assets/images/cloud/
- * cloud-body-blank.png, 852 x 478), so the face sits where the painted one was
- * (scripts/erase-cloud-face.py printed the centres). The face is turned a
- * little, like the art: the right eye is higher and smaller.
+ * cloud-body-blank.png, 852 x 478). The face is level and symmetric, centred
+ * on the body's mass (alpha centroid x 415, y 240) and a little below the
+ * painted one, so the mouth sits clearly under the eyes: a turned face (one
+ * eye higher and smaller) read as crooked once the eyes opened.
  *
  * Every feature (each eye, the mouth) is one "lens": two curves between a left
  * and a right corner. `top` and `bottom` bend each curve, in units of the
@@ -23,12 +24,12 @@ export const BLUSH = '#FF8DBA'
 export const TONGUE = '#F07AA6'
 
 export const FACE_PLACE = {
-  leftEye: { x: 376, y: 198, r: 29 },
-  rightEye: { x: 512, y: 183, r: 24 },
-  mouth: { x: 452, y: 206, r: 26 },
+  leftEye: { x: 362, y: 222, r: 23 },
+  rightEye: { x: 474, y: 222, r: 23 },
+  mouth: { x: 418, y: 254, r: 22 },
   /** Cheeks, under and outside each eye. */
-  leftCheek: { x: 336, y: 238, rx: 38, ry: 20 },
-  rightCheek: { x: 562, y: 220, rx: 30, ry: 16 },
+  leftCheek: { x: 334, y: 256, rx: 26, ry: 14 },
+  rightCheek: { x: 502, y: 256, rx: 26, ry: 14 },
   /** Stroke width as a share of a feature's half-width (the painted arcs). */
   stroke: 0.3,
 } as const
@@ -67,11 +68,11 @@ const CLOSED_UP: LensShape = { top: -0.7, bottom: -0.7 }
 const OPEN: LensShape = { top: -1.15, bottom: 1.15 }
 
 export const MOODS: Record<CloudMood, FaceShape> = {
-  /** As painted: eyes closed, a small smile. */
+  /** Eyes closed, a small smile (smaller than the eyes, so it reads as a mouth). */
   sleepy: {
     eye: CLOSED_DOWN,
-    mouth: { top: 0.62, bottom: 0.62 },
-    mouthWidth: 1,
+    mouth: { top: 0.5, bottom: 0.5 },
+    mouthWidth: 0.6,
     eyeScale: 1,
     blush: 0,
   },
@@ -118,40 +119,40 @@ export const MOODS: Record<CloudMood, FaceShape> = {
   /** Gentle, after a slip: open, kind, a small flat smile. */
   soft: {
     eye: { top: -0.9, bottom: 1.05 },
-    mouth: { top: 0.18, bottom: 0.22 },
-    mouthWidth: 0.7,
+    mouth: { top: 0.35, bottom: 0.35 },
+    mouthWidth: 0.62,
     eyeScale: 0.88,
     blush: 0.2,
   },
   /** Wide eyes, a small "o". */
   surprised: {
     eye: { top: -1.45, bottom: 1.45 },
-    mouth: { top: -0.95, bottom: 0.95 },
-    mouthWidth: 0.38,
+    mouth: { top: -0.8, bottom: 0.9 },
+    mouthWidth: 0.4,
     eyeScale: 1.1,
     blush: 0,
   },
   /** Eyes shut, mouth wide open and tall. */
   yawn: {
     eye: { top: 0.45, bottom: 0.45 },
-    mouth: { top: -1.05, bottom: 1.25 },
-    mouthWidth: 0.6,
+    mouth: { top: -1.1, bottom: 1.5 },
+    mouthWidth: 0.68,
     eyeScale: 1,
     blush: 0,
   },
   /** Breathing with the user (SOS): calm shut eyes; in through the nose. */
   breatheIn: {
     eye: CLOSED_DOWN,
-    mouth: { top: 0.5, bottom: 0.5 },
-    mouthWidth: 0.7,
+    mouth: { top: 0.4, bottom: 0.4 },
+    mouthWidth: 0.55,
     eyeScale: 1,
     blush: 0.1,
   },
   /** And out through a small "o". */
   breatheOut: {
     eye: CLOSED_DOWN,
-    mouth: { top: -0.55, bottom: 0.6 },
-    mouthWidth: 0.36,
+    mouth: { top: -0.6, bottom: 0.7 },
+    mouthWidth: 0.38,
     eyeScale: 1,
     blush: 0.1,
   },

@@ -45,8 +45,6 @@ const ink = {
   strokeLinejoin: 'round' as const,
 }
 
-/** The painted face leans with the cloud's three-quarter turn. */
-const TILT_DEG = -6
 /** Where a blinking eye goes: nearly a line, bent a little down. */
 const BLINK = { top: 0.05, bottom: 0.2 }
 const SPRING = { stiffness: 220, damping: 18, mass: 0.7 }
@@ -171,20 +169,20 @@ export function CloudFace({
           />
         </RadialGradient>
       </Defs>
-      <AnimatedG animatedProps={cheeks}>
-        {[FACE_PLACE.leftCheek, FACE_PLACE.rightCheek].map((c) => (
-          <Ellipse
-            key={c.x}
-            cx={c.x}
-            cy={c.y}
-            rx={c.rx}
-            ry={c.ry}
-            fill="url(#blush)"
-          />
-        ))}
-      </AnimatedG>
+      {/* Opacity on each ellipse: an animated opacity on a G is ignored. */}
+      {[FACE_PLACE.leftCheek, FACE_PLACE.rightCheek].map((c) => (
+        <AnimatedEllipse
+          key={c.x}
+          cx={c.x}
+          cy={c.y}
+          rx={c.rx}
+          ry={c.ry}
+          fill="url(#blush)"
+          animatedProps={cheeks}
+        />
+      ))}
       <AnimatedG animatedProps={gaze}>
-        <G transform={`rotate(${TILT_DEG} ${m.x} ${m.y})`}>
+        <G>
           {[FACE_PLACE.leftEye, FACE_PLACE.rightEye].map((e) => (
             <Eye
               key={e.x}
@@ -236,6 +234,18 @@ function Eye({
       opacity: open * 0.95,
     }
   })
+  // A second, tiny glint low on the other side: the eye reads wet, not flat.
+  const glint2 = useAnimatedProps(() => {
+    const r = place.r * scale.value
+    const open = openness(top.value, bottom.value)
+    return {
+      cx: place.x + r * 0.32,
+      cy: place.y + bottom.value * r * 0.38,
+      rx: r * 0.11,
+      ry: r * 0.11 * Math.max(0.2, open),
+      opacity: Math.max(0, open - 0.35) * 1.3,
+    }
+  })
   return (
     <>
       <AnimatedPath
@@ -244,6 +254,10 @@ function Eye({
       />
       <AnimatedEllipse
         animatedProps={glint}
+        fill="#FFFFFF"
+      />
+      <AnimatedEllipse
+        animatedProps={glint2}
         fill="#FFFFFF"
       />
     </>
