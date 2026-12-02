@@ -25,8 +25,11 @@ export const RISK_WINDOWS: RiskWindow[] = [
 
 export const ONBOARDING_MOTIVATION_MAX_LENGTH = 280
 
-/** Order of the onboarding questions after Welcome. */
-export const ONBOARDING_STEPS = ['last-vape', 'spend', 'why', 'triggers', 'when'] as const
+/**
+ * Order of the onboarding steps after Welcome: five questions, then "Commit
+ * to today" with the reminder ask (docs/PLAYBOOK_APPLIED.md §2, F15, F11).
+ */
+export const ONBOARDING_STEPS = ['last-vape', 'spend', 'why', 'triggers', 'when', 'commit'] as const
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number]
 
 /**

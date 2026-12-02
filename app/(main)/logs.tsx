@@ -18,7 +18,7 @@ import { relativeTime } from '@/utils/format'
 import { syncNotifications } from '@/utils/notificationSync'
 import { useRouter } from 'expo-router'
 import { CalendarCheck, Flag, RotateCcw, ShieldCheck, type LucideIcon } from 'lucide-react-native'
-import React, { useEffect } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 
 function detail(log: VapingLog): string {
@@ -48,6 +48,7 @@ const TYPE_LOOK: Record<VapingLog['entryType'], { icon: LucideIcon; color: strin
   dailyCheckIn: { icon: CalendarCheck, color: Colors.success },
   cravingResisted: { icon: ShieldCheck, color: Night.pink },
   relapse: { icon: RotateCcw, color: Colors.warm },
+  commit: { icon: Flag, color: Night.lilac },
 }
 
 function Icon({ type }: { type: VapingLog['entryType'] }) {
@@ -66,7 +67,10 @@ function Icon({ type }: { type: VapingLog['entryType'] }) {
 
 export default function Logs() {
   const router = useRouter()
-  const logs = useLogsStore((s) => s.logs)
+  const allLogs = useLogsStore((s) => s.logs)
+  // Daily commitments are a one-tap ritual, not something to review or
+  // delete; listing one per day would bury the check-ins and slips.
+  const logs = useMemo(() => allLogs.filter((l) => l.entryType !== 'commit'), [allLogs])
   const removeLog = useLogsStore((s) => s.removeLog)
 
   useEffect(() => {
@@ -86,7 +90,10 @@ export default function Logs() {
           style: 'destructive',
           onPress: () => {
             removeLog(log.id)
-            if (log.entryType === 'relapse') void syncNotifications()
+            // A slip moves the run; a check-in decides tonight's "close the day".
+            if (log.entryType === 'relapse' || log.entryType === 'checkIn') {
+              void syncNotifications()
+            }
           },
         },
       ],

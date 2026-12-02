@@ -31,6 +31,15 @@ interface StepScreenProps {
   continueDisabled?: boolean
   /** Shown only for optional questions. */
   onSkip?: () => void
+  /** Label of the skip button (default "Skip"). */
+  skipLabel?: string
+  /** Hide the back arrow (a step that has already saved something). */
+  hideBack?: boolean
+  /**
+   * The step name in analytics, when one step shows two screens (the commit
+   * step's reminder ask), so the funnel counts each screen once.
+   */
+  analyticsStep?: string
 }
 
 export function StepScreen({
@@ -42,14 +51,18 @@ export function StepScreen({
   continueLabel = 'Continue',
   continueDisabled = false,
   onSkip,
+  skipLabel = 'Skip',
+  hideBack = false,
+  analyticsStep,
 }: StepScreenProps) {
   const router = useRouter()
   const index = ONBOARDING_STEPS.indexOf(step)
   const progress = (index + 1) / ONBOARDING_STEPS.length
+  const eventStep = analyticsStep ?? step
 
   useEffect(() => {
-    track(ANALYTICS_EVENTS.onboardingStepViewed, { step, index })
-  }, [step, index])
+    track(ANALYTICS_EVENTS.onboardingStepViewed, { step: eventStep, index })
+  }, [eventStep, index])
 
   return (
     <SafeAreaView
@@ -62,18 +75,22 @@ export function StepScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.header}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            style={styles.back}
-          >
-            <ChevronLeft
-              size={26}
-              color={Colors.textMuted}
-            />
-          </Pressable>
+          {hideBack ? (
+            <View style={styles.back} />
+          ) : (
+            <Pressable
+              onPress={() => router.back()}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              style={styles.back}
+            >
+              <ChevronLeft
+                size={26}
+                color={Colors.textMuted}
+              />
+            </Pressable>
+          )}
           <View
             style={styles.track}
             accessibilityRole="progressbar"
@@ -105,7 +122,7 @@ export function StepScreen({
           <Button
             title={continueLabel}
             onPress={() => {
-              track(ANALYTICS_EVENTS.onboardingStepCompleted, { step, index })
+              track(ANALYTICS_EVENTS.onboardingStepCompleted, { step: eventStep, index })
               onContinue()
             }}
             disabled={continueDisabled}
@@ -113,10 +130,10 @@ export function StepScreen({
           />
           {onSkip ? (
             <Button
-              title="Skip"
+              title={skipLabel}
               variant="ghost"
               onPress={() => {
-                track(ANALYTICS_EVENTS.onboardingStepSkipped, { step, index })
+                track(ANALYTICS_EVENTS.onboardingStepSkipped, { step: eventStep, index })
                 onSkip()
               }}
             />

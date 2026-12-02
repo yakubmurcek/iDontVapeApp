@@ -48,6 +48,10 @@ export const ANALYTICS_EVENTS = {
 
   // Engagement
   checkInLogged: 'check_in_logged',
+  /** "Today I'm not vaping" (or "Commit to tomorrow" after a slip). */
+  commitMade: 'commit_made',
+  /** First check-in of a local day: the day is closed (the daily loop's end). */
+  dayClosed: 'day_closed',
   sosOpened: 'sos_opened',
   breathingStarted: 'breathing_started',
   breathingCompleted: 'breathing_completed',

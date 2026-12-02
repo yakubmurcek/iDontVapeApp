@@ -11,19 +11,18 @@ import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { initAnalytics } from '@/utils/analyticsBootstrap'
 import { navigationIntegration } from '@/utils/crashReporting'
+import { applyDevSeed, devSeedFromEnv } from '@/utils/devSeed'
 import { syncFreeWindowAnchor } from '@/utils/freeWindowAnchor'
 import { routeForNotification } from '@/utils/notificationRoutes'
 import { syncNotifications } from '@/utils/notificationSync'
 import {
   consumeColdStartNotificationResponse,
   markNotificationHandled,
-  getPermissionGranted,
-  rescheduleInactivityTimers,
 } from '@/utils/notifications'
 import * as Notifications from 'expo-notifications'
 import { Href, Stack, useRouter, usePathname, useNavigationContainerRef } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { SuperwallProvider } from 'expo-superwall'
+import { SuperwallProvider, useSuperwallStore } from 'expo-superwall'
 import { useEffect, useRef } from 'react'
 import { AppState, AppStateStatus, StyleSheet, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -66,14 +65,10 @@ function RootLayout() {
       if (state === 'active') {
         sessionStartRef.current = Date.now()
         track(ANALYTICS_EVENTS.appOpened, { source: 'foreground' })
-        // Re-arm the TIME_INTERVAL inactivity/reactivation pushes on every
-        // foreground, not just cold start — otherwise a user who backgrounds
-        // (never kills) the app gets "we miss you" pushes while actively using it.
-        if (useSettingsStore.getState().notificationsEnabled) {
-          void getPermissionGranted().then((granted) => {
-            if (granted) void rescheduleInactivityTimers()
-          })
-        }
+        // Rebuild the plan on every foreground, not just cold start: the
+        // daily pushes are a rolling week from the last open, and the "we
+        // miss you" pushes count from now (utils/notificationPlan.ts).
+        if (useSettingsStore.getState().notificationsEnabled) void syncNotifications()
       } else if (state === 'background') {
         track(ANALYTICS_EVENTS.appBackgrounded, {
           session_seconds: Math.round((Date.now() - sessionStartRef.current) / 1000),
@@ -99,10 +94,18 @@ function RootLayout() {
       if (!useUserStore.persist.hasHydrated()) return
       if (!useSettingsStore.persist.hasHydrated()) return
       bootstrapRan = true
-      // Before the user can finish onboarding: a reinstall gets its old free
-      // window back from the Keychain (also backfills pre-remake users).
-      void syncFreeWindowAnchor()
-      void syncNotifications()
+      const seed = devSeedFromEnv(__DEV__, process.env.EXPO_PUBLIC_DEV_SEED)
+      if (seed) {
+        // Local development only: a named state for simulator screenshots.
+        applyDevSeed(seed)
+        void syncNotifications()
+      } else {
+        // Before the user can finish onboarding: a reinstall gets its old free
+        // window back from the Keychain (also backfills pre-remake users).
+        // Pushes are planned after it: the anchor can move the free window's
+        // end, and nothing may be scheduled past it. It never rejects.
+        void syncFreeWindowAnchor().then(() => syncNotifications())
+      }
     }
     runInitialBootstrap()
     const unsubUserHydration = useUserStore.persist.onFinishHydration(runInitialBootstrap)
@@ -118,6 +121,15 @@ function RootLayout() {
       // Turning off goes through the same queue, so an in-flight run cannot
       // re-schedule after the cancel.
       if (changed) void syncNotifications()
+    })
+
+    // A purchase re-arms the full schedule; an expiry trims it to nothing
+    // past the free window, so no push lands on the paywall.
+    const unsubSubscription = useSuperwallStore.subscribe((state, prev) => {
+      if (!bootstrapRan) return
+      if (state.subscriptionStatus?.status !== prev.subscriptionStatus?.status) {
+        void syncNotifications()
+      }
     })
 
     // A tapped notification. Routing to a modal is safe because the gate in
@@ -151,6 +163,7 @@ function RootLayout() {
       unsubUserHydration()
       unsubSettingsHydration()
       unsubscribe()
+      unsubSubscription()
     }
   }, [router])
 

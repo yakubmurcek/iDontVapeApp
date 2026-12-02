@@ -1,15 +1,10 @@
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Chip } from '@/components/ui/Chip'
-import { useOnboardingHandoffStore } from '@/store/onboardingHandoffStore'
 import { RISK_WINDOWS, useOnboardingStore } from '@/store/onboardingStore'
-import { useUserStore } from '@/store/userStore'
 import { formatHourRange } from '@/utils/format'
-import { MS_PER_DAY } from '@/utils/quit'
-import { deviceCurrency } from '@/utils/locale'
 import { useRouter } from 'expo-router'
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
-import { syncFreeWindowAnchor } from '@/utils/freeWindowAnchor'
 import { Colors } from '@/constants/Colors'
 import {
   Moon,
@@ -45,30 +40,12 @@ export default function When() {
   const riskWindow = useOnboardingStore((s) => s.riskWindow)
   const setRiskWindow = useOnboardingStore((s) => s.setRiskWindow)
 
-  const finish = () => {
-    const draft = useOnboardingStore.getState()
-    useUserStore.getState().completeOnboarding({
-      lastVapeAt: new Date(Date.now() - draft.lastVapeDaysAgo * MS_PER_DAY),
-      weeklySpend: draft.weeklySpend ?? 0,
-      currency: draft.currency ?? deviceCurrency(),
-      motivation: draft.motivation,
-      triggers: draft.triggers,
-      riskWindow: draft.riskWindow,
-    })
-    // Writes a first start to the Keychain, so a reinstall cannot restart it.
-    void syncFreeWindowAnchor()
-    useOnboardingHandoffStore.getState().markJustCompletedOnboarding()
-    draft.reset()
-    router.replace('/(main)')
-  }
-
   return (
     <StepScreen
       step="when"
       title="When do cravings usually hit?"
       subtitle="If you turn on reminders, you'll get a heads-up 30 minutes before."
-      continueLabel="Start my quit"
-      onContinue={finish}
+      onContinue={() => router.push('/onboarding/commit')}
     >
       <View style={styles.list}>
         {RISK_WINDOWS.map((w) => (

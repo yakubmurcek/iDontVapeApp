@@ -54,6 +54,16 @@ export function formatHourRange(start: number, end: number): string {
   return `${fmt(start)}–${fmt(end)}`
 }
 
+/** 20, 0 -> "8pm"; 17, 30 -> "5:30pm" (same style as formatHourRange). */
+export function formatClock(hour: number, minute: number): string {
+  const h = ((Math.floor(hour) % 24) + 24) % 24
+  const period = h >= 12 ? 'pm' : 'am'
+  const display = h % 12 === 0 ? 12 : h % 12
+  return minute > 0
+    ? `${display}:${String(minute).padStart(2, '0')}${period}`
+    : `${display}${period}`
+}
+
 /** "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", or a date. */
 export function relativeTime(iso: string, now: Date = new Date()): string {
   const then = new Date(iso)

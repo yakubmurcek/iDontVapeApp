@@ -24,7 +24,6 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }))
 
 const Notifications = await import('expo-notifications')
-const { TIMELINE } = await import('@/constants/timeline')
 
 type Scheduled = {
   content: { title?: string; body?: string; data?: Record<string, unknown> }
@@ -36,48 +35,94 @@ const scheduled = (): Scheduled[] =>
   )
 const ofType = (type: string) => scheduled().filter((n) => n.content.data?.type === type)
 
-describe('scheduleAll', () => {
-  beforeEach(() => vi.clearAllMocks())
+const base = {
+  reminderTime: '21:30',
+  riskWindow: null as RiskWindow | null,
+  onboardedAt: new Date().toISOString(),
+  until: null as Date | null,
+  closedToday: false,
+}
 
-  it('schedules the check-in reminder at the chosen time, routed to the check-in', async () => {
+describe('scheduleAll', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    storage.clear()
+  })
+
+  it('replaces the whole schedule with dated pushes from the plan', async () => {
     const { scheduleAll } = await import('../utils/notifications')
-    await scheduleAll({ runStart: new Date(), reminderTime: '21:30', riskWindow: null })
-    const [reminder] = ofType('checkInReminder')
-    expect(reminder.trigger).toMatchObject({ hour: 21, minute: 30 })
-    expect(reminder.content.data?.screen).toBe('checkin')
+    await scheduleAll({ ...base, runStart: new Date() })
+    expect(Notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1)
+    expect(scheduled().length).toBeGreaterThan(0)
+    for (const n of scheduled()) {
+      expect(n.trigger.type).toBe('date')
+      expect(n.trigger.date!.getTime()).toBeGreaterThan(Date.now())
+    }
+  })
+
+  it('schedules the evening close at the chosen time, routed to the check-in', async () => {
+    const { scheduleAll } = await import('../utils/notifications')
+    await scheduleAll({ ...base, runStart: new Date() })
+    const closes = ofType('checkInReminder')
+    expect(closes.length).toBeGreaterThan(0)
+    for (const c of closes) {
+      expect(c.trigger.date!.getHours()).toBe(21)
+      expect(c.trigger.date!.getMinutes()).toBe(30)
+      expect(c.content.data?.screen).toBe('checkin')
+    }
     expect(ofType('riskWindow')).toHaveLength(0)
   })
 
-  it('nudges 30 minutes before the craving window, routed to SOS', async () => {
+  it('heads up 30 minutes before the craving window, routed to SOS', async () => {
     const { scheduleAll } = await import('../utils/notifications')
     const evening: RiskWindow = { label: 'Evening', start: 18, end: 22 }
-    await scheduleAll({ runStart: new Date(), reminderTime: '20:00', riskWindow: evening })
+    await scheduleAll({ ...base, runStart: new Date(), riskWindow: evening })
     const [nudge] = ofType('riskWindow')
-    expect(nudge.trigger).toMatchObject({ hour: 17, minute: 30 })
+    expect(nudge.trigger.date!.getHours()).toBe(17)
+    expect(nudge.trigger.date!.getMinutes()).toBe(30)
     expect(nudge.content.data?.screen).toBe('sos')
   })
 
-  it('floors a morning nudge at 6am', async () => {
-    const { scheduleRiskWindowNudge } = await import('../utils/notifications')
-    await scheduleRiskWindowNudge({ label: 'Morning', start: 5, end: 11 })
-    expect(ofType('riskWindow')[0].trigger).toMatchObject({ hour: 6, minute: 0 })
+  it('remembers what went out today, so a later open keeps the daily cap', async () => {
+    const { scheduleAll } = await import('../utils/notifications')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const start = new Date(2026, 11, 1, 14, 0)
+      vi.setSystemTime(start)
+      const evening: RiskWindow = { label: 'Evening', start: 18, end: 22 }
+      const input = {
+        ...base,
+        runStart: start,
+        onboardedAt: start.toISOString(),
+        riskWindow: evening,
+      }
+      await scheduleAll(input)
+      const day2 = (n: Scheduled) => n.trigger.date!.getDate() === 2
+      const firstDay2 = scheduled().filter(day2)
+      expect(firstDay2).toHaveLength(2)
+      const morning = firstDay2[0].trigger.date!
+
+      // The morning push fires; its tap opens the app half an hour later.
+      vi.clearAllMocks()
+      vi.setSystemTime(new Date(morning.getTime() + 30 * 60 * 1000))
+      await scheduleAll(input)
+      expect(scheduled().filter(day2)).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
-  it('pushes only future stages of a day or more, with the sourced copy', async () => {
+  it('schedules nothing without a run', async () => {
     const { scheduleAll } = await import('../utils/notifications')
-    const runStart = new Date(Date.now() - 50 * 3600 * 1000) // 50 h in
-    await scheduleAll({ runStart, reminderTime: '20:00', riskWindow: null })
-    const stages = ofType('stage')
-    const expected = TIMELINE.filter((s) => s.hours >= 50)
-    expect(stages.map((s) => s.content.data?.stageId)).toEqual(expected.map((s) => s.id))
-    expect(stages[0].content.title).toBe(expected[0].title)
+    await scheduleAll({ ...base, runStart: null })
+    expect(scheduled()).toHaveLength(0)
   })
 
-  it('cancels stage and anniversary pushes when there is no run', async () => {
+  it('schedules nothing past the deadline', async () => {
     const { scheduleAll } = await import('../utils/notifications')
-    await scheduleAll({ runStart: null, reminderTime: '20:00', riskWindow: null })
-    expect(ofType('stage')).toHaveLength(0)
-    expect(ofType('anniversary')).toHaveLength(0)
+    const until = new Date(Date.now() + 24 * 3600 * 1000)
+    await scheduleAll({ ...base, runStart: new Date(), until })
+    for (const n of scheduled()) expect(n.trigger.date!.getTime()).toBeLessThan(until.getTime())
   })
 })
 

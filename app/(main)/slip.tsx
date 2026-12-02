@@ -2,6 +2,11 @@
  * Logging a slip, without shame: the current run restarts, the total
  * vape-free days and the money saved stay. Optional trigger and a one line
  * note, so the pattern shows up in Progress.
+ *
+ * It ends with one next step, not a dead end (F13: restorative coping after a
+ * lapse): "Next time [trigger], what will you do?", one pick, then "Commit to
+ * tomorrow". The pick rides on tomorrow's commitment and shows on the Today
+ * card as their plan.
  */
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
@@ -9,14 +14,36 @@ import { Card } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
 import { Colors, Radius, Rounded, TABULAR } from '@/constants/Colors'
 import { useQuit } from '@/hooks/useQuit'
-import { CRAVING_TRIGGERS, type CravingTrigger } from '@/store/logsStore'
+import {
+  CRAVING_TRIGGERS,
+  TACTICS,
+  type CravingTrigger,
+  type Tactic,
+  useLogsStore,
+} from '@/store/logsStore'
 import { useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
+import { lastWorkingTactic } from '@/utils/checkins'
+import { commitToTomorrowKey } from '@/utils/dailyLoop'
 import { deviceLocale } from '@/utils/locale'
 import { syncNotifications } from '@/utils/notificationSync'
 import { MS_PER_DAY, computeQuitStats, formatMoney, moneySaved } from '@/utils/quit'
 import { useRouter } from 'expo-router'
+import * as Haptics from 'expo-haptics'
 import React, { useState } from 'react'
 import { StyleSheet, Text, TextInput, View } from 'react-native'
+
+/** "Next time …, what will you do?" per trigger. */
+const TRIGGER_MOMENT: Record<CravingTrigger, string> = {
+  stress: 'stress hits',
+  afterMeal: 'you finish a meal',
+  social: "you're out with people who vape",
+  boredom: "you're bored",
+  alcohol: "you're drinking",
+  routine: 'the old routine comes round',
+  emotional: 'feelings run high',
+  other: 'a craving hits',
+}
 
 export default function Slip() {
   const router = useRouter()
@@ -27,6 +54,9 @@ export default function Slip() {
   const [trigger, setTrigger] = useState<CravingTrigger | null>(null)
   const [note, setNote] = useState('')
   const [saved, setSaved] = useState(false)
+  const [plan, setPlan] = useState<Tactic | null>(null)
+  const saveCommit = useLogsStore((s) => s.saveCommit)
+  const worked = useLogsStore((s) => lastWorkingTactic(s.logs))
 
   // What the totals will be once this slip is saved: the part of today before
   // the slip stops counting, so show the after numbers, not the current ones.
@@ -49,26 +79,60 @@ export default function Slip() {
     setSaved(true)
   }
 
+  const commitToTomorrow = () => {
+    saveCommit(commitToTomorrowKey(new Date()), plan ?? undefined)
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
+    // Only that a plan was picked: the pick itself stays on the device.
+    track(ANALYTICS_EVENTS.commitMade, { source: 'slip', has_plan: plan !== null })
+    close()
+  }
+
   if (saved) {
+    const plans = worked ? [worked, ...TACTICS.filter((t) => t !== worked)] : TACTICS
     return (
       <SheetScreen
         title="Logged"
         onClose={close}
         footer={
-          <Button
-            title="Start again"
-            size="lg"
-            onPress={close}
-          />
+          <>
+            <Button
+              title="Commit to tomorrow"
+              size="lg"
+              onPress={commitToTomorrow}
+            />
+            <Button
+              title="Not now"
+              variant="ghost"
+              onPress={close}
+            />
+          </>
         }
       >
         <View style={styles.done}>
           <Text style={styles.doneTitle}>Your new run starts now.</Text>
-          <Text style={styles.doneText}>
-            Everything before it still counts. The next time a craving hits, tap &quot;I&apos;m
-            craving&quot; first.
-          </Text>
+          <Text style={styles.doneText}>Everything before it still counts.</Text>
         </View>
+        <Text style={styles.q}>
+          {trigger ? `Next time ${TRIGGER_MOMENT[trigger]},` : 'Next time a craving hits,'} what
+          will you do?
+        </Text>
+        <View
+          style={styles.row}
+          accessibilityRole="radiogroup"
+        >
+          {plans.map((t) => (
+            <Chip
+              key={t}
+              kind="radio"
+              label={t}
+              selected={plan === t}
+              onPress={() => setPlan(plan === t ? null : t)}
+            />
+          ))}
+        </View>
+        <Text style={styles.hint}>
+          It will be on Today tomorrow. When a craving hits, tap &quot;I&apos;m craving&quot; first.
+        </Text>
       </SheetScreen>
     )
   }
@@ -179,7 +243,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { marginTop: 24 },
   input: { color: Colors.text, fontSize: 16, paddingVertical: 4 },
-  done: { paddingTop: 40, gap: 12 },
+  done: { paddingTop: 24, gap: 8 },
+  hint: { color: Colors.textFaint, fontSize: 14, lineHeight: 20, marginTop: 18 },
   doneTitle: { ...Rounded, color: Colors.text, fontSize: 24, fontWeight: '900' },
   doneText: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
 })

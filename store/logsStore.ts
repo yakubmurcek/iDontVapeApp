@@ -14,8 +14,19 @@ import { createJSONStorage, persist } from 'zustand/middleware'
  *   "Started" and otherwise ignored.
  * - `cravingResisted`: the user rode out a craving in SOS.
  * - `relapse`: a slip. Restarts the current run only.
+ * - `commit`: "Today I'm not vaping" (daily loop, 2026-12). One per local
+ *   day, keyed by `day`, which can be tomorrow ("Commit to tomorrow" at the
+ *   end of the slip flow). Never counts toward time, money or stars; the logs
+ *   screen hides it.
  */
-export type LogEntryType = 'checkIn' | 'dailyCheckIn' | 'cravingResisted' | 'relapse'
+export const LOG_ENTRY_TYPES = [
+  'checkIn',
+  'dailyCheckIn',
+  'cravingResisted',
+  'relapse',
+  'commit',
+] as const
+export type LogEntryType = (typeof LOG_ENTRY_TYPES)[number]
 
 /** Cravings today, as a bucket: 0 = none, 1 = 1-2, 2 = 3-5, 3 = 6+. */
 export type CravingBucket = 0 | 1 | 2 | 3
@@ -63,6 +74,22 @@ const RETIRED_ENTRY_TYPE = 'cravingLost'
  */
 export function purgeLegacyCravingLostLogs(logs: VapingLog[]): VapingLog[] {
   return logs.filter((log) => (log.entryType as string) !== RETIRED_ENTRY_TYPE)
+}
+
+const KNOWN_ENTRY_TYPES: ReadonlySet<string> = new Set(LOG_ENTRY_TYPES)
+
+/**
+ * Keeps only rows whose entry type this build knows. A newer build can write
+ * types an older one has no title for (after a rollback, its log screen would
+ * crash on them), so every load drops them. It runs in persist's `merge`, on
+ * every rehydrate, so it needs no version bump to take effect.
+ */
+export function dropUnknownLogTypes(logs: unknown): VapingLog[] {
+  if (!Array.isArray(logs)) return []
+  return logs.filter(
+    (log): log is VapingLog =>
+      log != null && typeof log === 'object' && KNOWN_ENTRY_TYPES.has((log as VapingLog).entryType),
+  )
 }
 
 /**
@@ -115,8 +142,10 @@ export interface VapingLog {
   cravings?: CravingBucket
   /** checkIn only */
   mood?: Mood
-  /** cravingResisted only */
+  /** cravingResisted: what helped. commit: the plan for next time (from the slip flow). */
   tactic?: Tactic
+  /** commit only: the local day (YYYY-MM-DD) the commitment is for. */
+  day?: string
 }
 
 export interface AddLogOptions {
@@ -136,6 +165,11 @@ interface LogsState {
   addLog: (type: LogEntryType, options?: AddLogOptions) => void
   /** Today's check-in replaces an earlier one from the same local day. */
   saveCheckIn: (cravings: CravingBucket, mood: Mood) => void
+  /**
+   * Commit to a local day (YYYY-MM-DD). A second commit for the same day
+   * replaces the first, keeping a plan the new one does not carry.
+   */
+  saveCommit: (day: string, plan?: Tactic) => void
   removeLog: (id: string) => void
   clearLogs: () => void
 
@@ -194,6 +228,20 @@ export const useLogsStore = create<LogsState>()(
         }))
       },
 
+      saveCommit: (day, plan) => {
+        const previous = get().logs.find((l) => l.entryType === 'commit' && l.day === day)
+        const log: VapingLog = {
+          id: generateId(),
+          timestamp: new Date().toISOString(),
+          entryType: 'commit',
+          day,
+          tactic: plan ?? previous?.tactic,
+        }
+        set((state) => ({
+          logs: [log, ...state.logs.filter((l) => !(l.entryType === 'commit' && l.day === day))],
+        }))
+      },
+
       removeLog: (id) => {
         set((state) => ({ logs: state.logs.filter((l) => l.id !== id) }))
       },
@@ -241,6 +289,11 @@ export const useLogsStore = create<LogsState>()(
         if (!Array.isArray(state.logs)) return state
         return { ...state, logs: purgeLegacyCravingLostLogs(state.logs) }
       },
+      // Every load, after any migration: only rows this build can show.
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<LogsState>
+        return { ...current, ...saved, logs: dropUnknownLogTypes(saved.logs ?? current.logs) }
+      },
       storage: createJSONStorage(() => asyncStorageAdapter),
     },
   ),
@@ -256,5 +309,7 @@ export function getLogTitle(type: LogEntryType): string {
       return 'Craving beaten'
     case 'relapse':
       return 'Slip'
+    case 'commit':
+      return 'Commitment'
   }
 }
