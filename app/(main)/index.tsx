@@ -72,6 +72,8 @@ export default function Today() {
   const isLocked = usePaywallGateStore((s) => s.isLocked)
   const unlockedBy = usePaywallGateStore((s) => s.unlockedBy)
   const isFocused = useIsFocused()
+  /** Bumped by "I'm in": the cloud cheers. */
+  const [cheerKey, setCheerKey] = useState(0)
   const { width } = useWindowDimensions()
   const insets = useSafeAreaInsets()
 
@@ -283,6 +285,8 @@ export default function Today() {
                 stars={visibleStars}
                 arriving={arriving}
                 stageIndex={stageIndex}
+                cheerKey={cheerKey}
+                active={isFocused}
               />
             </Animated.View>
 
@@ -302,6 +306,7 @@ export default function Today() {
                 now={quit.now}
                 disabled={isLocked}
                 style={styles.todayCard}
+                onCommit={() => setCheerKey((k) => k + 1)}
               />
             </Animated.View>
 

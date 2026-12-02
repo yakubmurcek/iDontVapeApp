@@ -11,6 +11,7 @@
  * "Ride the urge" teaches noticing the craving rather than only waiting it
  * out (F13: the acceptance approach in iCanQuit beat avoidance-based advice).
  */
+import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { Breather } from '@/components/sos/Breather'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
@@ -53,6 +54,13 @@ export default function Sos() {
   const [trigger, setTrigger] = useState<CravingTrigger | null>(null)
   /** Total beaten including this one, fixed at the moment of saving. */
   const [madeIt, setMadeIt] = useState<number | null>(null)
+  const cloud = useRef<CloudBuddyHandle>(null)
+  // The cloud cheers as the "made it" screen lands.
+  useEffect(() => {
+    if (madeIt === null) return
+    const t = setTimeout(() => cloud.current?.cheer(), 250)
+    return () => clearTimeout(t)
+  }, [madeIt])
 
   const remaining = Math.max(0, SOS_MS - (now.getTime() - startedAt.current))
   const mm = Math.floor(remaining / 60000)
@@ -103,6 +111,11 @@ export default function Sos() {
         }
       >
         <View style={styles.made}>
+          <CloudBuddy
+            ref={cloud}
+            size={190}
+            mood="proud"
+          />
           <View style={styles.madeNumber}>
             <Burst />
             <Animated.Text
@@ -148,12 +161,6 @@ export default function Sos() {
         </>
       }
     >
-      {motivation ? (
-        <Card label="You said">
-          <Text style={styles.why}>&ldquo;{motivation.trim()}&rdquo;</Text>
-        </Card>
-      ) : null}
-
       <View style={styles.center}>
         <Breather progress={1 - remaining / SOS_MS} />
         <Text
@@ -176,7 +183,16 @@ export default function Sos() {
         ) : null}
       </View>
 
-      <Card label="Ride the urge">
+      {motivation ? (
+        <Card label="You said">
+          <Text style={styles.why}>&ldquo;{motivation.trim()}&rdquo;</Text>
+        </Card>
+      ) : null}
+
+      <Card
+        label="Ride the urge"
+        style={motivation ? styles.gap : undefined}
+      >
         <Text style={styles.ride}>
           Notice where you feel it. Let it rise and fall, like a wave. You don&apos;t have to act on
           it.
@@ -216,7 +232,8 @@ export default function Sos() {
 
 const styles = StyleSheet.create({
   why: { ...Rounded, color: Colors.text, fontSize: 19, lineHeight: 27, fontWeight: '700' },
-  center: { alignItems: 'center', marginTop: 20, marginBottom: 20 },
+  center: { alignItems: 'center', marginTop: 4, marginBottom: 24 },
+  gap: { marginTop: 12 },
   timer: { ...Rounded, color: Night.pink, fontSize: 32, fontWeight: '900', marginTop: 6 },
   timerText: {
     color: Colors.textMuted,
@@ -237,8 +254,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  made: { alignItems: 'center', paddingTop: 48 },
-  madeNumber: { alignItems: 'center', justifyContent: 'center', minWidth: 160, minHeight: 120 },
+  made: { alignItems: 'center', paddingTop: 24 },
+  madeNumber: { alignItems: 'center', justifyContent: 'center', minWidth: 160, minHeight: 110 },
   madeBig: { ...Rounded, color: Colors.success, fontSize: 80, fontWeight: '900' },
   madeText: {
     ...Rounded,

@@ -18,6 +18,10 @@
  * shows sky over the rock's clean top edge. A tap makes it boing: it squashes,
  * hops up stretched, lands with a squish and a soft haptic, and bounces once
  * more, smaller. When an earned star lands it does the same, gentler.
+ * Held, it purrs (soft haptics, a slow squish, eyes squeezed happy) and
+ * giggles when let go; "I'm in" on the Today card makes it cheer
+ * (`cheerKey`). Its face wakes up when the app opens and glances about.
+ * Off screen (`active` false, a sheet on top) its loops and face timers rest.
  * With Reduce Motion the cloud stays still (stars still land, haptics stay).
  *
  * The stage picture is keyed to the highest TOTAL vape-free days ever
@@ -27,6 +31,9 @@
  * renders (day 1 → day 90) arrive; then they go into `STAGE_ART`, split into
  * layers by the script (a stage without layers shows its flat picture).
  */
+import { CloudFace } from '@/components/cloud/CloudFace'
+import { usePet } from '@/components/cloud/usePet'
+import type { CloudMood } from '@/components/cloud/faceShapes'
 import { Night } from '@/constants/Colors'
 import {
   CLOUD_REACH,
@@ -38,8 +45,8 @@ import {
 } from '@/utils/cloudArt'
 import type { StarSpec } from '@/utils/dailyLoop'
 import * as Haptics from 'expo-haptics'
-import React, { useCallback, useEffect } from 'react'
-import { Image, type ImageSourcePropType, Pressable, StyleSheet } from 'react-native'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { AppState, Image, type ImageSourcePropType, Pressable, StyleSheet } from 'react-native'
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg'
 import Animated, {
   cancelAnimation,
@@ -65,7 +72,7 @@ const RATIO = 852 / 478
 const ART: Record<StageArtName, StageArt<ImageSourcePropType>> = {
   interim: {
     flat: require('@/assets/images/cloud/scene-interim.png'),
-    body: require('@/assets/images/cloud/cloud-body.png'),
+    body: require('@/assets/images/cloud/cloud-body-blank.png'),
     backdrop: require('@/assets/images/cloud/scene-backdrop.png'),
     shadow: require('@/assets/images/cloud/cloud-shadow.png'),
     cloud: INTERIM_CLOUD,
@@ -139,6 +146,9 @@ export function CloudHero({
   stars = NO_STARS,
   arriving = NO_STARS_KEYS,
   stageIndex = 0,
+  mood = 'calm',
+  cheerKey = 0,
+  active = true,
 }: {
   width: number
   scrollY?: SharedValue<number>
@@ -146,6 +156,12 @@ export function CloudHero({
   /** Keys of stars that just appeared: they fly in, the first one with a haptic. */
   arriving?: readonly string[]
   stageIndex?: number
+  /** How the cloud feels on this screen; taps, stars and waking borrow the face briefly. */
+  mood?: CloudMood
+  /** Bump it to make the cloud cheer (the user just committed to today). */
+  cheerKey?: number
+  /** False while the screen is covered: loops and face timers rest. */
+  active?: boolean
 }) {
   const reduceMotion = useReducedMotion()
   const art = resolveStageArt(STAGE_ART, stageIndex)
@@ -207,7 +223,7 @@ export function CloudHero({
   )
 
   useEffect(() => {
-    if (reduceMotion) return
+    if (reduceMotion || !active) return
     const loop = (half: number) =>
       withRepeat(withTiming(1, { duration: half, easing: Easing.inOut(Easing.sin) }), -1, true)
     if (layered) {
@@ -223,7 +239,7 @@ export function CloudHero({
         v.value = 0
       }
     }
-  }, [breath, float, hop, layered, reduceMotion, squash, sway])
+  }, [active, breath, float, hop, layered, reduceMotion, squash, sway])
 
   // A star landing: a gentler boing as it touches down (its own haptic is the
   // star's success tap).
@@ -234,11 +250,96 @@ export function CloudHero({
     boing(0.7, ARRIVE_DELAY_MS + ARRIVE_MS)
   }, [arrivingKey, boing, layered, reduceMotion])
 
+  // A moment: a mood the face borrows for a while, then gives back. A list of
+  // steps plays in order (waking up); a new moment replaces the old one.
+  const [moment, setMoment] = useState<CloudMood | null>(null)
+  const momentTimers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const play = useCallback((steps: readonly (readonly [CloudMood | null, number])[]) => {
+    momentTimers.current.forEach(clearTimeout)
+    momentTimers.current = []
+    let at = 0
+    for (const [m, ms] of steps) {
+      momentTimers.current.push(setTimeout(() => setMoment(m), at))
+      at += ms
+    }
+    momentTimers.current.push(setTimeout(() => setMoment(null), at))
+  }, [])
+  useEffect(() => () => momentTimers.current.forEach(clearTimeout), [])
+
+  const activeRef = useRef(active)
+  activeRef.current = active
+
+  // Opening the app wakes it: asleep, eyes pop open, a happy beat, a little hop.
+  const wake = useCallback(() => {
+    play([
+      ['sleepy', 1100],
+      ['surprised', 380],
+      ['excited', 1100],
+    ])
+    if (!reduceMotion && layered) boing(0.45, 1100)
+  }, [boing, layered, play, reduceMotion])
+  // Only on mount and on a real return from the background (not Control
+  // Center, a system alert or a purchase sheet, which only go 'inactive'),
+  // and only while Today is in view. Through a ref, so a Reduce Motion change
+  // never replays it.
+  const wakeRef = useRef(wake)
+  wakeRef.current = wake
+  useEffect(() => {
+    if (activeRef.current) wakeRef.current()
+    let last = AppState.currentState
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active' && last === 'background' && activeRef.current) wakeRef.current()
+      last = s
+    })
+    return () => sub.remove()
+  }, [])
+
+  // "I'm in": a cheer, the biggest boing. Once per bump of the key.
+  const cheered = useRef(cheerKey)
+  useEffect(() => {
+    if (!cheerKey || cheerKey === cheered.current) return
+    cheered.current = cheerKey
+    play([['excited', 1600]])
+    if (!reduceMotion && layered && Date.now() >= starBoingUntil.current) boing(1, 0, landHaptic)
+  }, [boing, cheerKey, layered, play, reduceMotion])
+
+  // Held: purr, then a giggle and a small boing when let go.
+  const pet = usePet({
+    onStart: () => {
+      play([['happy', 60_000]])
+      // A landing star's boing keeps the body; the face still purrs.
+      if (reduceMotion || !layered || Date.now() < starBoingUntil.current) return
+      squash.value = withRepeat(
+        withTiming(0.4, { duration: 260, easing: Easing.inOut(Easing.sin) }),
+        -1,
+        true,
+      )
+    },
+    onEnd: () => {
+      play([['giggle', 1100]])
+      if (reduceMotion || !layered || Date.now() < starBoingUntil.current) return
+      cancelAnimation(squash)
+      squash.value = withTiming(0, { duration: 120 })
+      boing(0.6, 120, landHaptic)
+    },
+  })
+
+  // A star landing makes it light up.
+  useEffect(() => {
+    if (!arrivingKey) return
+    const t = setTimeout(
+      () => play([['excited', 1500]]),
+      reduceMotion ? 0 : ARRIVE_DELAY_MS + ARRIVE_MS,
+    )
+    return () => clearTimeout(t)
+  }, [arrivingKey, play, reduceMotion])
+
   const onCloudTap = useCallback(() => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+    play([['giggle', 1300]])
     if (reduceMotion || Date.now() < starBoingUntil.current) return
     boing(1, 0, landHaptic)
-  }, [boing, reduceMotion])
+  }, [boing, play, reduceMotion])
 
   const sceneStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -4 * breath.value }, { scale: 1 + 0.012 * breath.value }],
@@ -340,6 +441,12 @@ export function CloudHero({
               style={{ width, height }}
               resizeMode="cover"
             />
+            <CloudFace
+              mood={moment ?? mood}
+              still={reduceMotion}
+              blinks={active}
+              glances
+            />
           </Animated.View>
           {/* Decorative: the wobble adds nothing to read, so the hero stays one
               image to VoiceOver, with its label. */}
@@ -347,6 +454,9 @@ export function CloudHero({
             accessible={false}
             importantForAccessibility="no"
             onPress={onCloudTap}
+            onLongPress={pet.start}
+            onPressOut={pet.stop}
+            delayLongPress={350}
             style={{
               position: 'absolute',
               left: art.cloud.left * width,

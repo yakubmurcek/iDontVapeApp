@@ -7,7 +7,11 @@
  * lapse): "Next time [trigger], what will you do?", one pick, then "Commit to
  * tomorrow". The pick rides on tomorrow's commitment and shows on the Today
  * card as their plan.
+ *
+ * The cloud stays with them: a gentle face while they log it, a happy wiggle
+ * when they pick a plan, a proud hop when they commit to tomorrow.
  */
+import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -30,7 +34,8 @@ import { syncNotifications } from '@/utils/notificationSync'
 import { MS_PER_DAY, computeQuitStats, formatMoney, moneySaved } from '@/utils/quit'
 import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { useReducedMotion } from 'react-native-reanimated'
 import { StyleSheet, Text, TextInput, View } from 'react-native'
 
 /** "Next time …, what will you do?" per trigger. */
@@ -57,6 +62,11 @@ export default function Slip() {
   const [plan, setPlan] = useState<Tactic | null>(null)
   const saveCommit = useLogsStore((s) => s.saveCommit)
   const worked = useLogsStore((s) => lastWorkingTactic(s.logs))
+  const cloud = useRef<CloudBuddyHandle>(null)
+  const reduceMotion = useReducedMotion()
+  const [committing, setCommitting] = useState(false)
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => void (closeTimer.current && clearTimeout(closeTimer.current)), [])
 
   // What the totals will be once this slip is saved: the part of today before
   // the slip stops counting, so show the after numbers, not the current ones.
@@ -71,7 +81,14 @@ export default function Slip() {
     ...CRAVING_TRIGGERS.filter((t) => userTriggers.includes(t.id)),
     ...CRAVING_TRIGGERS.filter((t) => !userTriggers.includes(t.id)),
   ]
-  const close = () => router.replace('/(main)')
+  // Once: the header close, "Not now" and the delayed close can race.
+  const closed = useRef(false)
+  const close = () => {
+    if (closed.current) return
+    closed.current = true
+    if (closeTimer.current) clearTimeout(closeTimer.current)
+    router.replace('/(main)')
+  }
 
   const save = () => {
     recordSlip({ trigger: trigger ?? undefined, note })
@@ -80,11 +97,19 @@ export default function Slip() {
   }
 
   const commitToTomorrow = () => {
+    if (committing) return
     saveCommit(commitToTomorrowKey(new Date()), plan ?? undefined)
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
     // Only that a plan was picked: the pick itself stays on the device.
     track(ANALYTICS_EVENTS.commitMade, { source: 'slip', has_plan: plan !== null })
-    close()
+    if (reduceMotion) {
+      close()
+      return
+    }
+    // A proud hop before the sheet goes.
+    setCommitting(true)
+    cloud.current?.cheer('proud')
+    closeTimer.current = setTimeout(close, 1100)
   }
 
   if (saved) {
@@ -99,6 +124,7 @@ export default function Slip() {
               title="Commit to tomorrow"
               size="lg"
               onPress={commitToTomorrow}
+              disabled={committing}
             />
             <Button
               title="Not now"
@@ -109,6 +135,12 @@ export default function Slip() {
         }
       >
         <View style={styles.done}>
+          <CloudBuddy
+            ref={cloud}
+            size={130}
+            mood={plan ? 'happy' : 'calm'}
+            style={styles.cloud}
+          />
           <Text style={styles.doneTitle}>Your new run starts now.</Text>
           <Text style={styles.doneText}>Everything before it still counts.</Text>
         </View>
@@ -126,7 +158,11 @@ export default function Slip() {
               kind="radio"
               label={t}
               selected={plan === t}
-              onPress={() => setPlan(plan === t ? null : t)}
+              onPress={() => {
+                if (committing) return
+                setPlan(plan === t ? null : t)
+                if (plan !== t) cloud.current?.wiggle('happy')
+              }}
             />
           ))}
         </View>
@@ -156,9 +192,15 @@ export default function Slip() {
         </>
       }
     >
-      <Text style={styles.lead}>
-        A slip doesn&apos;t erase what you did. Here is what stays and what restarts.
-      </Text>
+      <View style={styles.hello}>
+        <CloudBuddy
+          size={110}
+          mood="soft"
+        />
+        <Text style={[styles.lead, styles.flex]}>
+          A slip doesn&apos;t erase what you did. Here is what stays and what restarts.
+        </Text>
+      </View>
 
       <View style={styles.compare}>
         <View style={[styles.box, styles.keep]}>
@@ -217,6 +259,9 @@ export default function Slip() {
 
 const styles = StyleSheet.create({
   lead: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
+  hello: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  flex: { flex: 1 },
+  cloud: { alignSelf: 'center', marginBottom: 8 },
   compare: { flexDirection: 'row', gap: 12, marginTop: 20 },
   box: { flex: 1, borderRadius: Radius.lg, padding: 16, borderWidth: 1 },
   keep: { backgroundColor: 'rgba(142, 240, 200, 0.12)', borderColor: 'rgba(142, 240, 200, 0.35)' },

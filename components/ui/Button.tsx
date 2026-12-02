@@ -81,7 +81,8 @@ const PALETTES: Record<ButtonVariant, { bg: string; fg: string; border: string }
   secondary: { bg: Colors.surfaceRaised, fg: Colors.text, border: Colors.border },
   ghost: { bg: 'transparent', fg: Colors.textMuted, border: 'transparent' },
   danger: { bg: 'transparent', fg: Colors.danger, border: 'rgba(255, 138, 128, 0.4)' },
-  warm: { bg: Colors.warmDim, fg: Colors.warm, border: 'rgba(255, 201, 168, 0.35)' },
+  // Solid, like primary: a dim fill read as a disabled button.
+  warm: { bg: Colors.warm, fg: Colors.onAccent, border: Colors.warm },
 }
 
 const styles = StyleSheet.create({
