@@ -33,10 +33,16 @@ and the per-paper notes in `ai-brain/knowledge/reference/research/quit-identity/
 
 Relapse is front-loaded: in a patch trial, 86% of the placebo group still smoking at 6 months had started again in weeks 1-2 (Kenford 1994, cigarettes). Days 1-14 get the most support.
 
+## Applied
+
+- Identity voice and slip copy (this file's Voice and Slips rules).
+- "Extra help": free lines and medicine to ask about, by region (`constants/help.ts`).
+- If-then plans per trigger (`utils/plans.ts`): made in onboarding for the first three triggers, shown in "I'm craving" when that trigger is picked, refreshed after a slip, editable in Settings. Trigger chips use vapers' own words (drinking, friends who vape, a break or the drive, waking up, hands want something).
+
 ## Not yet applied (open)
 
-- If-then plans per trigger, in onboarding and surfaced in "I'm craving".
-- Trigger chips in vapers' own words (drink, hands/mouth, driving/work break, waking).
+- Acceptance / urge-surfing script in "I'm craving".
+- Extra support in days 1-14 (Timing above).
 - "Extra help" exists (Settings, "I'm craving"), but after the free hours the hard paywall covers every screen, it included. Freeing the craving, slip and help screens is part of the pricing decision.
 - Pricing: 72 free hours end before the hardest week (owner's call, money).
 - Superwall paywall headline "Keep your quit going" (dashboard copy, not in this repo).
