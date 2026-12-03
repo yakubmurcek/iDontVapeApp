@@ -14,7 +14,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
  *   "Started" and otherwise ignored.
  * - `cravingResisted`: the user rode out a craving in SOS.
  * - `relapse`: a slip. Restarts the current run only.
- * - `commit`: "Today I'm not vaping" (daily loop, 2026-12). One per local
+ * - `commit`: "Today, I don't vape" (daily loop, 2026-12). One per local
  *   day, keyed by `day`, which can be tomorrow ("Commit to tomorrow" at the
  *   end of the slip flow). Never counts toward time, money or stars; the logs
  *   screen hides it.

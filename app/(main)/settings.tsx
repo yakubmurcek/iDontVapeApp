@@ -82,7 +82,7 @@ export default function SettingsScreen() {
   const confirmReset = () => {
     Alert.alert(
       'Reset all data?',
-      'This permanently clears your quit date, check-ins, slips and settings on this device. It cannot be undone. Your subscription is not affected.',
+      'This permanently clears your start date, check-ins, slips and settings on this device. It cannot be undone. Your subscription is not affected.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -103,8 +103,8 @@ export default function SettingsScreen() {
   return (
     <SheetScreen title="Settings">
       <CloudPeek line="Change anything here. I'll keep up." />
-      <Card label="Your quit">
-        <Text style={styles.label}>Quit date</Text>
+      <Card label="Your start">
+        <Text style={styles.label}>Start date</Text>
         <View style={styles.stepper}>
           <StepButton
             label="One day earlier"
@@ -167,7 +167,7 @@ export default function SettingsScreen() {
           )}
         </View>
 
-        <Text style={styles.label}>Why you&apos;re quitting</Text>
+        <Text style={styles.label}>Your reason</Text>
         <TextInput
           value={why}
           onChangeText={(text) => {
@@ -181,7 +181,7 @@ export default function SettingsScreen() {
           placeholder="Shown first when a craving hits"
           placeholderTextColor={Colors.textFaint}
           style={[styles.input, styles.multi]}
-          accessibilityLabel="Why you are quitting"
+          accessibilityLabel="Your reason"
           // The reason is quoted in the scheduled craving-time pushes.
           onEndEditing={() => void syncNotifications()}
         />

@@ -3,7 +3,7 @@
  * today's step, close the day in the evening. Three states, decided by
  * `todayCardState` (utils/dailyLoop.ts):
  *
- * - commit: "Today I'm not vaping." [I'm in]  (one tap, a log entry)
+ * - commit: "Today, I don't vape." [I'm in]  (one tap, a log entry)
  * - step:   today's sourced step, their plan if they made one, [Close the day]
  * - closed: "Day closed. See you tomorrow." and the next stage
  *
@@ -77,7 +77,7 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
               style={styles.title}
               accessibilityRole="header"
             >
-              Today I&apos;m not vaping.
+              Today, I don&apos;t vape.
             </Text>
             <Text style={styles.text}>
               {state.step ? "One tap to commit. Then today's step." : 'One tap to commit to today.'}
@@ -88,7 +88,7 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
               haptic="medium"
               scaleTo={0.95}
               accessibilityRole="button"
-              accessibilityLabel="I'm in. Commit to not vaping today"
+              accessibilityLabel="I'm in. Today, I don't vape"
               accessibilityState={{ disabled }}
               style={styles.primary}
             >
