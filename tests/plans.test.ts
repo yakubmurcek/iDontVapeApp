@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CRAVING_TRIGGERS, TACTICS, TACTIC_ACTION, tacticChip } from '@/store/logsStore'
-import { planPrompt, planSentence, sanitizePlans, withPlan } from '@/utils/plans'
+import { planPrompt, planSentence, sanitizePlans, tacticForTrigger, withPlan } from '@/utils/plans'
 
 // The logs store module persists to AsyncStorage; stub the native modules.
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'test-id' }))
@@ -41,5 +41,27 @@ describe('if-then plans', () => {
     expect(b).toEqual({ stress: 'A walk', alcohol: 'Cold water' })
     expect(withPlan(b, 'stress', null)).toEqual({ alcohol: 'Cold water' })
     expect(a).toEqual({ stress: 'A walk' })
+  })
+})
+
+describe('tacticForTrigger', () => {
+  it('pre-selects the plan when nothing is picked', () => {
+    expect(tacticForTrigger(null, false, 'A walk')).toEqual({ tactic: 'A walk', fromPlan: true })
+    expect(tacticForTrigger(null, false, undefined)).toEqual({ tactic: null, fromPlan: false })
+  })
+
+  it('a plan-picked tactic follows the new trigger, or clears', () => {
+    expect(tacticForTrigger('A walk', true, 'Cold water')).toEqual({
+      tactic: 'Cold water',
+      fromPlan: true,
+    })
+    expect(tacticForTrigger('A walk', true, undefined)).toEqual({ tactic: null, fromPlan: false })
+  })
+
+  it('never overrides a tactic the user tapped', () => {
+    expect(tacticForTrigger('Breathing', false, 'A walk')).toEqual({
+      tactic: 'Breathing',
+      fromPlan: false,
+    })
   })
 })

@@ -147,7 +147,7 @@ export const CRAVING_TRIGGERS: { id: CravingTrigger; label: string; moment: stri
   { id: 'stress', label: 'Stress', moment: 'stress hits' },
   { id: 'alcohol', label: 'Drinking', moment: "I'm drinking" },
   { id: 'social', label: 'Friends who vape', moment: "I'm with friends who vape" },
-  { id: 'routine', label: 'A break or the drive', moment: 'I take a break or drive' },
+  { id: 'routine', label: 'A break or the drive', moment: "I'm on a break or driving" },
   { id: 'waking', label: 'Waking up', moment: 'I wake up' },
   { id: 'handsMouth', label: 'Hands want something', moment: 'my hands want something' },
   { id: 'boredom', label: 'Bored', moment: "I'm bored" },

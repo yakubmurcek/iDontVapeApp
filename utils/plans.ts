@@ -49,3 +49,18 @@ export function withPlan(plans: Plans, trigger: CravingTrigger, tactic: Tactic |
   else delete next[trigger]
   return next
 }
+
+/**
+ * "I'm craving": the tactic to select after the trigger changes. A tactic the
+ * user tapped stays; one that came from a plan follows the new trigger's plan
+ * (or clears when it has none).
+ */
+export function tacticForTrigger(
+  current: Tactic | null,
+  currentFromPlan: boolean,
+  plannedForNewTrigger: Tactic | undefined,
+): { tactic: Tactic | null; fromPlan: boolean } {
+  if (current !== null && !currentFromPlan) return { tactic: current, fromPlan: false }
+  const tactic = plannedForNewTrigger ?? null
+  return { tactic, fromPlan: tactic !== null }
+}

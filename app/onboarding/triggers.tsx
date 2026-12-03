@@ -62,6 +62,7 @@ export default function Triggers() {
           <View
             style={styles.row}
             accessibilityRole="radiogroup"
+            accessibilityLabel={planPrompt(trigger)}
           >
             {TACTICS.map((t) => (
               <Chip

@@ -9,7 +9,7 @@
  * predicted the next one (Kirchner, Shiffman & Wileyto 2012, smokers).
  *
  * It ends with one next step, not a dead end (F13: restorative coping after a
- * lapse): "Next time when [trigger], I'll…", one pick, then "Commit to
+ * lapse): "Next time [trigger], I'll…", one pick, then "Commit to
  * tomorrow". The pick rides on tomorrow's commitment, shows on the Today
  * card, and becomes their if-then plan for that trigger (utils/plans.ts).
  *
@@ -97,7 +97,8 @@ export default function Slip() {
     if (committing) return
     saveCommit(commitToTomorrowKey(new Date()), plan ?? undefined)
     // The pick is also their if-then plan for this trigger from now on.
-    if (trigger && plan) setPlanFor(trigger, plan)
+    // "Other" has no moment to plan for (Settings does not list it either).
+    if (trigger && trigger !== 'other' && plan) setPlanFor(trigger, plan)
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
     // Only that a plan was picked: the pick itself stays on the device.
     track(ANALYTICS_EVENTS.commitMade, { source: 'slip', has_plan: plan !== null })
@@ -151,12 +152,13 @@ export default function Slip() {
         </View>
         <Text style={styles.q}>
           {trigger
-            ? `Next time ${planPrompt(trigger).replace(/^When/, 'when')}`
+            ? `Next time ${planPrompt(trigger).replace(/^When /, '')}`
             : "Next time a craving hits, I'll…"}
         </Text>
         <View
           style={styles.row}
           accessibilityRole="radiogroup"
+          accessibilityLabel={trigger ? planPrompt(trigger) : 'Your plan for next time'}
         >
           {plans.map((t) => (
             <Chip

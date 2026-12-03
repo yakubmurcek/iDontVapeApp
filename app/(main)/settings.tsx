@@ -386,17 +386,19 @@ function PlansCard() {
   if (rows.length === 0) return null
 
   const pick = (trigger: CravingTrigger) => {
-    const options = [...TACTICS.map(tacticChip), 'No plan', 'Cancel']
+    // "No plan" only when there is one to clear.
+    const hasPlan = plans[trigger] !== undefined
+    const options = [...TACTICS.map(tacticChip), ...(hasPlan ? ['No plan'] : []), 'Cancel']
     ActionSheetIOS.showActionSheetWithOptions(
       {
         title: planPrompt(trigger),
         options,
         cancelButtonIndex: options.length - 1,
-        destructiveButtonIndex: options.length - 2,
+        destructiveButtonIndex: hasPlan ? options.length - 2 : undefined,
       },
       (i) => {
         if (i < TACTICS.length) setPlan(trigger, TACTICS[i])
-        else if (i === TACTICS.length) setPlan(trigger, null)
+        else if (hasPlan && i === TACTICS.length) setPlan(trigger, null)
       },
     )
   }
