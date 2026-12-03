@@ -254,6 +254,17 @@ export default function SettingsScreen() {
       </Card>
 
       <Card
+        label="Support"
+        style={styles.card}
+      >
+        <LinkRow
+          title="Extra help: free support and medicine"
+          onPress={() => router.push('/(main)/help')}
+          last
+        />
+      </Card>
+
+      <Card
         label="Subscription"
         style={styles.card}
       >

@@ -87,11 +87,22 @@ export function StageCard({ stage, reached, style, compact = false, next }: Stag
   )
 }
 
-export function SourceLink({ stage }: { stage: TimelineStage }) {
+/** A tappable source line; takes a timeline stage or any item with a source. */
+export function SourceLink({
+  stage,
+  kind = 'stage',
+  lines = 1,
+}: {
+  stage: Pick<TimelineStage, 'id' | 'sourceName' | 'sourceUrl'>
+  /** Which list the source belongs to, so analytics can tell them apart. */
+  kind?: 'stage' | 'help'
+  lines?: number
+}) {
   return (
     <Pressable
       onPress={() => {
-        track(ANALYTICS_EVENTS.citationOpened, { stage_id: stage.id })
+        if (kind === 'help') track(ANALYTICS_EVENTS.helpSourceOpened, { item: stage.id })
+        else track(ANALYTICS_EVENTS.citationOpened, { stage_id: stage.id })
         void WebBrowser.openBrowserAsync(stage.sourceUrl).catch(() => {})
       }}
       accessibilityRole="link"
@@ -105,7 +116,7 @@ export function SourceLink({ stage }: { stage: TimelineStage }) {
       />
       <Text
         style={styles.sourceText}
-        numberOfLines={1}
+        numberOfLines={lines}
       >
         {stage.sourceName}
       </Text>
