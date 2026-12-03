@@ -80,6 +80,7 @@ export default function MainLayout() {
       <Stack.Screen name="progress" />
       <Stack.Screen name="logs" />
       <Stack.Screen name="settings" />
+      <Stack.Screen name="help" />
       <Stack.Screen
         name="stage"
         options={{

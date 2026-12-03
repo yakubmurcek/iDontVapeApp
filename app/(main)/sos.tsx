@@ -32,7 +32,7 @@ import { lastWorkingTactic } from '@/utils/checkins'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import React, { useEffect, useRef, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated'
 import { Burst } from '@/components/ui/Burst'
 import { SourceLink } from '@/components/today/StageCard'
@@ -226,6 +226,15 @@ export default function Sos() {
           />
         ))}
       </View>
+
+      <Pressable
+        onPress={() => router.push('/(main)/help')}
+        accessibilityRole="link"
+        style={({ pressed }) => [styles.help, pressed && { opacity: 0.6 }]}
+        hitSlop={8}
+      >
+        <Text style={styles.helpText}>More than an app can do: free support and medicine</Text>
+      </Pressable>
     </SheetScreen>
   )
 }
@@ -254,6 +263,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  help: { marginTop: 28, paddingVertical: 6 },
+  helpText: { color: Colors.accent, fontSize: 15, fontWeight: '700' },
   made: { alignItems: 'center', paddingTop: 24 },
   madeNumber: { alignItems: 'center', justifyContent: 'center', minWidth: 160, minHeight: 110 },
   madeBig: { ...Rounded, color: Colors.success, fontSize: 80, fontWeight: '900' },

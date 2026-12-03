@@ -37,6 +37,6 @@ Relapse is front-loaded: in a patch trial, 86% of the placebo group still smokin
 
 - If-then plans per trigger, in onboarding and surfaced in "I'm craving".
 - Trigger chips in vapers' own words (drink, hands/mouth, driving/work break, waking).
-- "Get extra help" screen (medication, free helplines), reachable without a subscription.
+- "Extra help" exists (Settings, "I'm craving"), but after the free hours the hard paywall covers every screen, it included. Freeing the craving, slip and help screens is part of the pricing decision.
 - Pricing: 72 free hours end before the hardest week (owner's call, money).
 - Superwall paywall headline "Keep your quit going" (dashboard copy, not in this repo).

@@ -53,6 +53,10 @@ export const ANALYTICS_EVENTS = {
   /** First check-in of a local day: the day is closed (the daily loop's end). */
   dayClosed: 'day_closed',
   sosOpened: 'sos_opened',
+  /** "Extra help" opened; props: region (US / UK / other). */
+  helpOpened: 'help_opened',
+  /** A call or text button there; props: item id only, never a number typed or texted. */
+  helpActionTapped: 'help_action_tapped',
   breathingStarted: 'breathing_started',
   breathingCompleted: 'breathing_completed',
   cravingResisted: 'craving_resisted',

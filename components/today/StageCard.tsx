@@ -87,7 +87,12 @@ export function StageCard({ stage, reached, style, compact = false, next }: Stag
   )
 }
 
-export function SourceLink({ stage }: { stage: TimelineStage }) {
+/** A tappable source line; takes a timeline stage or any item with a source. */
+export function SourceLink({
+  stage,
+}: {
+  stage: Pick<TimelineStage, 'id' | 'sourceName' | 'sourceUrl'>
+}) {
   return (
     <Pressable
       onPress={() => {
