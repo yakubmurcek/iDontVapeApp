@@ -101,7 +101,7 @@ describe('planNotifications', () => {
     const plan = planNotifications(input())
     const [first] = ofType(plan, 'riskWindow')
     expect(first.fireAt).toEqual(new Date(2026, 11, 1, 17, 30))
-    expect(first.body).toBe(`Try this: ${STEPS[0].short}`)
+    expect(first.body).toBe(STEPS[0].short)
     expect(first.data.screen).toBe('sos')
   })
 
@@ -174,7 +174,7 @@ describe('riskWindowBody', () => {
   it('is one step, within 20 words, for every step', () => {
     for (const s of STEPS) {
       const body = riskWindowBody(s.short)
-      expect(body).toBe(`Try this: ${s.short}`)
+      expect(body).toBe(s.short)
       expect(body.split(/\s+/).length).toBeLessThanOrEqual(RISK_BODY_MAX_WORDS)
     }
   })

@@ -49,7 +49,7 @@ export const STEPS: readonly DailyStep[] = [
     id: 'oneAtATime',
     title: 'One craving at a time',
     body: "Today has one job: don't vape. Don't think about forever. Take it one hour, or one craving, at a time. If one hits, tap I'm craving.",
-    short: 'Just get through this one craving.',
+    short: 'Just try to get through this one.',
     ...SMOKEFREE_FIRST_DAY,
     quote: 'It might help to take it one hour or craving at a time.',
     checkedOn: '2026-12-01',
@@ -80,7 +80,7 @@ export const STEPS: readonly DailyStep[] = [
     id: 'slowBreaths',
     title: 'Ten slow breaths',
     body: 'Breathe in slowly through your nose and out slowly through your mouth. Count ten of them and let the craving pass.',
-    short: 'Ten slow breaths, in through your nose.',
+    short: 'Slow breath in, slow breath out. Ten times.',
     ...SMOKEFREE_CRAVINGS,
     quote:
       'Breathe in slowly through your nose and breathe out slowly through your mouth. Repeat this 10 times to help you relax until the craving passes.',

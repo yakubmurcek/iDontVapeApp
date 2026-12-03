@@ -123,7 +123,7 @@ function words(text: string): string[] {
  * why", no "don't".
  */
 export function riskWindowBody(tip: string): string {
-  return words(`Try this: ${tip}`).slice(0, RISK_BODY_MAX_WORDS).join(' ')
+  return words(tip).slice(0, RISK_BODY_MAX_WORDS).join(' ')
 }
 
 function dayNumber(onboardedAt: string | null, at: Date): number {
