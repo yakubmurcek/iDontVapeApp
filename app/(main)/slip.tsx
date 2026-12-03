@@ -3,6 +3,11 @@
  * vape-free days and the money saved stay. Optional trigger and a one line
  * note, so the pattern shows up in Progress.
  *
+ * Voice (docs/psychology.md): the slip is an event, not who they are ("a
+ * slip, not a switch"), and the screen protects confidence by naming the
+ * days they already did: falling self-efficacy, not guilt, predicts the next
+ * lapse (Kirchner, Shiffman & Wileyto 2012).
+ *
  * It ends with one next step, not a dead end (F13: restorative coping after a
  * lapse): "Next time [trigger], what will you do?", one pick, then "Commit to
  * tomorrow". The pick rides on tomorrow's commitment and shows on the Today
@@ -142,7 +147,11 @@ export default function Slip() {
             style={styles.cloud}
           />
           <Text style={styles.doneTitle}>Your new run starts now.</Text>
-          <Text style={styles.doneText}>Everything before it still counts.</Text>
+          <Text style={styles.doneText}>
+            {totalDays > 0
+              ? `Everything before it still counts: ${totalDays} vape-free ${totalDays === 1 ? 'day' : 'days'}. You know how to do this.`
+              : 'Everything before it still counts.'}
+          </Text>
         </View>
         <Text style={styles.q}>
           {trigger ? `Next time ${TRIGGER_MOMENT[trigger]},` : 'Next time a craving hits,'} what
@@ -198,7 +207,8 @@ export default function Slip() {
           mood="soft"
         />
         <Text style={[styles.lead, styles.flex]}>
-          A slip doesn&apos;t erase what you did. Here is what stays and what restarts.
+          A slip, not a switch. You&apos;re still someone who doesn&apos;t vape. Here is what stays
+          and what restarts.
         </Text>
       </View>
 

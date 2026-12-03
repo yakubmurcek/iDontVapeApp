@@ -150,7 +150,7 @@ export default function Progress() {
         />
       </View>
       <Text style={styles.fine}>
-        Total counts all the time since you quit, minus a day for each day with a slip.
+        Total counts all the time since your last vape, minus a day for each day with a slip.
       </Text>
 
       <Card
@@ -318,7 +318,7 @@ export default function Progress() {
         />
       </Pressable>
 
-      <Text style={styles.section}>What happens when you stop</Text>
+      <Text style={styles.section}>What happens after your last vape</Text>
       <Text style={styles.fine}>
         From studies of people who quit nicotine, many of them vapers. Everyone is different; these
         are typical times, not promises.

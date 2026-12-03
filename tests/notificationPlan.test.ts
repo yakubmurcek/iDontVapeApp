@@ -181,8 +181,10 @@ describe('riskWindowBody', () => {
 
   it('never moralises', () => {
     for (const s of STEPS) {
+      // "I don't vape" is the app's voice (docs/psychology.md); a "don't" aimed
+      // at the user is a command, and that is what this guards against.
       expect(riskWindowBody(s.short).toLowerCase()).not.toMatch(
-        /\bshould\b|\bdon't\b|remember why|ashamed|fail/,
+        /\bshould\b|(?<!\bi )\bdon't\b|remember why|ashamed|fail/,
       )
     }
   })

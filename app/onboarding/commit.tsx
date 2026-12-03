@@ -118,7 +118,7 @@ export default function Commit() {
           entering={FadeInDown.duration(500)}
           style={styles.pledge}
           accessible
-          accessibilityLabel="Today I'm not vaping."
+          accessibilityLabel="Today, I don't vape."
         >
           <Animated.View entering={ZoomIn.delay(150).springify().damping(12)}>
             <Flag
@@ -127,7 +127,7 @@ export default function Commit() {
               strokeWidth={2.2}
             />
           </Animated.View>
-          <Text style={styles.pledgeText}>Today I&apos;m not vaping.</Text>
+          <Text style={styles.pledgeText}>Today, I don&apos;t vape.</Text>
         </Animated.View>
       </StepScreen>
     )
