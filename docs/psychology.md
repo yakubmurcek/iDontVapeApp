@@ -18,7 +18,7 @@ and the per-paper notes in `ai-brain/knowledge/reference/research/quit-identity/
 ## Slips
 
 - A slip is an event, not who they are: "A slip, not a switch. You're still someone who doesn't vape."
-- Name what they already did ("12 vape-free days. You know how to do this."): falling confidence, not guilt, predicts the next lapse (Kirchner, Shiffman & Wileyto 2012, EMA, n=203).
+- Name what they already did ("12 vape-free days. You know how to do this."): across repeated lapses, a drop in confidence predicted the next lapse; guilt's effect was mixed (Kirchner, Shiffman & Wileyto 2012, EMA, n=203 smokers).
 - End with a next step, an if-then plan for the trigger that set it off. Totals never wipe.
 - Kind, non-shaming tone: supported, cheap, not a cure on its own (Biber & Ellis 2017 review).
 
@@ -26,12 +26,12 @@ and the per-paper notes in `ai-brain/knowledge/reference/research/quit-identity/
 
 - **If-then plans** ("When stress hits, I'll take a walk"): meta-analysis OR 1.70 for quitting smoking (McWilliams 2019, 12 studies). Made before the hard moment, refreshed after slips.
 - **Acceptance / urge surfing** ("notice it, let it rise and fall"): iCanQuit ACT app beat a guideline app, 28.2% vs 21.1% at 12 months (Bricker 2020 RCT, cigarettes).
-- **Text-style daily contact**: Cochrane RR 1.54; This is Quitting (vaping texts) 24.1% vs 18.6% at 7 months.
-- **Medication** roughly doubles quit rates in vaping trials (varenicline, cytisinicline): signpost it, never dose it.
+- **Text-style daily contact**: Cochrane RR 1.54 (automated SMS; push notifications not tested); This is Quitting (vaping texts) 24.1% vs 18.6% at 7 months.
+- **Medication** roughly doubles quit rates in vaping trials (varenicline, cytisinicline; end-of-treatment, short follow-up): signpost it, never dose it.
 
 ## Timing
 
-Relapse is front-loaded: in a patch trial, 86% of the people smoking at 6 months had started again in weeks 1-2 (Kenford 1994, cigarettes). Days 1-14 get the most support.
+Relapse is front-loaded: in a patch trial, 86% of the placebo group still smoking at 6 months had started again in weeks 1-2 (Kenford 1994, cigarettes). Days 1-14 get the most support.
 
 ## Not yet applied (open)
 

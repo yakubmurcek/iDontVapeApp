@@ -150,7 +150,7 @@ export default function Progress() {
         />
       </View>
       <Text style={styles.fine}>
-        Total counts all the time since your last vape, minus a day for each day with a slip.
+        Total counts all the time since your start date, minus a day for each day with a slip.
       </Text>
 
       <Card

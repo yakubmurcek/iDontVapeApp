@@ -58,7 +58,7 @@ export type TodayCardState =
 
 /**
  * What the Today card shows:
- * - `commit`: nothing done today yet ("Today I'm not vaping. I'm in").
+ * - `commit`: nothing done today yet ("Today, I don't vape. I'm in").
  * - `step`: committed, day still open: today's step and "Close the day".
  * - `closed`: today's check-in exists ("Day closed. See you tomorrow").
  * Closing without committing still closes the day: the evening act counts.

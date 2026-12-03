@@ -104,7 +104,7 @@ export default function SettingsScreen() {
     <SheetScreen title="Settings">
       <CloudPeek line="Change anything here. I'll keep up." />
       <Card label="Your start">
-        <Text style={styles.label}>Last vape</Text>
+        <Text style={styles.label}>Start date</Text>
         <View style={styles.stepper}>
           <StepButton
             label="One day earlier"

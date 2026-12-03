@@ -5,8 +5,8 @@
  *
  * Voice (docs/psychology.md): the slip is an event, not who they are ("a
  * slip, not a switch"), and the screen protects confidence by naming the
- * days they already did: falling self-efficacy, not guilt, predicts the next
- * lapse (Kirchner, Shiffman & Wileyto 2012).
+ * days they already did: across repeated lapses, a drop in confidence
+ * predicted the next one (Kirchner, Shiffman & Wileyto 2012, smokers).
  *
  * It ends with one next step, not a dead end (F13: restorative coping after a
  * lapse): "Next time [trigger], what will you do?", one pick, then "Commit to
