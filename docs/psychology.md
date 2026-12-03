@@ -27,7 +27,7 @@ and the per-paper notes in `ai-brain/knowledge/reference/research/quit-identity/
 - **If-then plans** ("When stress hits, I'll take a walk"): meta-analysis OR 1.70 for quitting smoking (McWilliams 2019, 12 studies). Made before the hard moment, refreshed after slips.
 - **Acceptance / urge surfing** ("notice it, let it rise and fall"): iCanQuit ACT app beat a guideline app, 28.2% vs 21.1% at 12 months (Bricker 2020 RCT, cigarettes).
 - **Text-style daily contact**: Cochrane RR 1.54 (automated SMS; push notifications not tested); This is Quitting (vaping texts) 24.1% vs 18.6% at 7 months.
-- **Medication** roughly doubles quit rates in vaping trials (varenicline, cytisinicline; end-of-treatment, short follow-up): signpost it, never dose it.
+- **Medication** may help people stop vaping (varenicline vs placebo, low-certainty evidence: Cochrane 2025): signpost it, never dose it. US: never name cytisinicline (not FDA-approved).
 
 ## Timing
 

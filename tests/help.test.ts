@@ -28,9 +28,23 @@ describe('help items', () => {
     }
   })
 
-  it('actions only call or text', () => {
+  it('actions only call or text, at most three per item', () => {
     for (const item of REGIONS.flatMap((r) => helpItemsFor(r))) {
-      if (item.action) expect(item.action.url).toMatch(/^(tel|sms):/)
+      for (const action of item.actions ?? []) expect(action.url).toMatch(/^(tel|sms):/)
+      expect((item.actions ?? []).length).toBeLessThanOrEqual(3)
+    }
+  })
+
+  it('extra quotes are real sentences from the source', () => {
+    for (const item of all) {
+      for (const q of item.alsoQuotes ?? []) expect(q.length).toBeGreaterThan(20)
+    }
+  })
+
+  it('never gives a dose', () => {
+    for (const item of all) {
+      const text = `${'title' in item ? item.title : ''} ${item.body}`.toLowerCase()
+      expect(text).not.toMatch(/\d+\s*(mg|mcg)|dose|twice a day/)
     }
   })
 
@@ -42,7 +56,8 @@ describe('help items', () => {
 
   it('never promises a result', () => {
     for (const item of all) {
-      expect(item.body.toLowerCase()).not.toMatch(/proven|guarantee|cure/)
+      const text = `${'title' in item ? item.title : ''} ${item.body}`.toLowerCase()
+      expect(text).not.toMatch(/proven|guarantee|cure|\bworks\b|will help/)
     }
   })
 

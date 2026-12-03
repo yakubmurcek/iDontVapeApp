@@ -229,7 +229,8 @@ export default function Sos() {
 
       <Pressable
         onPress={() => router.push('/(main)/help')}
-        accessibilityRole="link"
+        accessibilityRole="button"
+        accessibilityHint="Opens Extra help"
         style={({ pressed }) => [styles.help, pressed && { opacity: 0.6 }]}
         hitSlop={8}
       >

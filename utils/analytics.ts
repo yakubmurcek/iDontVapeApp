@@ -57,6 +57,8 @@ export const ANALYTICS_EVENTS = {
   helpOpened: 'help_opened',
   /** A call or text button there; props: item id only, never a number typed or texted. */
   helpActionTapped: 'help_action_tapped',
+  /** A source link there; props: item id. */
+  helpSourceOpened: 'help_source_opened',
   breathingStarted: 'breathing_started',
   breathingCompleted: 'breathing_completed',
   cravingResisted: 'craving_resisted',
