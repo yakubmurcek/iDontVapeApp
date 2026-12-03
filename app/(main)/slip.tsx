@@ -9,9 +9,9 @@
  * predicted the next one (Kirchner, Shiffman & Wileyto 2012, smokers).
  *
  * It ends with one next step, not a dead end (F13: restorative coping after a
- * lapse): "Next time [trigger], what will you do?", one pick, then "Commit to
- * tomorrow". The pick rides on tomorrow's commitment and shows on the Today
- * card as their plan.
+ * lapse): "Next time when [trigger], I'll…", one pick, then "Commit to
+ * tomorrow". The pick rides on tomorrow's commitment, shows on the Today
+ * card, and becomes their if-then plan for that trigger (utils/plans.ts).
  *
  * The cloud stays with them: a gentle face while they log it, a happy wiggle
  * when they pick a plan, a proud hop when they commit to tomorrow.
@@ -28,8 +28,10 @@ import {
   TACTICS,
   type CravingTrigger,
   type Tactic,
+  tacticChip,
   useLogsStore,
 } from '@/store/logsStore'
+import { planPrompt } from '@/utils/plans'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { lastWorkingTactic } from '@/utils/checkins'
@@ -43,24 +45,14 @@ import React, { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'react-native-reanimated'
 import { StyleSheet, Text, TextInput, View } from 'react-native'
 
-/** "Next time …, what will you do?" per trigger. */
-const TRIGGER_MOMENT: Record<CravingTrigger, string> = {
-  stress: 'stress hits',
-  afterMeal: 'you finish a meal',
-  social: "you're out with people who vape",
-  boredom: "you're bored",
-  alcohol: "you're drinking",
-  routine: 'the old routine comes round',
-  emotional: 'feelings run high',
-  other: 'a craving hits',
-}
-
 export default function Slip() {
   const router = useRouter()
   const quit = useQuit()
   const recordSlip = useUserStore((s) => s.recordSlip)
   const userTriggers = useUserStore((s) => s.triggers)
   const quitDate = useUserStore((s) => s.quitDate)
+  const setPlanFor = useUserStore((s) => s.setPlan)
+  const savedPlans = useUserStore((s) => s.plans)
   const [trigger, setTrigger] = useState<CravingTrigger | null>(null)
   const [note, setNote] = useState('')
   const [saved, setSaved] = useState(false)
@@ -104,6 +96,8 @@ export default function Slip() {
   const commitToTomorrow = () => {
     if (committing) return
     saveCommit(commitToTomorrowKey(new Date()), plan ?? undefined)
+    // The pick is also their if-then plan for this trigger from now on.
+    if (trigger && plan) setPlanFor(trigger, plan)
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
     // Only that a plan was picked: the pick itself stays on the device.
     track(ANALYTICS_EVENTS.commitMade, { source: 'slip', has_plan: plan !== null })
@@ -118,7 +112,9 @@ export default function Slip() {
   }
 
   if (saved) {
-    const plans = worked ? [worked, ...TACTICS.filter((t) => t !== worked)] : TACTICS
+    // Their existing plan for this trigger first, then what worked last.
+    const first = (trigger && savedPlans[trigger]) || worked
+    const plans = first ? [first, ...TACTICS.filter((t) => t !== first)] : TACTICS
     return (
       <SheetScreen
         title="Logged"
@@ -154,8 +150,9 @@ export default function Slip() {
           </Text>
         </View>
         <Text style={styles.q}>
-          {trigger ? `Next time ${TRIGGER_MOMENT[trigger]},` : 'Next time a craving hits,'} what
-          will you do?
+          {trigger
+            ? `Next time ${planPrompt(trigger).replace(/^When/, 'when')}`
+            : "Next time a craving hits, I'll…"}
         </Text>
         <View
           style={styles.row}
@@ -165,7 +162,7 @@ export default function Slip() {
             <Chip
               key={t}
               kind="radio"
-              label={t}
+              label={tacticChip(t)}
               selected={plan === t}
               onPress={() => {
                 if (committing) return
@@ -176,7 +173,9 @@ export default function Slip() {
           ))}
         </View>
         <Text style={styles.hint}>
-          It will be on Today tomorrow. When a craving hits, tap &quot;I&apos;m craving&quot; first.
+          {trigger
+            ? 'It will be on Today tomorrow, and in "I\'m craving" whenever this comes up again.'
+            : 'It will be on Today tomorrow. When a craving hits, tap "I\'m craving" first.'}
         </Text>
       </SheetScreen>
     )

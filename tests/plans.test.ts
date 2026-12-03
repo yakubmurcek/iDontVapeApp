@@ -1,0 +1,45 @@
+import { describe, expect, it, vi } from 'vitest'
+import { CRAVING_TRIGGERS, TACTICS, TACTIC_ACTION, tacticChip } from '@/store/logsStore'
+import { planPrompt, planSentence, sanitizePlans, withPlan } from '@/utils/plans'
+
+// The logs store module persists to AsyncStorage; stub the native modules.
+vi.mock('expo-crypto', () => ({ randomUUID: () => 'test-id' }))
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  default: { getItem: vi.fn(async () => null), setItem: vi.fn(), removeItem: vi.fn() },
+}))
+
+describe('if-then plans', () => {
+  it('reads as one sentence for every trigger and tactic', () => {
+    for (const t of CRAVING_TRIGGERS) {
+      for (const a of TACTICS) {
+        const s = planSentence(t.id, a)
+        expect(s).toMatch(/^When .+, I'll [a-z].+\.$/)
+        expect(s).not.toMatch(/ed\.$/) // an action, not the past-tense log label
+      }
+      expect(planPrompt(t.id)).toMatch(/^When .+, I'll…$/)
+    }
+    expect(planSentence('stress', 'A walk')).toBe("When stress hits, I'll take a walk.")
+  })
+
+  it('has an action for every tactic and a moment for every trigger', () => {
+    for (const a of TACTICS) expect(TACTIC_ACTION[a].length).toBeGreaterThan(3)
+    for (const t of CRAVING_TRIGGERS) expect(t.moment.length).toBeGreaterThan(3)
+    expect(tacticChip('A walk')).toBe('Take a walk')
+  })
+
+  it('keeps only known trigger and tactic pairs from storage', () => {
+    expect(sanitizePlans(undefined)).toEqual({})
+    expect(sanitizePlans('x')).toEqual({})
+    expect(
+      sanitizePlans({ stress: 'A walk', gone: 'A walk', alcohol: 'Juggling', waking: 'Breathing' }),
+    ).toEqual({ stress: 'A walk', waking: 'Breathing' })
+  })
+
+  it('sets and removes one plan without touching the rest', () => {
+    const a = withPlan({}, 'stress', 'A walk')
+    const b = withPlan(a, 'alcohol', 'Cold water')
+    expect(b).toEqual({ stress: 'A walk', alcohol: 'Cold water' })
+    expect(withPlan(b, 'stress', null)).toEqual({ alcohol: 'Cold water' })
+    expect(a).toEqual({ stress: 'A walk' })
+  })
+})

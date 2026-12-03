@@ -13,6 +13,8 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
 import { type MoneyGoal, type UserProfileV1, migrateUserProfileV0 } from '@/utils/userMigration'
+import { type Plans, sanitizePlans, withPlan } from '@/utils/plans'
+import type { Tactic } from '@/store/logsStore'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
@@ -25,6 +27,8 @@ export interface OnboardingResult {
   motivation: string
   triggers: CravingTrigger[]
   riskWindow: RiskWindow | null
+  /** If-then plans made in onboarding (utils/plans.ts). */
+  plans: Plans
 }
 
 export interface SlipContext {
@@ -33,6 +37,9 @@ export interface SlipContext {
 }
 
 interface UserState extends UserProfileV1 {
+  /** If-then plans, one tactic per trigger (utils/plans.ts). Device only. */
+  plans: Plans
+  setPlan: (trigger: CravingTrigger, tactic: Tactic | null) => void
   completeOnboarding: (result: OnboardingResult) => void
   recordSlip: (context?: SlipContext) => void
   setQuitDate: (date: Date) => void
@@ -84,6 +91,7 @@ export const useUserStore = create<UserState>()(
   persist(
     (set, get) => ({
       ...EMPTY_PROFILE,
+      plans: {},
 
       completeOnboarding: (result) => {
         const now = new Date()
@@ -100,6 +108,7 @@ export const useUserStore = create<UserState>()(
           motivation: result.motivation.trim(),
           triggers: result.triggers,
           riskWindow: result.riskWindow,
+          plans: sanitizePlans(result.plans),
           celebratedStageIds: [],
         })
         track(ANALYTICS_EVENTS.onboardingCompleted, {
@@ -108,6 +117,8 @@ export const useUserStore = create<UserState>()(
           has_spend: result.weeklySpend > 0,
           backdated: now.getTime() - lastVape.getTime() > 60 * 60 * 1000,
           has_risk_window: Boolean(result.riskWindow),
+          // How many, never which: triggers stay on the device.
+          plan_count: Object.keys(sanitizePlans(result.plans)).length,
         })
       },
 
@@ -137,6 +148,8 @@ export const useUserStore = create<UserState>()(
         set(next)
       },
 
+      setPlan: (trigger, tactic) => set({ plans: withPlan(get().plans, trigger, tactic) }),
+
       setOnboardedAt: (iso) => set({ onboardedAt: iso }),
       setMoneyGoal: (goal) => set({ moneyGoal: goal }),
 
@@ -145,7 +158,7 @@ export const useUserStore = create<UserState>()(
         if (!ids.includes(stageId)) set({ celebratedStageIds: [...ids, stageId] })
       },
 
-      clearData: () => set({ ...EMPTY_PROFILE }),
+      clearData: () => set({ ...EMPTY_PROFILE, plans: {} }),
     }),
     {
       name: 'user-profile',
@@ -154,6 +167,12 @@ export const useUserStore = create<UserState>()(
       migrate: (persisted, version) => {
         if (version === 0) return migrateUserProfileV0(persisted) as unknown as UserState
         return persisted as UserState
+      },
+      // Plans arrived after v1 shipped: absent on older installs, and a stored
+      // trigger or tactic could be renamed later, so keep only valid pairs.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<UserState>
+        return { ...current, ...p, plans: sanitizePlans(p.plans) }
       },
       partialize: (state) => ({
         hasCompletedOnboarding: state.hasCompletedOnboarding,
@@ -166,6 +185,7 @@ export const useUserStore = create<UserState>()(
         riskWindow: state.riskWindow,
         moneyGoal: state.moneyGoal,
         celebratedStageIds: state.celebratedStageIds,
+        plans: state.plans,
       }),
     },
   ),

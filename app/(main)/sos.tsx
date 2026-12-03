@@ -29,6 +29,7 @@ import {
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { lastWorkingTactic } from '@/utils/checkins'
+import { planSentence } from '@/utils/plans'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import React, { useEffect, useRef, useState } from 'react'
@@ -46,6 +47,7 @@ export default function Sos() {
   const router = useRouter()
   const motivation = useUserStore((s) => s.motivation)
   const userTriggers = useUserStore((s) => s.triggers)
+  const plans = useUserStore((s) => s.plans)
   const logs = useLogsStore((s) => s.logs)
   const addLog = useLogsStore((s) => s.addLog)
   const startedAt = useRef(Date.now())
@@ -222,10 +224,27 @@ export default function Sos() {
             kind="radio"
             label={t.label}
             selected={trigger === t.id}
-            onPress={() => setTrigger(trigger === t.id ? null : t.id)}
+            onPress={() => {
+              const next = trigger === t.id ? null : t.id
+              setTrigger(next)
+              // Their plan for it becomes the thing to try, unless they picked one.
+              const planned = next ? plans[next] : undefined
+              if (planned && tactic === null) setTactic(planned)
+            }}
           />
         ))}
       </View>
+
+      {trigger && plans[trigger] ? (
+        <Animated.View entering={FadeIn.duration(250)}>
+          <Card
+            label="Your plan"
+            style={styles.gap}
+          >
+            <Text style={styles.ride}>{planSentence(trigger, plans[trigger]!)}</Text>
+          </Card>
+        </Animated.View>
+      ) : null}
 
       <Pressable
         onPress={() => router.push('/(main)/help')}
