@@ -29,6 +29,7 @@ import {
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { lastWorkingTactic } from '@/utils/checkins'
+import { planSentence, tacticForTrigger } from '@/utils/plans'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import React, { useEffect, useRef, useState } from 'react'
@@ -46,11 +47,14 @@ export default function Sos() {
   const router = useRouter()
   const motivation = useUserStore((s) => s.motivation)
   const userTriggers = useUserStore((s) => s.triggers)
+  const plans = useUserStore((s) => s.plans)
   const logs = useLogsStore((s) => s.logs)
   const addLog = useLogsStore((s) => s.addLog)
   const startedAt = useRef(Date.now())
   const now = useNow(1000)
   const [tactic, setTactic] = useState<Tactic | null>(null)
+  // True while the selected tactic came from a plan, not from a tap: it follows the trigger.
+  const tacticFromPlan = useRef(false)
   const [trigger, setTrigger] = useState<CravingTrigger | null>(null)
   /** Total beaten including this one, fixed at the moment of saving. */
   const [madeIt, setMadeIt] = useState<number | null>(null)
@@ -209,7 +213,10 @@ export default function Sos() {
             kind="radio"
             label={t}
             selected={tactic === t}
-            onPress={() => setTactic(tactic === t ? null : t)}
+            onPress={() => {
+              tacticFromPlan.current = false
+              setTactic(tactic === t ? null : t)
+            }}
           />
         ))}
       </View>
@@ -222,10 +229,33 @@ export default function Sos() {
             kind="radio"
             label={t.label}
             selected={trigger === t.id}
-            onPress={() => setTrigger(trigger === t.id ? null : t.id)}
+            onPress={() => {
+              const next = trigger === t.id ? null : t.id
+              setTrigger(next)
+              // Their plan for it becomes the thing to try, unless they tapped one
+              // themselves. A plan-picked tactic follows the trigger, or clears.
+              const picked = tacticForTrigger(
+                tactic,
+                tacticFromPlan.current,
+                next ? plans[next] : undefined,
+              )
+              tacticFromPlan.current = picked.fromPlan
+              setTactic(picked.tactic)
+            }}
           />
         ))}
       </View>
+
+      {trigger && plans[trigger] ? (
+        <Animated.View entering={FadeIn.duration(250)}>
+          <Card
+            label="Your plan"
+            style={styles.gap}
+          >
+            <Text style={styles.ride}>{planSentence(trigger, plans[trigger]!)}</Text>
+          </Card>
+        </Animated.View>
+      ) : null}
 
       <Pressable
         onPress={() => router.push('/(main)/help')}

@@ -23,7 +23,25 @@ import { useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
 import { Minus, Plus } from 'lucide-react-native'
 import React, { useState } from 'react'
-import { Alert, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
+import {
+  ActionSheetIOS,
+  Alert,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
+import {
+  CRAVING_TRIGGERS,
+  TACTICS,
+  TACTIC_ACTION,
+  type CravingTrigger,
+  tacticChip,
+} from '@/store/logsStore'
+import { planPrompt } from '@/utils/plans'
 
 const REMINDER_TIMES = ['18:00', '19:00', '20:00', '21:00', '22:00']
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'CZK', 'PLN']
@@ -216,6 +234,8 @@ export default function SettingsScreen() {
         </View>
       </Card>
 
+      <PlansCard />
+
       <Card
         label="Reminders"
         style={styles.card}
@@ -352,6 +372,67 @@ function StepButton({
   )
 }
 
+/**
+ * If-then plans (utils/plans.ts): one row per trigger they picked, tap to
+ * change the action. Triggers without a plan show "Add a plan".
+ */
+function PlansCard() {
+  const triggers = useUserStore((s) => s.triggers)
+  const plans = useUserStore((s) => s.plans)
+  const setPlan = useUserStore((s) => s.setPlan)
+  const rows = CRAVING_TRIGGERS.map((t) => t.id).filter(
+    (id) => id !== 'other' && (triggers.includes(id) || plans[id] !== undefined),
+  )
+  if (rows.length === 0) return null
+
+  const pick = (trigger: CravingTrigger) => {
+    // "No plan" only when there is one to clear.
+    const hasPlan = plans[trigger] !== undefined
+    const options = [...TACTICS.map(tacticChip), ...(hasPlan ? ['No plan'] : []), 'Cancel']
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: planPrompt(trigger),
+        options,
+        cancelButtonIndex: options.length - 1,
+        destructiveButtonIndex: hasPlan ? options.length - 2 : undefined,
+      },
+      (i) => {
+        if (i < TACTICS.length) setPlan(trigger, TACTICS[i])
+        else if (hasPlan && i === TACTICS.length) setPlan(trigger, null)
+      },
+    )
+  }
+
+  return (
+    <Card
+      label="Your plans"
+      style={styles.card}
+    >
+      {rows.map((id, i) => {
+        const tactic = plans[id]
+        return (
+          <Pressable
+            key={id}
+            onPress={() => pick(id)}
+            accessibilityRole="button"
+            accessibilityHint="Change what you'll do"
+            style={({ pressed }) => [
+              styles.linkRow,
+              i < rows.length - 1 && styles.rowBorder,
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            <Text style={styles.rowTitle}>{planPrompt(id).replace('…', '')}</Text>
+            <Text style={[styles.hint, tactic ? styles.planSet : undefined]}>
+              {tactic ? TACTIC_ACTION[tactic] : 'Add a plan'}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </Card>
+  )
+}
+
 function LinkRow({ title, onPress, last }: { title: string; onPress: () => void; last?: boolean }) {
   return (
     <Pressable
@@ -418,6 +499,7 @@ const styles = StyleSheet.create({
   linkRow: { paddingVertical: 14 },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: Colors.border },
   linkText: { color: Colors.text, fontSize: 16 },
+  planSet: { color: Colors.success, fontSize: 15, fontWeight: '700' },
   disclaimer: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 20 },
   reset: { alignSelf: 'flex-start', paddingVertical: 14, marginTop: 8 },
   resetText: { color: Colors.danger, fontSize: 16, fontWeight: '500' },

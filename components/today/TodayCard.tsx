@@ -18,7 +18,7 @@ import { WeekStrip } from '@/components/today/WeekStrip'
 import { PressableScale } from '@/components/ui/PressableScale'
 import { Night, Radius, Rounded } from '@/constants/Colors'
 import { stepForDay, type DailyStep } from '@/constants/steps'
-import { useLogsStore, type VapingLog } from '@/store/logsStore'
+import { useLogsStore, type VapingLog, TACTIC_ACTION } from '@/store/logsStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { checkInsThisWeek } from '@/utils/checkins'
 import type { TodayCardState } from '@/utils/dailyLoop'
@@ -133,7 +133,8 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
             )}
             {state.plan ? (
               <Text style={styles.plan}>
-                Your plan for the next craving: <Text style={styles.planStrong}>{state.plan}</Text>
+                Your plan for the next craving:{' '}
+                <Text style={styles.planStrong}>{TACTIC_ACTION[state.plan]}</Text>
               </Text>
             ) : null}
             <PressableScale

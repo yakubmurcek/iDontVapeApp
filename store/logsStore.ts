@@ -62,6 +62,33 @@ export const TACTICS = [
 export type Tactic = (typeof TACTICS)[number]
 
 /**
+ * A tactic as something to do, for if-then plans ("When stress hits, I'll
+ * take a walk"). The TACTICS labels are past tense because they log what
+ * worked; a plan needs the action.
+ */
+export const TACTIC_ACTION: Record<Tactic, string> = {
+  Breathing: 'breathe slowly',
+  'Cold water': 'drink cold water',
+  'A walk': 'take a walk',
+  'Gum or mints': 'chew gum or a mint',
+  'Texted someone': 'text someone',
+  'Brushed teeth': 'brush my teeth',
+  'Waited it out': 'wait it out',
+}
+
+const TACTIC_SET: ReadonlySet<string> = new Set(TACTICS)
+
+export function isTactic(value: unknown): value is Tactic {
+  return typeof value === 'string' && TACTIC_SET.has(value)
+}
+
+/** The action with a capital letter, for chips. */
+export function tacticChip(t: Tactic): string {
+  const a = TACTIC_ACTION[t]
+  return a.charAt(0).toUpperCase() + a.slice(1)
+}
+
+/**
  * Retired entry type: nothing in the UI ever wrote it (the relapse flow covers
  * slips), so it could never hold real data. Kept only so rehydration can
  * purge rows older builds might still have sitting in AsyncStorage.
@@ -95,6 +122,14 @@ export function dropUnknownLogTypes(logs: unknown): VapingLog[] {
 /**
  * Craving triggers. Kept as a static enum (not free-text) so we can compute
  * trend patterns on the dashboard without needing NLP.
+ *
+ * Labels are in vapers' own words (2026-12, round 2 research: drink,
+ * hands/mouth, stress, driving or a work break, waking). The ids are stored
+ * in logs and profiles, so an id never changes meaning by much: `routine`
+ * ("Habit loop") became "A break or the drive", the same moment named the
+ * way people say it. New moments get new ids.
+ *
+ * `moment` finishes "When …, I'll …" (if-then plans, docs/psychology.md).
  */
 export type CravingTrigger =
   | 'stress'
@@ -103,19 +138,33 @@ export type CravingTrigger =
   | 'boredom'
   | 'alcohol'
   | 'routine'
+  | 'waking'
+  | 'handsMouth'
   | 'emotional'
   | 'other'
 
-export const CRAVING_TRIGGERS: { id: CravingTrigger; label: string }[] = [
-  { id: 'stress', label: 'Stress' },
-  { id: 'afterMeal', label: 'After meal' },
-  { id: 'social', label: 'Social' },
-  { id: 'boredom', label: 'Boredom' },
-  { id: 'alcohol', label: 'Alcohol' },
-  { id: 'routine', label: 'Habit loop' },
-  { id: 'emotional', label: 'Emotional' },
-  { id: 'other', label: 'Other' },
+export const CRAVING_TRIGGERS: { id: CravingTrigger; label: string; moment: string }[] = [
+  { id: 'stress', label: 'Stress', moment: 'stress hits' },
+  { id: 'alcohol', label: 'Drinking', moment: "I'm drinking" },
+  { id: 'social', label: 'Friends who vape', moment: "I'm with friends who vape" },
+  { id: 'routine', label: 'A break or the drive', moment: "I'm on a break or driving" },
+  { id: 'waking', label: 'Waking up', moment: 'I wake up' },
+  { id: 'handsMouth', label: 'Hands want something', moment: 'my hands want something' },
+  { id: 'boredom', label: 'Bored', moment: "I'm bored" },
+  { id: 'afterMeal', label: 'After eating', moment: 'I finish eating' },
+  { id: 'emotional', label: 'Low or upset', moment: "I'm low or upset" },
+  { id: 'other', label: 'Other', moment: 'a craving hits' },
 ]
+
+const TRIGGER_IDS: ReadonlySet<string> = new Set(CRAVING_TRIGGERS.map((t) => t.id))
+
+export function isCravingTrigger(value: unknown): value is CravingTrigger {
+  return typeof value === 'string' && TRIGGER_IDS.has(value)
+}
+
+export function triggerInfo(id: CravingTrigger) {
+  return CRAVING_TRIGGERS.find((t) => t.id === id) ?? CRAVING_TRIGGERS[CRAVING_TRIGGERS.length - 1]
+}
 
 /**
  * HALT check — brief self-assessment capturing the user's state at the moment

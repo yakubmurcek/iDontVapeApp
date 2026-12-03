@@ -21,7 +21,7 @@
  */
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Colors, Night, Radius, Rounded } from '@/constants/Colors'
-import { useLogsStore } from '@/store/logsStore'
+import { type CravingTrigger, useLogsStore } from '@/store/logsStore'
 import { useOnboardingHandoffStore } from '@/store/onboardingHandoffStore'
 import { useOnboardingStore } from '@/store/onboardingStore'
 import { DEFAULT_REMINDER_TIME, useSettingsStore } from '@/store/settingsStore'
@@ -79,6 +79,10 @@ export default function Commit() {
       currency: draft.currency ?? deviceCurrency(),
       motivation: draft.motivation,
       triggers: draft.triggers,
+      // Only plans for triggers still picked (one can be un-picked after).
+      plans: Object.fromEntries(
+        Object.entries(draft.plans).filter(([t]) => draft.triggers.includes(t as CravingTrigger)),
+      ),
       riskWindow: draft.riskWindow,
     })
     if (committed) {
