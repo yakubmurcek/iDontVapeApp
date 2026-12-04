@@ -68,6 +68,11 @@ export const CloudBuddy = forwardRef<
     float?: boolean
     /** Look aside now and then. */
     glances?: boolean
+    /**
+     * On screen. False (a screen under another in a stack) rests the float
+     * and the face's blink and glance timers; the cloud stays as it is.
+     */
+    active?: boolean
     accessibilityLabel?: string
   }
 >(function CloudBuddy(
@@ -76,13 +81,16 @@ export const CloudBuddy = forwardRef<
     mood = 'calm',
     style,
     onPress,
-    float = true,
+    float: floatProp = true,
     glances = true,
+    active = true,
     accessibilityLabel = 'Your cloud',
   },
   ref,
 ) {
+  const float = floatProp && active
   const still = useReducedMotion()
+  const [bodyShown, setBodyShown] = useState(false)
   const height = (size * CROP.height) / CROP.width
   const scale = size / CROP.width
 
@@ -279,12 +287,18 @@ export const CloudBuddy = forwardRef<
           <Image
             source={BODY}
             style={{ width: ART_SIZE.width * scale, height: ART_SIZE.height * scale }}
+            onLoad={() => setBodyShown(true)}
           />
-          <CloudFace
-            mood={moment ?? mood}
-            still={still}
-            glances={glances}
-          />
+          {/* Not before the body is drawn: a face alone would float in the sky
+              for the frames the picture takes to load (a new screen sliding in). */}
+          {bodyShown ? (
+            <CloudFace
+              mood={moment ?? mood}
+              still={still}
+              blinks={active}
+              glances={glances}
+            />
+          ) : null}
         </Animated.View>
       </Animated.View>
     </Pressable>

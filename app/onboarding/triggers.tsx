@@ -4,14 +4,21 @@
  * deliver (docs/psychology.md, utils/plans.ts). Plans are optional and live
  * on this screen, so onboarding keeps the same number of steps.
  */
+import type { CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Chip } from '@/components/ui/Chip'
 import { Colors, Rounded } from '@/constants/Colors'
-import { CRAVING_TRIGGERS, TACTICS, type CravingTrigger, tacticChip } from '@/store/logsStore'
+import {
+  CRAVING_TRIGGERS,
+  TACTICS,
+  type CravingTrigger,
+  type Tactic,
+  tacticChip,
+} from '@/store/logsStore'
 import { useOnboardingStore } from '@/store/onboardingStore'
 import { ONBOARDING_PLAN_LIMIT, planPrompt } from '@/utils/plans'
 import { useRouter } from 'expo-router'
-import React from 'react'
+import React, { useRef } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 
@@ -22,9 +29,20 @@ export default function Triggers() {
   const setTriggers = useOnboardingStore((s) => s.setTriggers)
   const setPlan = useOnboardingStore((s) => s.setPlan)
   const next = () => router.push('/onboarding/when')
+  const cloud = useRef<CloudBuddyHandle>(null)
 
-  const toggle = (id: CravingTrigger) =>
-    setTriggers(triggers.includes(id) ? triggers.filter((t) => t !== id) : [...triggers, id])
+  const toggle = (id: CravingTrigger) => {
+    const picked = !triggers.includes(id)
+    setTriggers(picked ? [...triggers, id] : triggers.filter((t) => t !== id))
+    if (picked) cloud.current?.nod('happy')
+  }
+
+  // A plan is the step that matters most here: the cloud is glad of it.
+  const pickPlan = (trigger: CravingTrigger, tactic: Tactic) => {
+    const on = plans[trigger] !== tactic
+    setPlan(trigger, on ? tactic : null)
+    if (on) cloud.current?.wiggle('happy')
+  }
 
   // The first picks, in the order they were tapped. "Other" has no moment to plan for.
   const planFor = triggers.filter((t) => t !== 'other').slice(0, ONBOARDING_PLAN_LIMIT)
@@ -40,6 +58,7 @@ export default function Triggers() {
         next()
       }}
       continueDisabled={triggers.length === 0}
+      cloudRef={cloud}
     >
       <View style={styles.row}>
         {CRAVING_TRIGGERS.map((opt) => (
@@ -70,7 +89,7 @@ export default function Triggers() {
                 kind="radio"
                 label={tacticChip(t)}
                 selected={plans[trigger] === t}
-                onPress={() => setPlan(trigger, plans[trigger] === t ? null : t)}
+                onPress={() => pickPlan(trigger, t)}
               />
             ))}
           </View>
