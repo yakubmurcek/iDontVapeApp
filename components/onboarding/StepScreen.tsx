@@ -149,12 +149,19 @@ export function StepScreen({
               {title}
             </Text>
             {hideCloud ? null : (
-              <CloudBuddy
-                ref={cloudRef}
-                size={CLOUD_SIZE}
-                mood={cloudMood}
-                active={focused}
-              />
+              // Decoration for VoiceOver, like the Today hero: no extra stop
+              // between the question and its answers.
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <CloudBuddy
+                  ref={cloudRef}
+                  size={CLOUD_SIZE}
+                  mood={cloudMood}
+                  active={focused}
+                />
+              </View>
             )}
           </View>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}

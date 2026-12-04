@@ -287,10 +287,11 @@ export const CloudBuddy = forwardRef<
           <Image
             source={BODY}
             style={{ width: ART_SIZE.width * scale, height: ART_SIZE.height * scale }}
-            onLoad={() => setBodyShown(true)}
+            onLoadEnd={() => setBodyShown(true)}
           />
           {/* Not before the body is drawn: a face alone would float in the sky
-              for the frames the picture takes to load (a new screen sliding in). */}
+              for the frames the picture takes to load (a new screen sliding in).
+              onLoadEnd also fires if it fails, so the cloud never loses its face. */}
           {bodyShown ? (
             <CloudFace
               mood={moment ?? mood}

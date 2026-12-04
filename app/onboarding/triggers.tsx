@@ -16,7 +16,7 @@ import {
   tacticChip,
 } from '@/store/logsStore'
 import { useOnboardingStore } from '@/store/onboardingStore'
-import { ONBOARDING_PLAN_LIMIT, planPrompt } from '@/utils/plans'
+import { onboardingPlanTriggers, planPrompt } from '@/utils/plans'
 import { useRouter } from 'expo-router'
 import React, { useRef } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -44,8 +44,7 @@ export default function Triggers() {
     if (on) cloud.current?.wiggle('happy')
   }
 
-  // The first picks, in the order they were tapped. "Other" has no moment to plan for.
-  const planFor = triggers.filter((t) => t !== 'other').slice(0, ONBOARDING_PLAN_LIMIT)
+  const planFor = onboardingPlanTriggers(triggers)
 
   return (
     <StepScreen

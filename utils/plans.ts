@@ -22,6 +22,28 @@ export type Plans = Partial<Record<CravingTrigger, Tactic>>
 /** How many triggers get a plan in onboarding: the user's top ones. */
 export const ONBOARDING_PLAN_LIMIT = 3
 
+/**
+ * The triggers that get a plan row in onboarding: the first picks, in the
+ * order they were tapped. "Other" has no moment to plan for.
+ */
+export function onboardingPlanTriggers(triggers: readonly CravingTrigger[]): CravingTrigger[] {
+  return triggers.filter((t) => t !== 'other').slice(0, ONBOARDING_PLAN_LIMIT)
+}
+
+/**
+ * The plans onboarding keeps: one per trigger that has a plan row now. A plan
+ * made earlier for a trigger that was un-picked, or pushed past the first
+ * picks, is not on the screen any more, so it is neither pledged nor saved.
+ */
+export function onboardingPlans(triggers: readonly CravingTrigger[], plans: Plans): Plans {
+  const out: Plans = {}
+  for (const t of onboardingPlanTriggers(triggers)) {
+    const tactic = plans[t]
+    if (tactic) out[t] = tactic
+  }
+  return out
+}
+
 /** "When stress hits, I'll take a walk." */
 export function planSentence(trigger: CravingTrigger, tactic: Tactic): string {
   return `When ${triggerInfo(trigger).moment}, I'll ${TACTIC_ACTION[tactic]}.`

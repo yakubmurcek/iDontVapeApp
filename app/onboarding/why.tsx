@@ -63,7 +63,8 @@ export default function Why() {
             selected={motivation === s}
             onPress={() => {
               setMotivation(s)
-              cloud.current?.nod('soft')
+              // The first reason gets its nod from the effect above.
+              if (hasReason) cloud.current?.nod('soft')
             }}
           />
         ))}

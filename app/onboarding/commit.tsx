@@ -27,7 +27,7 @@ import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Burst } from '@/components/ui/Burst'
 import { Colors, Night, Radius, Rounded } from '@/constants/Colors'
-import { type CravingTrigger, useLogsStore } from '@/store/logsStore'
+import { useLogsStore } from '@/store/logsStore'
 import { useOnboardingHandoffStore } from '@/store/onboardingHandoffStore'
 import { useOnboardingStore } from '@/store/onboardingStore'
 import { DEFAULT_REMINDER_TIME, useSettingsStore } from '@/store/settingsStore'
@@ -39,10 +39,10 @@ import { deviceCurrency } from '@/utils/locale'
 import { parseTimeString } from '@/utils/notificationPlan'
 import { requestPermissions } from '@/utils/notifications'
 import { syncNotifications } from '@/utils/notificationSync'
-import { ONBOARDING_PLAN_LIMIT, planSentence } from '@/utils/plans'
+import { onboardingPlanTriggers, onboardingPlans, planSentence } from '@/utils/plans'
 import { MS_PER_DAY, localDateKey } from '@/utils/quit'
 import * as Haptics from 'expo-haptics'
-import { useRouter } from 'expo-router'
+import { useNavigation, useRouter } from 'expo-router'
 import { BellRing, Gift, Moon, type LucideIcon } from 'lucide-react-native'
 import React, { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -66,6 +66,12 @@ export default function Commit() {
   const cloud = useRef<CloudBuddyHandle>(null)
   const remindCloud = useRef<CloudBuddyHandle>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const navigation = useNavigation()
+  // Once they're in there is no way back, not even a swipe: the cheer's
+  // timer would flip a screen that is already sliding away.
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !committed })
+  }, [navigation, committed])
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current)
@@ -76,13 +82,11 @@ export default function Commit() {
   const evening = parseTimeString(reminderTime)
   const nudgeMin = riskWindow ? Math.max(riskWindow.start * 60 - 30, 6 * 60) : null
 
-  // The plans they made on the triggers step, in the order they picked.
-  const planLines = triggers
-    .flatMap((t) => {
-      const tactic = plans[t]
-      return tactic ? [planSentence(t, tactic)] : []
-    })
-    .slice(0, ONBOARDING_PLAN_LIMIT)
+  // The plans they made on the triggers step, as that screen shows them.
+  const planLines = onboardingPlanTriggers(triggers).flatMap((t) => {
+    const tactic = plans[t]
+    return tactic ? [planSentence(t, tactic)] : []
+  })
 
   const commit = () => {
     if (committed) return
@@ -120,10 +124,8 @@ export default function Commit() {
       currency: draft.currency ?? deviceCurrency(),
       motivation: draft.motivation,
       triggers: draft.triggers,
-      // Only plans for triggers still picked (one can be un-picked after).
-      plans: Object.fromEntries(
-        Object.entries(draft.plans).filter(([t]) => draft.triggers.includes(t as CravingTrigger)),
-      ),
+      // Only the plans the triggers screen still shows (and the pledge read out).
+      plans: onboardingPlans(draft.triggers, draft.plans),
       riskWindow: draft.riskWindow,
     })
     if (committed) {
@@ -160,6 +162,7 @@ export default function Commit() {
         continueDisabled={committed}
         onSkip={() => setPhase('remind')}
         skipHidden={committed}
+        hideBack={committed}
         hideCloud
       >
         <Animated.View
@@ -214,7 +217,9 @@ export default function Commit() {
       cloudRef={remindCloud}
       cloudMood={committed ? 'happy' : 'calm'}
     >
+      {/* Keyed: unkeyed, React would reuse the pledge's view and skip the fade-in. */}
       <Animated.View
+        key="remind"
         entering={FadeInDown.duration(400)}
         style={styles.list}
       >
