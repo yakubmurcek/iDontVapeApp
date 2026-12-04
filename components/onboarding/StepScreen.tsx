@@ -25,6 +25,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -84,6 +85,9 @@ export function StepScreen({
   const router = useRouter()
   // Earlier steps stay mounted under this one: their clouds rest.
   const focused = useIsFocused()
+  // Large accessibility text: the cloud goes above the question, so the
+  // question keeps the full width (as on the Extra help screen).
+  const stacked = useWindowDimensions().fontScale > 1.5
   const index = ONBOARDING_STEPS.indexOf(step)
   const progress = (index + 1) / ONBOARDING_STEPS.length
   const eventStep = analyticsStep ?? step
@@ -136,9 +140,10 @@ export function StepScreen({
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.titleRow}>
+          {/* The title stays first for VoiceOver; column-reverse draws the cloud above it. */}
+          <View style={[styles.titleRow, stacked && styles.titleStacked]}>
             <Text
-              style={[styles.title, styles.flex]}
+              style={[styles.title, !stacked && styles.flex]}
               accessibilityRole="header"
             >
               {title}
@@ -211,6 +216,7 @@ const styles = StyleSheet.create({
   fill: { height: '100%', backgroundColor: Colors.accent, borderRadius: Radius.pill },
   body: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  titleStacked: { flexDirection: 'column-reverse', alignItems: 'flex-start' },
   title: { ...Rounded, color: Colors.text, fontSize: 32, fontWeight: '800', lineHeight: 38 },
   subtitle: { color: Colors.textMuted, fontSize: 16, lineHeight: 23, marginTop: 10 },
   content: { marginTop: 28 },
