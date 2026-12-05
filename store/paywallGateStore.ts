@@ -32,6 +32,18 @@ interface PaywallGateState {
   paywallPresented: boolean
   /** The recovery timeout elapsed with no wall on screen — recovery UI showing. */
   gateTimedOut: boolean
+  /**
+   * The user closed the wall without buying ("Not now"). The dashboard shows
+   * the locked Today with "See plans" instead of a spinner, and the recovery
+   * timer stays off. In memory like everything here, so the next cold start
+   * shows the wall again.
+   */
+  paywallDeclined: boolean
+  /**
+   * Set by "See plans" so the wall it brings back is labelled `see_plans` in
+   * analytics. Read-and-cleared when the placement is registered.
+   */
+  reopenRequested: boolean
   /** Bumped by `retry()` to re-run the resolve effect and re-query Superwall. */
   retryToken: number
   /**
@@ -52,6 +64,12 @@ interface PaywallGateState {
   markResolved: () => void
   /** Driven by the placement's onPresent/onDismiss lifecycle callbacks. */
   setPaywallPresented: (presented: boolean) => void
+  /** The wall closed on the user's "Not now" (see utils/paywallGate.ts isWallDeclined). */
+  markDeclined: () => void
+  /** "See plans" on the locked Today: run the gate again, which brings the wall back. */
+  seePlans: () => void
+  /** Read-and-clear, so only the wall "See plans" brought back carries its label. */
+  consumeReopen: () => boolean
   markTimedOut: () => void
   retry: () => void
   setPendingRoute: (route: string | null) => void
@@ -66,6 +84,8 @@ const initialState = {
   entitlementResolved: false,
   paywallPresented: false,
   gateTimedOut: false,
+  paywallDeclined: false,
+  reopenRequested: false,
   retryToken: 0,
   pendingRoute: null,
   unlockedBy: null,
@@ -75,7 +95,14 @@ export const usePaywallGateStore = create<PaywallGateState>((set, get) => ({
   ...initialState,
 
   unlock: (reason = 'entitlement') =>
-    set({ isLocked: false, gateTimedOut: false, entitlementResolved: true, unlockedBy: reason }),
+    set({
+      isLocked: false,
+      gateTimedOut: false,
+      paywallDeclined: false,
+      reopenRequested: false,
+      entitlementResolved: true,
+      unlockedBy: reason,
+    }),
 
   relock: () =>
     set((state) => ({
@@ -84,6 +111,8 @@ export const usePaywallGateStore = create<PaywallGateState>((set, get) => ({
       entitlementResolved: false,
       paywallPresented: false,
       gateTimedOut: false,
+      paywallDeclined: false,
+      reopenRequested: false,
       retryToken: state.retryToken + 1,
     })),
 
@@ -91,9 +120,34 @@ export const usePaywallGateStore = create<PaywallGateState>((set, get) => ({
 
   // A wall arriving late (slow network, after the recovery UI already showed)
   // clears the timeout state too, so the user isn't left with a stale error
-  // sitting behind the paywall.
+  // sitting behind the paywall. A wall on screen also ends a "Not now", so the
+  // See plans state never sits stale under a live paywall.
   setPaywallPresented: (presented) =>
-    set(presented ? { paywallPresented: true, gateTimedOut: false } : { paywallPresented: false }),
+    set(
+      presented
+        ? { paywallPresented: true, gateTimedOut: false, paywallDeclined: false }
+        : { paywallPresented: false },
+    ),
+
+  markDeclined: () => set({ paywallPresented: false, paywallDeclined: true, gateTimedOut: false }),
+
+  // Clearing `entitlementResolved` re-runs the resolve effect, which reads the
+  // live entitlement: someone who bought meanwhile (another device, a late
+  // Ask to Buy approval) is let in, anyone else gets the wall again. Never a
+  // different or discounted offer after a close (App Review Guideline 5.6).
+  seePlans: () =>
+    set({
+      paywallDeclined: false,
+      reopenRequested: true,
+      entitlementResolved: false,
+      gateTimedOut: false,
+    }),
+
+  consumeReopen: () => {
+    const reopen = get().reopenRequested
+    if (reopen) set({ reopenRequested: false })
+    return reopen
+  },
 
   markTimedOut: () => set({ gateTimedOut: true }),
 
@@ -106,6 +160,7 @@ export const usePaywallGateStore = create<PaywallGateState>((set, get) => ({
       gateTimedOut: false,
       entitlementResolved: false,
       paywallPresented: false,
+      paywallDeclined: false,
       retryToken: state.retryToken + 1,
     })),
 

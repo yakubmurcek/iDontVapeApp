@@ -21,6 +21,10 @@
  *   - UNKNOWN waits. If it never resolves, `GATE_RESOLVE_TIMEOUT_MS` arms the
  *     recovery UI (retry + restore) so a real subscriber offline on a fresh
  *     install isn't bricked behind a spinner.
+ *   - "Not now" (the wall closed without buying, see `isWallDeclined`) keeps
+ *     the app locked and shows the locked Today with "See plans", which runs
+ *     this check again and brings the same wall back. It never offers anything
+ *     else, and it lasts until the next cold start, which shows the wall again.
  *
  * Free window: for the first 72 hours after onboarding (utils/quit.ts
  * FREE_WINDOW_HOURS) a non-subscriber is let in without the placement being
@@ -39,11 +43,15 @@ import { useOnboardingHandoffStore } from '@/store/onboardingHandoffStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { useUserStore } from '@/store/userStore'
 import {
+  DEV_DECLINE_DELAY_MS,
   GATE_RESOLVE_TIMEOUT_MS,
   decideGateWithFreeWindow,
   entitlementsToStatus,
   isDevGateBypass,
+  isDevGateDeclined,
+  isWallDeclined,
   revealDelayMs,
+  shouldArmRecovery,
 } from '@/utils/paywallGate'
 import { freeWindowEndsAt, isInFreeWindow } from '@/utils/quit'
 import { type Href, useRouter } from 'expo-router'
@@ -59,29 +67,57 @@ export function usePaywallGate() {
   const isLocked = usePaywallGateStore((state) => state.isLocked)
   const entitlementResolved = usePaywallGateStore((state) => state.entitlementResolved)
   const paywallPresented = usePaywallGateStore((state) => state.paywallPresented)
+  const paywallDeclined = usePaywallGateStore((state) => state.paywallDeclined)
   const retryToken = usePaywallGateStore((state) => state.retryToken)
   const unlock = usePaywallGateStore((state) => state.unlock)
   const markResolved = usePaywallGateStore((state) => state.markResolved)
   const markTimedOut = usePaywallGateStore((state) => state.markTimedOut)
   const setPaywallPresented = usePaywallGateStore((state) => state.setPaywallPresented)
+  const markDeclined = usePaywallGateStore((state) => state.markDeclined)
   const unlockedBy = usePaywallGateStore((state) => state.unlockedBy)
   const relock = usePaywallGateStore((state) => state.relock)
   const onboardedAt = useUserStore((state) => state.onboardedAt)
   const hasCompletedOnboarding = useUserStore((state) => state.hasCompletedOnboarding)
   const userHydrated = useUserHydrated()
 
+  const dismissWall = useSuperwall((state) => state.dismiss)
+
   const onGateError = useCallback((err: unknown) => {
     if (__DEV__) console.warn('[paywall] gate error (staying locked):', err)
   }, [])
 
+  // Dev only (EXPO_PUBLIC_DEV_GATE_DECLINED=1): close the first wall of the
+  // session by code, so it takes the same onDismiss path as a "Not now" tap
+  // while the Superwall paywall has no close button yet. The wall that
+  // "See plans" brings back stays up.
+  const devDeclineDoneRef = useRef(false)
+  const devDeclineTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const closeWallForDev = useCallback(() => {
+    if (!isDevGateDeclined(__DEV__, process.env.EXPO_PUBLIC_DEV_GATE_DECLINED)) return
+    if (devDeclineDoneRef.current) return
+    devDeclineDoneRef.current = true
+    devDeclineTimerRef.current = setTimeout(() => {
+      dismissWall().catch(onGateError)
+    }, DEV_DECLINE_DELAY_MS)
+  }, [dismissWall, onGateError])
+
   const { registerPlacement } = useTrackedPlacement({
     onError: onGateError,
     // Track whether the wall is genuinely on screen — that, not our intent to
-    // show it, is what the recovery timer keys off. A dismiss (which a properly
-    // Gated paywall shouldn't allow, but we don't assume it) re-arms recovery
-    // rather than stranding the user on a blurred screen with no controls.
-    onPresent: () => setPaywallPresented(true),
-    onDismiss: () => setPaywallPresented(false),
+    // show it, is what the recovery timer keys off. "Not now" leaves the user
+    // on the locked Today with "See plans" and no timer. Any other close (a
+    // purchase or restore grantAccess could not confirm, a wall that failed to
+    // load) re-arms recovery rather than stranding the user on a blurred
+    // screen with no controls.
+    onPresent: () => {
+      setPaywallPresented(true)
+      closeWallForDev()
+    },
+    onDismiss: (info, result) => {
+      if (__DEV__) console.info('[paywall] wall closed:', result.type, info.closeReason)
+      if (isWallDeclined(result, info.closeReason)) markDeclined()
+      else setPaywallPresented(false)
+    },
   })
 
   // The reveal timer is cleared only on unmount, so a later subscriptionStatus
@@ -90,6 +126,7 @@ export function usePaywallGate() {
   useEffect(
     () => () => {
       if (revealTimerRef.current) clearTimeout(revealTimerRef.current)
+      if (devDeclineTimerRef.current) clearTimeout(devDeclineTimerRef.current)
     },
     [],
   )
@@ -149,10 +186,16 @@ export function usePaywallGate() {
       return
     }
 
+    // Analytics only: tells the wall "See plans" brought back apart from the
+    // one a launch shows.
+    const trigger = usePaywallGateStore.getState().consumeReopen()
+      ? 'see_plans'
+      : 'onboarding_complete'
+
     revealTimerRef.current = setTimeout(() => {
       void registerPlacement({
         placement: PAYWALL_PLACEMENTS.onboarding,
-        trigger: 'onboarding_complete',
+        trigger,
         feature: () => {
           void grantAccess()
         },
@@ -215,12 +258,13 @@ export function usePaywallGate() {
   // covers the case that guard missed: entitlement resolves INACTIVE, we try to
   // present, and the presentation never lands. Fail-closed is correct there, but
   // without this the user is locked out with no retry and no restore — including
-  // a real subscriber whose receipt hasn't synced yet.
+  // a real subscriber whose receipt hasn't synced yet. After "Not now" it stays
+  // off: the user chose the locked Today, and "See plans" re-arms it.
   useEffect(() => {
-    if (!isLocked || paywallPresented) return
+    if (!shouldArmRecovery({ isLocked, paywallPresented, paywallDeclined })) return
     const timer = setTimeout(markTimedOut, GATE_RESOLVE_TIMEOUT_MS)
     return () => clearTimeout(timer)
-  }, [isLocked, paywallPresented, retryToken, markTimedOut])
+  }, [isLocked, paywallPresented, paywallDeclined, retryToken, markTimedOut])
 
   // Retry has to actually re-query Superwall. Resetting local state alone left
   // the user restarting the same countdown forever, and `refresh()` only re-reads

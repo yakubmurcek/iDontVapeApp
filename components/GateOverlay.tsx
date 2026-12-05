@@ -2,7 +2,9 @@
  * Blur over the home screen while the paywall gate is locked. Blocks touches;
  * the content underneath is hidden from screen readers by the caller.
  * After the recovery timeout it offers Try again and Restore Purchases, so a
- * subscriber who is offline on a fresh install is never stuck.
+ * subscriber who is offline on a fresh install is never stuck. After "Not now"
+ * on the wall it shows the locked Today with "See plans", which brings the
+ * same wall back.
  */
 import { Button } from '@/components/ui/Button'
 import { Colors } from '@/constants/Colors'
@@ -16,10 +18,50 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 export function GateOverlay() {
   const isLocked = usePaywallGateStore((s) => s.isLocked)
   const gateTimedOut = usePaywallGateStore((s) => s.gateTimedOut)
+  const paywallDeclined = usePaywallGateStore((s) => s.paywallDeclined)
+  const seePlans = usePaywallGateStore((s) => s.seePlans)
   const { retry } = useGateRecoveryActions()
   const { restore, restoring } = useRestorePurchases()
 
   if (!isLocked) return null
+
+  let content: React.ReactNode
+  if (gateTimedOut) {
+    content = (
+      <View style={styles.box}>
+        <Text style={styles.text}>
+          We couldn&apos;t check your subscription. Check your connection and try again.
+        </Text>
+        <Button
+          title="Try again"
+          onPress={retry}
+        />
+        <Button
+          title="Restore Purchases"
+          variant="secondary"
+          onPress={() => void restore()}
+          loading={restoring}
+        />
+      </View>
+    )
+  } else if (paywallDeclined) {
+    content = (
+      <View style={styles.box}>
+        <Text style={styles.text}>Your days stay saved on your phone.</Text>
+        <Button
+          title="See plans"
+          onPress={seePlans}
+        />
+      </View>
+    )
+  } else {
+    content = (
+      <ActivityIndicator
+        size="small"
+        color={Colors.accent}
+      />
+    )
+  }
 
   return (
     <BlurView
@@ -28,28 +70,7 @@ export function GateOverlay() {
       experimentalBlurMethod="dimezisBlurView"
       style={styles.overlay}
     >
-      {gateTimedOut ? (
-        <View style={styles.box}>
-          <Text style={styles.text}>
-            We couldn&apos;t check your subscription. Check your connection and try again.
-          </Text>
-          <Button
-            title="Try again"
-            onPress={retry}
-          />
-          <Button
-            title="Restore Purchases"
-            variant="secondary"
-            onPress={() => void restore()}
-            loading={restoring}
-          />
-        </View>
-      ) : (
-        <ActivityIndicator
-          size="small"
-          color={Colors.accent}
-        />
-      )}
+      {content}
     </BlurView>
   )
 }

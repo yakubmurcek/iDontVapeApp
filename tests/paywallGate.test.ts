@@ -9,8 +9,11 @@ import {
   decideGateAction,
   entitlementsToStatus,
   isDevGateBypass,
+  isDevGateDeclined,
   isGateHostPath,
+  isWallDeclined,
   revealDelayMs,
+  shouldArmRecovery,
   shouldRedirectToGate,
 } from '../utils/paywallGate'
 
@@ -23,6 +26,55 @@ describe('isDevGateBypass', () => {
     expect(isDevGateBypass(true, '1')).toBe(true)
     expect(isDevGateBypass(true, undefined)).toBe(false)
     expect(isDevGateBypass(true, 'true')).toBe(false)
+  })
+})
+
+describe('isDevGateDeclined', () => {
+  it('never closes the wall by code in a release bundle, even with the flag set', () => {
+    expect(isDevGateDeclined(false, '1')).toBe(false)
+  })
+
+  it('closes it in development only when the flag is exactly "1"', () => {
+    expect(isDevGateDeclined(true, '1')).toBe(true)
+    expect(isDevGateDeclined(true, undefined)).toBe(false)
+    expect(isDevGateDeclined(true, 'true')).toBe(false)
+  })
+})
+
+describe('isWallDeclined', () => {
+  it('reads a close without buying as "Not now"', () => {
+    expect(isWallDeclined({ type: 'declined' }, 'manualClose')).toBe(true)
+    // A close button on some SDK versions, and a close by code.
+    expect(isWallDeclined({ type: 'declined' }, 'systemLogic')).toBe(true)
+  })
+
+  it('never sends a buyer to the plans, even if their entitlement lags', () => {
+    expect(
+      isWallDeclined({ type: 'purchased', productId: 'subscription_annual_1' }, 'systemLogic'),
+    ).toBe(false)
+    expect(isWallDeclined({ type: 'restored' }, 'systemLogic')).toBe(false)
+  })
+
+  it('does not count a wall that failed to load or made way for another paywall', () => {
+    expect(isWallDeclined({ type: 'declined' }, 'webViewFailedToLoad')).toBe(false)
+    expect(isWallDeclined({ type: 'declined' }, 'forNextPaywall')).toBe(false)
+  })
+})
+
+describe('shouldArmRecovery', () => {
+  const locked = { isLocked: true, paywallPresented: false, paywallDeclined: false }
+
+  it('arms while locked with no wall on screen', () => {
+    expect(shouldArmRecovery(locked)).toBe(true)
+  })
+
+  it('stays off after "Not now", so the answer never turns into an error', () => {
+    expect(shouldArmRecovery({ ...locked, paywallDeclined: true })).toBe(false)
+  })
+
+  it('stays off behind a live wall and once unlocked', () => {
+    expect(shouldArmRecovery({ ...locked, paywallPresented: true })).toBe(false)
+    expect(shouldArmRecovery({ ...locked, isLocked: false })).toBe(false)
   })
 })
 
@@ -110,6 +162,8 @@ describe('usePaywallGateStore', () => {
     expect(state.isLocked).toBe(true)
     expect(state.entitlementResolved).toBe(false)
     expect(state.gateTimedOut).toBe(false)
+    expect(state.paywallDeclined).toBe(false) // a cold start shows the wall again
+    expect(state.reopenRequested).toBe(false)
   })
 
   it('unlock clears the lock, the timeout UI and marks the gate resolved', () => {
@@ -161,6 +215,57 @@ describe('usePaywallGateStore', () => {
     const state = usePaywallGateStore.getState()
     expect(state.paywallPresented).toBe(false)
     expect(state.isLocked).toBe(true)
+  })
+
+  it('"Not now" keeps the app locked and clears a pending error', () => {
+    usePaywallGateStore.getState().markResolved()
+    usePaywallGateStore.getState().setPaywallPresented(true)
+    usePaywallGateStore.getState().markDeclined()
+    const state = usePaywallGateStore.getState()
+    expect(state.isLocked).toBe(true)
+    expect(state.paywallDeclined).toBe(true)
+    expect(state.paywallPresented).toBe(false)
+    expect(state.gateTimedOut).toBe(false)
+    expect(state.entitlementResolved).toBe(true) // the wall does not jump straight back
+  })
+
+  it('"See plans" runs the gate again, still locked, labelled for analytics once', () => {
+    usePaywallGateStore.getState().markResolved()
+    usePaywallGateStore.getState().markDeclined()
+    usePaywallGateStore.getState().seePlans()
+    const state = usePaywallGateStore.getState()
+    expect(state.isLocked).toBe(true) // only a real entitlement unlocks
+    expect(state.paywallDeclined).toBe(false) // re-arms recovery if the wall never lands
+    expect(state.entitlementResolved).toBe(false) // lets the resolve effect run again
+    expect(usePaywallGateStore.getState().consumeReopen()).toBe(true)
+    expect(usePaywallGateStore.getState().consumeReopen()).toBe(false)
+  })
+
+  it('a wall on screen ends "Not now", so See plans never sits under a live paywall', () => {
+    usePaywallGateStore.getState().markDeclined()
+    usePaywallGateStore.getState().setPaywallPresented(true)
+    expect(usePaywallGateStore.getState().paywallDeclined).toBe(false)
+  })
+
+  it('unlock, relock and retry all leave the "Not now" state', () => {
+    const store = usePaywallGateStore.getState()
+    store.markDeclined()
+    store.seePlans()
+    store.markDeclined()
+    store.unlock()
+    expect(usePaywallGateStore.getState().paywallDeclined).toBe(false)
+    expect(usePaywallGateStore.getState().reopenRequested).toBe(false)
+
+    store.relock()
+    store.markDeclined()
+    store.seePlans()
+    store.relock()
+    expect(usePaywallGateStore.getState().paywallDeclined).toBe(false)
+    expect(usePaywallGateStore.getState().reopenRequested).toBe(false)
+
+    store.markDeclined()
+    store.retry()
+    expect(usePaywallGateStore.getState().paywallDeclined).toBe(false)
   })
 
   it('retry bumps a distinct token each time so repeated attempts re-fire', () => {
