@@ -53,6 +53,19 @@ section{padding-top:26px}
 .here{display:inline-block;background:var(--you);color:#fff;font:700 11px Inter;padding:1px 7px;border-radius:999px;margin-top:4px}
 .do{background:var(--night);color:#fff;border-radius:18px;padding:18px;margin-top:14px}
 .do h3{font-size:20px;margin-bottom:4px}.do p{margin:2px 0}.do .say{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;margin-top:10px;font-weight:700}
+.idea-top{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.idea-top .ring{flex:none}
+.idea-top b{font:800 20px "Baloo 2"}.idea-top span{display:block;font-size:13px;color:var(--mute)}
+.groups{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.grp h3{font-size:17px;margin-bottom:8px}
+.ideas{display:flex;flex-wrap:wrap;gap:6px}
+.idea{font-size:14px;padding:4px 10px;border-radius:10px;background:var(--soft)}
+.idea.b{background:color-mix(in srgb,var(--done) 20%,transparent)}.idea.b::after{content:" ✓";color:var(--done);font-weight:800}
+.idea.p{background:color-mix(in srgb,var(--todo) 20%,transparent)}
+.idea.n{background:transparent;border:1.5px dashed var(--line)}
+.slot{border:2px dashed var(--you);border-radius:14px;padding:12px;text-align:center;font-weight:700;margin-top:10px}
+.slot small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+@media (max-width:640px){.groups{grid-template-columns:1fr}}
 @media (max-width:640px){.top nav{margin-left:0;width:100%}.top nav a{flex:1;text-align:center;font-size:13px;padding:6px 4px}
 .stats{grid-template-columns:repeat(2,1fr)}.months{gap:3px;height:130px}.mcol .lbl,.mcol .h{font-size:10px}
 .mon{grid-template-columns:1fr;gap:4px}.mon .when{display:flex;gap:8px;align-items:baseline}.mon .when small{display:inline}
@@ -60,7 +73,7 @@ section{padding-top:26px}
 .gate .dot{margin:0}.gate:not(:last-child)::after{top:46px;left:21px;width:4px;height:100%}.gate h3{margin-top:4px}}
 </style></head><body>
 <header class="top"><div class="in"><img src="data:image/jpeg;base64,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" alt=""><div class="name">I Don't Vape<small>Progress report · Jan 28 → Dec 4, 2026</small></div>
-<nav><a href="#summary">1 Where you are</a><a href="#months">2 What you built</a></nav></div></header>
+<nav><a href="#summary">1 Where you are</a><a href="#months">2 What you built</a><a href="#ideas">3 Brainstorm</a></nav></div></header>
 <div class="wrap">
 
 <section id="summary"><div class="sh"><span class="n">1</span><h2>Where you are</h2></div>
@@ -93,6 +106,20 @@ section{padding-top:26px}
 <p class="tiny">Bar = commits that month. Hours are estimated from commit times.</p></div>
 <div class="feed" id="feed"></div>
 </section>
+<section id="ideas"><div class="sh"><span class="n">3</span><h2>Brainstorm</h2></div>
+<div class="card">
+<div class="idea-top"><svg class="ring" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--done)" stroke-width="8" stroke-linecap="round" stroke-dasharray="125.7 163.4" transform="rotate(-90 32 32)"/><text x="32" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">8/13</text></svg>
+<div><b>8 of your 13 June ideas are already in the app.</b><span>2 more are started. The rest wait below.</span></div></div>
+<div class="groups">
+<div class="grp"><h3>🆘 Get through a craving</h3><div class="ideas"><span class="idea b">Craving trigger log</span><span class="idea b">Craving first aid</span><span class="idea b">Coping plans</span><span class="idea b">Your "why" card</span><span class="idea p">Predict cravings 🟡</span></div></div>
+<div class="grp"><h3>🔁 Keep going after a slip</h3><div class="ideas"><span class="idea b">Slip repair</span><span class="idea b">Streak freeze</span><span class="idea b">Cravings beaten count</span><span class="idea b">Day 1 "I'm in"</span><span class="idea n">Cut-down mode</span></div></div>
+<div class="grp"><h3>📣 Grow and share</h3><div class="ideas"><span class="idea n">"Your year" recap</span><span class="idea n">Home screen widget</span><span class="idea n">SOS on the lock screen</span><span class="idea n">A buddy sees your days</span></div></div>
+<div class="grp"><h3>✨ Look and body</h3><div class="ideas"><span class="idea n">Breath bubble look</span><span class="idea n">"Taste and smell are back"</span><span class="idea p">Quit medicine 🟡</span><span class="idea n">Steps for days 8–21</span></div></div>
+</div>
+<div class="legend" style="margin-top:12px"><span><span class="sw" style="background:var(--done)"></span>in the app</span><span><span class="sw" style="background:var(--todo)"></span>started</span><span><span class="sw" style="border:1.5px dashed var(--mute)"></span>idea</span></div>
+<div class="slot">📸 Your paper mind map goes here<small>Send me a photo or just talk. I sort every idea into these groups.</small></div>
+</div></section>
+
 <p class="tiny">Source: the app's code history, the remake plan and its log, App Store Connect as of Dec 4, 2026.</p>
 
 

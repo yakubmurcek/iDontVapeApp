@@ -53,6 +53,19 @@ section{padding-top:26px}
 .here{display:inline-block;background:var(--you);color:#fff;font:700 11px Inter;padding:1px 7px;border-radius:999px;margin-top:4px}
 .do{background:var(--night);color:#fff;border-radius:18px;padding:18px;margin-top:14px}
 .do h3{font-size:20px;margin-bottom:4px}.do p{margin:2px 0}.do .say{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;margin-top:10px;font-weight:700}
+.idea-top{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.idea-top .ring{flex:none}
+.idea-top b{font:800 20px "Baloo 2"}.idea-top span{display:block;font-size:13px;color:var(--mute)}
+.groups{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.grp h3{font-size:17px;margin-bottom:8px}
+.ideas{display:flex;flex-wrap:wrap;gap:6px}
+.idea{font-size:14px;padding:4px 10px;border-radius:10px;background:var(--soft)}
+.idea.b{background:color-mix(in srgb,var(--done) 20%,transparent)}.idea.b::after{content:" ✓";color:var(--done);font-weight:800}
+.idea.p{background:color-mix(in srgb,var(--todo) 20%,transparent)}
+.idea.n{background:transparent;border:1.5px dashed var(--line)}
+.slot{border:2px dashed var(--you);border-radius:14px;padding:12px;text-align:center;font-weight:700;margin-top:10px}
+.slot small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+@media (max-width:640px){.groups{grid-template-columns:1fr}}
 @media (max-width:640px){.top nav{margin-left:0;width:100%}.top nav a{flex:1;text-align:center;font-size:13px;padding:6px 4px}
 .stats{grid-template-columns:repeat(2,1fr)}.months{gap:3px;height:130px}.mcol .lbl,.mcol .h{font-size:10px}
 .mon{grid-template-columns:1fr;gap:4px}.mon .when{display:flex;gap:8px;align-items:baseline}.mon .when small{display:inline}
@@ -60,7 +73,7 @@ section{padding-top:26px}
 .gate .dot{margin:0}.gate:not(:last-child)::after{top:46px;left:21px;width:4px;height:100%}.gate h3{margin-top:4px}}
 </style></head><body>
 <header class="top"><div class="in"><img src="{{icon}}" alt=""><div class="name">I Don't Vape<small>Progress report · Jan 28 → Dec 4, 2026</small></div>
-<nav><a href="#summary">1 Where you are</a><a href="#months">2 What you built</a></nav></div></header>
+<nav><a href="#summary">1 Where you are</a><a href="#months">2 What you built</a><a href="#ideas">3 Brainstorm</a></nav></div></header>
 <div class="wrap">
 
 <section id="summary"><div class="sh"><span class="n">1</span><h2>Where you are</h2></div>
@@ -93,6 +106,20 @@ section{padding-top:26px}
 <p class="tiny">Bar = commits that month. Hours are estimated from commit times.</p></div>
 <div class="feed" id="feed"></div>
 </section>
+<section id="ideas"><div class="sh"><span class="n">3</span><h2>Brainstorm</h2></div>
+<div class="card">
+<div class="idea-top"><svg class="ring" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--done)" stroke-width="8" stroke-linecap="round" stroke-dasharray="125.7 163.4" transform="rotate(-90 32 32)"/><text x="32" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">8/13</text></svg>
+<div><b>8 of your 13 June ideas are already in the app.</b><span>2 more are started. The rest wait below.</span></div></div>
+<div class="groups">
+<div class="grp"><h3>🆘 Get through a craving</h3><div class="ideas"><span class="idea b">Craving trigger log</span><span class="idea b">Craving first aid</span><span class="idea b">Coping plans</span><span class="idea b">Your "why" card</span><span class="idea p">Predict cravings 🟡</span></div></div>
+<div class="grp"><h3>🔁 Keep going after a slip</h3><div class="ideas"><span class="idea b">Slip repair</span><span class="idea b">Streak freeze</span><span class="idea b">Cravings beaten count</span><span class="idea b">Day 1 "I'm in"</span><span class="idea n">Cut-down mode</span></div></div>
+<div class="grp"><h3>📣 Grow and share</h3><div class="ideas"><span class="idea n">"Your year" recap</span><span class="idea n">Home screen widget</span><span class="idea n">SOS on the lock screen</span><span class="idea n">A buddy sees your days</span></div></div>
+<div class="grp"><h3>✨ Look and body</h3><div class="ideas"><span class="idea n">Breath bubble look</span><span class="idea n">"Taste and smell are back"</span><span class="idea p">Quit medicine 🟡</span><span class="idea n">Steps for days 8–21</span></div></div>
+</div>
+<div class="legend" style="margin-top:12px"><span><span class="sw" style="background:var(--done)"></span>in the app</span><span><span class="sw" style="background:var(--todo)"></span>started</span><span><span class="sw" style="border:1.5px dashed var(--mute)"></span>idea</span></div>
+<div class="slot">📸 Your paper mind map goes here<small>Send me a photo or just talk. I sort every idea into these groups.</small></div>
+</div></section>
+
 <p class="tiny">Source: the app's code history, the remake plan and its log, App Store Connect as of Dec 4, 2026.</p>
 
 
