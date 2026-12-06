@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I Don't Vape: mapa postupu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f2fb;--card:#fff;--ink:#1d1838;--mute:#6b6688;--line:#e3dff3;--done:#2fbf8f;--todo:#f2a43a;--you:#7b5cff;--night:#1f1a4a;--soft:#efeaff}
+@media (prefers-color-scheme:dark){:root{--bg:#120f2b;--card:#1d1940;--ink:#f1eeff;--mute:#a9a3cc;--line:#2e2960;--soft:#262056}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Baloo 2",Inter,sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px 60px}
+.hero{background:linear-gradient(160deg,#2a2370,#4b3aa8 60%,#7b5cff);color:#fff;padding:28px 16px 22px;border-radius:0 0 28px 28px}
+.hero .in{max-width:1000px;margin:0 auto;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.hero img{width:96px;border-radius:22px}
+.hero h1{font-size:34px}.hero p{margin:4px 0 0;opacity:.85}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:1000px;margin:18px auto 0}
+.stat{background:rgba(255,255,255,.12);border-radius:16px;padding:10px 12px}
+.stat b{display:block;font:800 28px "Baloo 2",sans-serif}.stat span{font-size:13px;opacity:.85}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px auto 0;max-width:1000px}
+nav a{background:#fff;color:var(--night);text-decoration:none;font-weight:700;padding:6px 12px;border-radius:999px;font-size:14px}
+section{margin-top:34px}.sh{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.sh .n{background:var(--you);color:#fff;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 17px "Baloo 2"}
+.sh h2{font-size:26px}.lead{color:var(--mute);margin:-6px 0 14px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.tiny{font-size:12px;color:var(--mute)}
+/* mind map */
+#map svg{width:100%;height:auto;display:block}
+.branches{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:14px}
+.br h3{font-size:20px;display:flex;align-items:center;gap:8px}.br h3 .c{margin-left:auto;font:700 13px Inter;color:var(--mute)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0 10px}.bar i{display:block;height:100%;background:var(--done)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:4px 9px;border-radius:999px;background:var(--soft)}
+.chip.d{background:color-mix(in srgb,var(--done) 18%,transparent)}.chip.d::before{content:"✓ ";color:var(--done);font-weight:800}
+.chip.t{background:color-mix(in srgb,var(--todo) 20%,transparent)}.chip.t::before{content:"○ ";color:var(--todo);font-weight:800}
+.chip.w{background:color-mix(in srgb,var(--you) 20%,transparent)}.chip.w::before{content:"👆 ";}
+/* months */
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:170px;margin-top:6px}
+.mcol{text-decoration:none;color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer}
+.mcol .blob{width:100%;max-width:58px;border-radius:12px 12px 6px 6px;background:linear-gradient(#9c86ff,#7b5cff);position:relative}
+.mcol.zero .blob{background:var(--line);height:6px!important}
+.mcol .h{font:700 12px Inter;color:var(--mute);margin-bottom:3px}
+.mcol .lbl{font:700 12px Inter;margin-top:5px}
+.mcol.sel .blob{outline:3px solid var(--todo)}
+.feed{margin-top:16px;display:grid;gap:10px}
+.mon{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:start}
+.mon .when{font:800 20px "Baloo 2"}.mon .when small{display:block;font:600 12px Inter;color:var(--mute)}
+.wins{display:flex;flex-wrap:wrap;gap:6px}
+.win{background:var(--soft);border-radius:12px;padding:6px 10px;font-size:14px}
+.win.bad{background:color-mix(in srgb,#ff5d6c 18%,transparent)}
+.win.big{background:color-mix(in srgb,var(--done) 22%,transparent);font-weight:700}
+.mon.pause{opacity:.55}
+/* gallery */
+.gal{display:grid;gap:14px}.gal figure{margin:0}.gal img{width:100%;border-radius:14px;display:block}
+.gal figcaption{font-weight:700;margin:8px 2px 0}.gal figcaption span{font-weight:400;color:var(--mute);font-size:14px}
+.ba{display:grid;grid-template-columns:1fr;gap:10px}
+.ba .tag{display:inline-block;font:700 12px Inter;padding:3px 8px;border-radius:8px;margin-bottom:6px}
+.phones{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.phones img{border-radius:18px}
+/* road */
+.road{position:relative;padding:8px 0 4px}
+.gate{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:start;position:relative;padding-bottom:18px}
+.gate:not(:last-child)::after{content:"";position:absolute;left:25px;top:52px;bottom:0;width:4px;background:var(--line);border-radius:4px}
+.gate.ok:not(:last-child)::after{background:var(--done)}
+.dot{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:var(--line)}
+.gate.ok .dot{background:var(--done)}.gate.now .dot{background:var(--you);box-shadow:0 0 0 6px color-mix(in srgb,var(--you) 30%,transparent)}
+.gate h3{font-size:20px;margin-top:4px}.gate p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.here{display:inline-block;background:var(--you);color:#fff;font:700 12px Inter;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+/* brainstorm */
+.bs{border:2px dashed var(--you);background:transparent;text-align:center;padding:22px 16px}
+.bs svg{max-width:420px;width:100%}
+.do{background:var(--night);color:#fff;border-radius:22px;padding:20px;margin-top:34px}
+.do h2{font-size:24px;margin-bottom:6px}.do p{margin:4px 0;font-size:17px}.do .say{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:700}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mute);font-size:14px}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:28px}.months{gap:3px}.mcol .lbl{font-size:10px}.mcol .h{font-size:10px}.phones{grid-template-columns:repeat(2,1fr)}.mon{grid-template-columns:70px 1fr}}
+</style></head><body>
+<header class="hero"><div class="in"><img src="{{icon}}" alt="Ikona aplikace"><div><h1>I Don't Vape: mapa postupu</h1><p>Od prvního řádku 28. 1. 2026 po dnešek. Co je hotové, kam jdeš, co zbývá do App Store.</p></div></div>
+<div class="stats">
+<div class="stat"><b>38</b><span>📅 dní práce</span></div>
+<div class="stat"><b>~68 h</b><span>⏱️ odhad času</span></div>
+<div class="stat"><b>62</b><span>✅ dokončených změn</span></div>
+<div class="stat"><b>20</b><span>📱 buildů v TestFlightu</span></div>
+</div>
+<nav><a href="#map">1 🧠 Mapa</a><a href="#months">2 📅 Měsíce</a><a href="#look">3 ☁️ Jak to vypadá</a><a href="#road">4 🚀 Cesta k vydání</a><a href="#bs">5 💡 Brainstorm</a></nav>
+</header>
+<div class="wrap">
+
+<section id="map"><div class="sh"><span class="n">1</span><h2>🧠 Mapa aplikace</h2></div>
+<p class="lead">Zelená = hotovo. Oranžová = zbývá. Fialová = čeká na tebe.</p>
+<div class="card"><svg id="mm" viewBox="0 0 1000 560" role="img" aria-label="Myšlenková mapa aplikace"></svg>
+<p class="tiny">Kruh kolem větve = kolik z ní je hotové.</p></div>
+<div class="branches" id="brs"></div>
+</section>
+
+<section id="months"><div class="sh"><span class="n">2</span><h2>📅 Co přibylo každý měsíc</h2></div>
+<p class="lead">Výška sloupce = odhad hodin. Pod tím, co se ten měsíc reálně posunulo.</p>
+<div class="card"><div class="months" id="mbars"></div>
+<p class="tiny">Hodiny jsou odhad z časů commitů, spíš spodní hranice. Práce agentů se počítá jako tvůj čas u ní.</p></div>
+<div class="feed" id="feed"></div>
+</section>
+
+<section id="look"><div class="sh"><span class="n">3</span><h2>☁️ Jak se aplikace proměnila</h2></div>
+<p class="lead">Únor: orgány a procenta. Listopad: poctivý tracker. Prosinec: mráček, který žije.</p>
+<div class="gal">
+<figure class="card"><img src="{{stages}}" alt="Mráček v pěti fázích"><figcaption>☁️ Mráček se mění s každou fází <span>· 30. 11., tvůj výběr směru A</span></figcaption></figure>
+<div class="card ba">
+<div><span class="tag" style="background:var(--line)">PŘED · 1. 12.</span><img src="{{before}}" alt="Obrazovky bez mráčku" style="width:100%;border-radius:12px"></div>
+<div><span class="tag" style="background:color-mix(in srgb,var(--done) 25%,transparent)">PO · 2. 12.</span><img src="{{after}}" alt="Obrazovky s mráčkem" style="width:100%;border-radius:12px"></div>
+<figcaption style="font-weight:700">🫶 Mráček jako parťák na každé obrazovce</figcaption></div>
+<figure class="card"><img src="{{loop}}" alt="Denní smyčka"><figcaption>⭐ Denní smyčka: závazek → krok dne → uzavřít den <span>· 1. 12.</span></figcaption></figure>
+<div class="card"><div class="phones">
+<figure><img src="{{plans}}" alt="SOS s plánem"><figcaption>🆘 SOS s tvým plánem</figcaption></figure>
+<figure><img src="{{slip}}" alt="Zaznamenané uklouznutí"><figcaption>🗣️ Uklouznutí bez studu</figcaption></figure>
+<figure><img src="{{help}}" alt="Extra pomoc"><figcaption>🤝 Extra pomoc</figcaption></figure>
+<figure><img src="{{share}}" alt="Obrázek ke sdílení"><figcaption>📤 Obrázek ke sdílení</figcaption></figure>
+</div><p class="tiny">3.–4. 12.</p></div>
+<figure class="card"><img src="{{onb}}" alt="Onboarding s mráčkem"><figcaption>👋 Mráček u každé otázky při registraci <span>· 4. 12., čeká na tvoje OK</span></figcaption></figure>
+</div></section>
+
+<section id="road"><div class="sh"><span class="n">4</span><h2>🚀 Cesta k vydání</h2></div>
+<p class="lead">Stavění je skoro hotové. Teď to brzdí jen kroky, které jsou tvoje.</p>
+<div class="card road">
+<div class="gate ok"><div class="dot">🧱</div><div><h3>Postavit jádro</h3><p>Poctivý tracker, SOS, uklouznutí, peníze, notifikace.</p></div></div>
+<div class="gate ok"><div class="dot">☁️</div><div><h3>Vzhled, který se dá sdílet</h3><p>Noční obloha, mráček s obličejem, ikona, obrázek ke sdílení.</p></div></div>
+<div class="gate now"><div class="dot">👆</div><div><h3>Tvoje OK na mráček v registraci <span class="here">tady jsi</span></h3><p>Build 20 je v TestFlightu na tvém telefonu. Projeď registraci a řekni ano/ne.</p></div></div>
+<div class="gate"><div class="dot">🧪</div><div><h3>10 skutečných vaperů testuje</h3><p>Odkaz „Quitters beta“ je připravený. Chybí kontakt pro Apple beta review.</p></div></div>
+<div class="gate"><div class="dot">🏪</div><div><h3>Obchod: screenshoty, video, odeslat</h3><p>Texty jsou hotové. Odeslání ťukneš ty.</p></div></div>
+<div class="gate"><div class="dot">🎯</div><div><h3>30 dní po vydání</h3><p>Cíl: 100 stažení a první platící. Jinak se aplikace odloží natrvalo.</p></div></div>
+</div></section>
+
+<section id="bs"><div class="sh"><span class="n">5</span><h2>💡 Brainstorm: připraveno</h2></div>
+<div class="card bs">
+<svg viewBox="0 0 420 200" aria-hidden="true"><g stroke="var(--you)" stroke-width="3" stroke-dasharray="6 6" fill="none"><path d="M210 100 L70 40"/><path d="M210 100 L350 40"/><path d="M210 100 L70 160"/><path d="M210 100 L350 160"/></g>
+<g fill="var(--soft)" stroke="var(--you)" stroke-width="2"><circle cx="70" cy="40" r="24"/><circle cx="350" cy="40" r="24"/><circle cx="70" cy="160" r="24"/><circle cx="350" cy="160" r="24"/><circle cx="210" cy="100" r="42" fill="var(--you)"/></g>
+<text x="210" y="112" text-anchor="middle" font-size="34" fill="#fff">💡</text>
+<g font-size="20" text-anchor="middle"><text x="70" y="47">🫧</text><text x="350" y="47">📱</text><text x="70" y="167">🤝</text><text x="350" y="167">❓</text></g></svg>
+<p style="font-weight:700;margin:8px 0 4px">Vyfoť papírovou mapu nebo mi to namluv. Rozložím to do větví sem.</p>
+<p class="tiny">Už odložené: 🫧 dechová bublina · 📱 widget na plochu · 🤝 parťák, který vidí tvoje dny.</p>
+</div></section>
+
+<div class="do"><h2>👉 Udělej teď</h2>
+<p>Otevři TestFlight, aktualizuj na build 20 a projeď registraci s mráčkem (2 minuty).</p>
+<div class="say">Pak mi napiš: „mráček v registraci OK, jdeme na betu“</div></div>
+<p class="tiny" style="margin-top:14px">Zdroj: historie repozitáře iDontVapeApp, plán remaku a jeho deník, App Store Connect stav z 4. 12. 2026.</p>
+</div>
+<script>
+const B=[
+{e:"☁️",n:"Vzhled",i:[["Noční obloha",1],["Mráček s obličejem",1],["Nálady mráčku",1],["Ikona",1],["Mráček v registraci",2]]},
+{e:"⭐",n:"Denní smyčka",i:[["Závazek „I'm in“",1],["Krok dne",1],["Uzavřít den",1],["Hvězdy",1],["Mráček skáče",1]]},
+{e:"🆘",n:"Chutě",i:[["SOS 15 min",1],["Plány kdy-pak",1],["Extra pomoc",1],["Uklouznutí nic nesmaže",1]]},
+{e:"🔔",n:"Notifikace",i:[["Lidský text",1],["Den 2",1],["Max 2 denně",1],["Tipy na chutě",1]]},
+{e:"💰",n:"Peníze",i:[["Superwall",1],["72 h zdarma",1],["Text paywallu",1],["Co zůstane zdarma",2],["První platící",0]]},
+{e:"🔒",n:"Soukromí",i:[["Zásady ochrany",1],["Právní web",1],["Data jen v telefonu",1],["Zdravotní upozornění",1]]},
+{e:"🧪",n:"Testeři",i:[["Build 20 v TestFlightu",1],["Odkaz pro 30 lidí",1],["Kontakt pro beta review",2],["10 vaperů",0]]},
+{e:"🏪",n:"Obchod",i:[["Texty v App Store",1],["Screenshoty",0],["Video 15 s",0],["Odeslat",2]]},
+{e:"📣",n:"Marketing",i:[["Průzkum 12 konkurentů",1],["Pozice a jméno",1],["TikTok",0],["r/QuitVaping",0]]}];
+const svg=document.getElementById('mm'),nar=innerWidth<640,W=nar?600:1000,H=nar?800:560,cx=W/2,cy=H/2,RX=nar?205:317,RY=nar?300:205,FS=nar?27:20,ns="http://www.w3.org/2000/svg";svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+function el(t,a,p){const x=document.createElementNS(ns,t);for(const k in a)x.setAttribute(k,a[k]);(p||svg).appendChild(x);return x}
+B.forEach((b,k)=>{const a=-Math.PI/2+k*2*Math.PI/B.length,x=cx+RX*Math.cos(a),y=cy+RY*Math.sin(a);
+el('path',{d:`M${cx} ${cy} Q ${(cx+x)/2} ${(cy+y)/2-20} ${x} ${y}`,stroke:'#b9a9ff','stroke-width':5,fill:'none','stroke-linecap':'round'});b.x=x;b.y=y});
+el('circle',{cx,cy,r:92,fill:'#7b5cff'});
+let t=el('text',{x:cx,y:cy-6,'text-anchor':'middle',fill:'#fff','font-size':24,'font-family':'Baloo 2','font-weight':800});t.textContent="I Don't Vape";
+t=el('text',{x:cx,y:cy+24,'text-anchor':'middle',fill:'#fff','font-size':30});t.textContent='☁️';
+B.forEach(b=>{const d=b.i.filter(i=>i[1]==1).length,n=b.i.length,r=46,C=2*Math.PI*r;
+el('circle',{cx:b.x,cy:b.y,r:r+8,fill:'var(--card)'});
+el('circle',{cx:b.x,cy:b.y,r,fill:'none',stroke:'var(--line)','stroke-width':9});
+el('circle',{cx:b.x,cy:b.y,r,fill:'none',stroke:'#2fbf8f','stroke-width':9,'stroke-dasharray':`${C*d/n} ${C}`,transform:`rotate(-90 ${b.x} ${b.y})`,'stroke-linecap':'round'});
+let t=el('text',{x:b.x,y:b.y+10,'text-anchor':'middle','font-size':30});t.textContent=b.e;
+const lo=nar&&b.y>cy+RY*0.8,lx=lo?(b.x<cx?b.x+r+4:b.x-r-4):b.x;t=el('text',{x:lx,y:b.y+r+(nar?36:30),'text-anchor':lo?(b.x<cx?'end':'start'):'middle','font-size':FS,'font-weight':700,fill:'var(--ink)','font-family':'Inter'});t.textContent=`${b.n} ${d}/${n}`;});
+document.getElementById('brs').innerHTML=B.map(b=>{const d=b.i.filter(i=>i[1]==1).length;return `<div class="card br"><h3>${b.e} ${b.n}<span class="c">${d}/${b.i.length}</span></h3><div class="bar"><i style="width:${100*d/b.i.length}%"></i></div><div class="chips">${b.i.map(i=>`<span class="chip ${['t','d','w'][i[1]]}">${i[0]}</span>`).join('')}</div></div>`}).join('');
+const M=[["Led",6.6,2,["🫁 Start: plíce a srdce na hlavní obrazovce","✍️ Uvítání psacím strojem","🎚️ Chytrý posuvník"]],
+["Úno",16.7,7,["💳 První paywall","📱 První TestFlight (7. 2.)","🫀 Detail orgánů a milníky","❌ Apple zamítl (11. 2.)|bad"]],
+["Bře",0.5,1,[]],["Dub",0,0,[]],
+["Kvě",1.6,1,["🔧 Opravy: ušetřené peníze, notifikace, paywall"]],
+["Čvn",12.3,12,["📊 Analytika a hlášení pádů","🔍 Průzkum 12 konkurentů","☁️ Buildy v cloudu"]],
+["Čvc",3,5,["🔒 Soukromí a zdravotní upozornění","🚪 Paywall v registraci"]],
+["Srp",3,2,["♿ Přístupnost","🔔 Notifikace lidskou řečí","🧊 Zmražení série zdarma","📱 Build 10 v TestFlightu"]],
+["Zář",0,0,[]],["Říj",0,0,[]],
+["Lis",15.6,4,["🔁 Remake: poctivý tracker|big","⚖️ Opravené právní odkazy","🌙 Noční obloha s mráčkem|big","🎨 Výběr vzhledu (směr A)"]],
+["Pro",9,4,["😊 Mráček dostal obličej|big","⭐ Denní smyčka a hvězdy|big","🆘 Plány a Extra pomoc","🗣️ Hlas „I don't vape“","👋 Mráček v registraci"]]];
+const full=["Leden","Únor","Březen","Duben","Květen","Červen","Červenec","Srpen","Září","Říjen","Listopad","Prosinec"];
+document.getElementById('mbars').innerHTML=M.map((m,i)=>`<a class="mcol ${m[1]<1?'zero':''}" href="#m${i}"><span class="h">${m[1]?Math.round(m[1])+' h':''}</span><span class="blob" style="height:${m[1]/17*120}px"></span><span class="lbl">${m[0]}</span></a>`).join('');
+let f="",gap=[];
+M.forEach((m,i)=>{if(!m[3].length){gap.push(full[i]);return}
+if(gap.length){f+=`<div class="mon pause"><div class="when">💤</div><div class="wins"><span class="win">Pauza: ${gap.join(', ')}</span></div></div>`;gap=[]}
+f+=`<div class="mon card" id="m${i}"><div class="when">${full[i]}<small>${m[2]} ${m[2]==1?'den':m[2]<5?'dny':'dní'} · ~${Math.round(m[1])} h</small></div><div class="wins">${m[3].map(w=>{const [a,c]=w.split('|');return `<span class="win ${c||''}">${a}</span>`}).join('')}</div></div>`});
+document.getElementById('feed').innerHTML=f;
+</script></body></html>
