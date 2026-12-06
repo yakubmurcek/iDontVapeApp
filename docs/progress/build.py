@@ -15,16 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 D = ROOT / "docs/design"
 # key: (path, crop box or None, output width)
 IMAGES = {
-    "icon": (D / "2026-11-looks/icon-final.png", "square", 200),
-    "stages": (D / "2026-11-looks/a-cloud-stages.png", None, 1000),
-    "before": (D / "2026-12-companion/screens-before.png", None, 900),
-    "after": (D / "2026-12-companion/screens-after.png", None, 900),
-    "loop": (D / "2026-12-daily-loop/daily-loop-overview.png", None, 800),
-    "plans": (D / "2026-12-if-then-plans/sos-plan.png", (0, 0, 1206, 1700), 300),
-    "slip": (D / "2026-12-identity-voice/slip-logged.png", (0, 0, 1206, 1700), 300),
-    "help": (D / "2026-12-extra-help/help-us.png", (0, 0, 1206, 1700), 300),
-    "share": (D / "2026-12-onboarding-cloud/share-card.png", (0, 0, 540, 760), 300),
-    "onb": (D / "2026-12-onboarding-cloud/onboarding-steps.png", None, 900),
+    "icon": (D / "2026-11-looks/icon-final.png", "square", 120),
 }
 
 
