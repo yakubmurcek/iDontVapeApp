@@ -62,22 +62,27 @@ export async function requestPermissions(): Promise<boolean> {
 }
 
 /**
+ * Drop planned records that have not fired yet, without touching the OS
+ * schedule. Called on cancel, and when iOS permission is off.
+ * `silentlyDue`: also mark already-due unreported records as reported
+ * without sending them, because with permission off we cannot tell whether
+ * they were ever shown.
+ */
+export async function forgetPendingPlan(silentlyDue = false): Promise<void> {
+  const nowMs = Date.now()
+  const records = await readPlanned()
+  const kept = records
+    .filter((r) => r.t <= nowMs)
+    .map((r) => (silentlyDue ? { ...r, reported: true } : r))
+  const changed =
+    kept.length !== records.length || (silentlyDue && records.some((r) => !r.reported))
+  if (changed) await writePlanned(kept)
+}
+
+/**
  * Cancel everything scheduled. Also forgets the cancelled pushes in the
  * planned log, so they are never later reported as sent.
  */
-/**
- * Drop planned records that have not fired yet, without touching the OS
- * schedule. For when iOS permission is off: those pushes will not be shown,
- * so they must not later be reported as sent.
- */
-export async function forgetPendingPlan(): Promise<void> {
-  const nowMs = Date.now()
-  const records = await readPlanned()
-  if (records.some((r) => r.t > nowMs)) {
-    await writePlanned(records.filter((r) => r.t <= nowMs))
-  }
-}
-
 export async function cancelAllNotifications(): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync()
   await forgetPendingPlan()
@@ -101,6 +106,9 @@ export type ScheduleInput = Omit<PlanInput, 'now' | 'sentAt'>
 // today and keeps the daily cap (notificationPlan `sentAt`), and so each push
 // is reported once as sent after its time passes (`notification_sent`). With
 // `notification_opened` that gives an open rate per type, template and hour.
+// Known bias: a push is reported on the next app open, so pushes to people
+// who never open the app again are never counted (open rate reads high for
+// the users who drift away). Compare templates within the same cohort.
 // Older builds stored bare fire times (numbers); those read as already
 // reported, so they still count toward the cap but are never reported.
 const PLANNED_TIMES_KEY = 'notificationPlannedTimes'

@@ -62,7 +62,7 @@ describe('initializeNotificationBootstrap', () => {
     getPermissionGranted.mockResolvedValue(false)
     const { initializeNotificationBootstrap } = await import('../utils/notificationBootstrap')
     await initializeNotificationBootstrap({ ...base, notificationsEnabled: true })
-    expect(forgetPendingPlan).toHaveBeenCalledTimes(1)
+    expect(forgetPendingPlan).toHaveBeenCalledWith(true)
     expect(scheduleAll).not.toHaveBeenCalled()
   })
 })

@@ -178,7 +178,9 @@ export function calmStreak(logs: readonly VapingLog[], now: Date): number {
   }
   let streak = 0
   // Today may not be closed yet: start from today if it is, else yesterday.
+  // A craving ridden out today ends the streak at once, check-in or not.
   const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
+  if (resisted.has(localDateKey(cursor))) return 0
   if (!checkIns.has(localDateKey(cursor))) cursor.setDate(cursor.getDate() - 1)
   for (;;) {
     const key = localDateKey(cursor)

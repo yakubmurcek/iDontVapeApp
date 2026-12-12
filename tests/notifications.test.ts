@@ -155,6 +155,18 @@ describe('scheduleAll', () => {
     }
   })
 
+  it('with permission off, due pushes are never reported later', async () => {
+    const { forgetPendingPlan, scheduleAll } = await import('../utils/notifications')
+    const due = Date.now() - 3600 * 1000
+    storage.set(
+      'notificationPlannedTimes',
+      JSON.stringify([{ t: due, type: 'checkInReminder', reported: false }]),
+    )
+    await forgetPendingPlan(true)
+    await scheduleAll({ ...base, runStart: new Date() })
+    expect(tracked).toHaveLength(0)
+  })
+
   it('reads the old bare-number log without reporting it', async () => {
     const { scheduleAll } = await import('../utils/notifications')
     storage.set('notificationPlannedTimes', JSON.stringify([Date.now() - 3600 * 1000]))

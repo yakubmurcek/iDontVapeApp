@@ -352,6 +352,11 @@ describe('calmStreak', () => {
     expect(calmStreak([checkIn(8, 0), checkIn(9, 0), sos], now)).toBe(0)
   })
 
+  it('ends at once when a craving is ridden out today, before the check-in', () => {
+    const sos: VapingLog = { id: 's', timestamp: at(10, 15), entryType: 'cravingResisted' }
+    expect(calmStreak([checkIn(7, 0), checkIn(8, 0), checkIn(9, 0), sos], now)).toBe(0)
+  })
+
   it('is 0 with no logs', () => {
     expect(calmStreak([], now)).toBe(0)
   })

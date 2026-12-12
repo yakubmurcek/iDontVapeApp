@@ -24,7 +24,7 @@ export async function initializeNotificationBootstrap(
     if (!settings.notificationsEnabled) return
     if (!(await getPermissionGranted())) {
       // iOS will not show what is scheduled; keep it out of `notification_sent`.
-      await forgetPendingPlan()
+      await forgetPendingPlan(true)
       return
     }
     await scheduleAll(settings)
