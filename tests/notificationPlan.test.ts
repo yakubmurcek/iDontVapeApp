@@ -101,10 +101,16 @@ describe('planNotifications', () => {
     expect(localDateKey(closes[0].fireAt)).toBe('2026-12-02')
   })
 
-  it('pushes the morning of day 2, to Today', () => {
-    const [dayTwo] = ofType(planNotifications(input()), 'dayTwo')
+  it('pushes the morning of day 2, to Today, when there is no craving time', () => {
+    const [dayTwo] = ofType(planNotifications(input({ riskWindow: null })), 'dayTwo')
     expect(dayTwo.fireAt).toEqual(new Date(2026, 11, 2, 8, 30))
     expect(dayTwo.data.screen).toBe('index')
+  })
+
+  it('gives day 2 the craving heads-up instead of the day-2 push', () => {
+    const plan = planNotifications(input())
+    expect(ofType(plan, 'dayTwo')).toHaveLength(0)
+    expect(ofType(plan, 'riskWindow').map((n) => localDateKey(n.fireAt))).toContain('2026-12-02')
   })
 
   it('carries the day’s step in the risk-window push, routed to SOS', () => {
@@ -360,4 +366,97 @@ describe('calmStreak', () => {
   it('is 0 with no logs', () => {
     expect(calmStreak([], now)).toBe(0)
   })
+})
+
+describe('heads-up wording', () => {
+  it('never says a morning window is still ahead (it starts before 6am)', () => {
+    const morning: RiskWindow = { label: 'Morning', start: 5, end: 11 }
+    for (const n of ofType(planNotifications(input({ riskWindow: morning })), 'riskWindow')) {
+      expect(n.title).not.toMatch(/coming up|^Before/)
+    }
+  })
+
+  it('says "late night" as a noun', () => {
+    const late: RiskWindow = { label: 'Late-night', start: 22, end: 5 }
+    const titles = ofType(planNotifications(input({ riskWindow: late })), 'riskWindow').map(
+      (n) => n.title,
+    )
+    expect(titles.join(' ')).not.toMatch(/late-night is/)
+  })
+
+  it('the one-week push makes no hardest-week claim', () => {
+    const plan = planNotifications(input({ now: new Date(2026, 11, 7, 12), riskWindow: null }))
+    const [week] = ofType(plan, 'anniversary')
+    expect(week.body).toBe('Seven days without a vape.')
+  })
+})
+
+describe('first two weeks (acceptance matrix)', () => {
+  const morning: RiskWindow = { label: 'Morning', start: 5, end: 11 }
+  type Case = { paid: boolean; win: RiskWindow; onboardHour: number; stopsAfterDay: number }
+  const cases: Case[] = []
+  for (const paid of [true, false])
+    for (const win of [evening, morning])
+      for (const onboardHour of [9, 14])
+        for (const stopsAfterDay of [2, 99]) cases.push({ paid, win, onboardHour, stopsAfterDay })
+
+  /** Fires every push of 14 days, re-planning at noon each day the user opens. */
+  function simulate(c: Case) {
+    const start = new Date(2026, 11, 1, c.onboardHour, 0)
+    const until = c.paid ? null : pushDeadline(false, start.toISOString(), start)
+    const fired: ReturnType<typeof planNotifications> = []
+    let plan: ReturnType<typeof planNotifications> = []
+    const planAt = (now: Date) =>
+      planNotifications({
+        now,
+        runStart: start,
+        onboardedAt: start.toISOString(),
+        reminderTime: '20:00',
+        riskWindow: c.win,
+        until,
+        closedToday: false,
+        sentAt: fired.map((n) => ({ at: n.fireAt, type: n.type })),
+      })
+    plan = planAt(start)
+    for (let d = 0; d < 15; d++) {
+      const noon = new Date(2026, 11, 1 + d, 12, 0)
+      const dayEnd = new Date(2026, 11, 2 + d, 0, 0)
+      const opens = d > 0 && d < c.stopsAfterDay
+      if (opens) {
+        fired.push(...plan.filter((n) => n.fireAt <= noon))
+        plan = planAt(noon)
+      }
+      fired.push(...plan.filter((n) => n.fireAt <= dayEnd && !fired.includes(n)))
+      plan = plan.filter((n) => n.fireAt > dayEnd)
+    }
+    return fired
+  }
+
+  const label = (c: Case) =>
+    `${c.paid ? 'payer' : 'non-payer'}, ${c.win.label}, onboarded ${c.onboardHour}:00, ` +
+    `${c.stopsAfterDay === 2 ? 'stops opening after day 2' : 'opens daily'}`
+
+  for (const c of cases) {
+    it(label(c), () => {
+      const fired = simulate(c)
+      const perDay = new Map<string, number>()
+      for (const n of fired)
+        perDay.set(localDateKey(n.fireAt), (perDay.get(localDateKey(n.fireAt)) ?? 0) + 1)
+      expect(Math.max(...perDay.values())).toBeLessThanOrEqual(DAILY_CAP)
+      expect(fired.some((n) => n.type === 'stage' && n.fireAt < new Date(2026, 11, 5))).toBe(false)
+
+      const riskDays = new Set(ofType(fired, 'riskWindow').map((n) => localDateKey(n.fireAt)))
+      const lastDay = c.paid ? (c.stopsAfterDay === 2 ? 7 : 14) : 3
+      for (let d = 1; d <= lastDay; d++) {
+        const key = localDateKey(new Date(2026, 11, d, 12))
+        // Day 1: morning cravers' window has passed by onboarding; their
+        // first heads-up is the next morning.
+        if (d === 1 && c.win === morning) continue
+        expect(riskDays.has(key), `craving heads-up on day ${d}`).toBe(true)
+      }
+      if (c.stopsAfterDay === 2 && c.paid) {
+        expect(ofType(fired, 'inactivity').length).toBeGreaterThan(0)
+      }
+    })
+  }
 })

@@ -201,7 +201,11 @@ export async function scheduleAll(input: ScheduleInput): Promise<void> {
   // touching the schedule: a failure below can then neither report a push
   // twice nor later report one this run cancelled.
   await writePlanned(sent)
-  const plan = planNotifications({ ...input, now, sentAt: sent.map((r) => new Date(r.t)) })
+  const plan = planNotifications({
+    ...input,
+    now,
+    sentAt: sent.map((r) => ({ at: new Date(r.t), type: r.type || undefined })),
+  })
   await Notifications.cancelAllScheduledNotificationsAsync()
   for (const n of plan) {
     await Notifications.scheduleNotificationAsync({

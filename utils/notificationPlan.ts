@@ -8,9 +8,16 @@
  *   risk-window heads-up) are written for the next `HORIZON_DAYS` days only,
  *   and the plan is rebuilt on every app open. Someone who stops opening the
  *   app stops getting daily reminders after a week, the way Duolingo stops
- *   practice reminders (F13); the 7-day "Still here" push is the last word.
- * - At most `DAILY_CAP` pushes per local day. When more compete, the higher
- *   priority wins (see `PRIORITY`).
+ *   practice reminders (F13). The 48 h "quick check-in" takes the place of
+ *   the evening close on the first evening 48 h after the last open. Later
+ *   milestones (stages, anniversaries) still fire; they are not daily.
+ * - At most `DAILY_CAP` pushes per local day, as two slots: an evening slot
+ *   (free-days notice, else the 48 h "quick check-in", else the evening
+ *   close) and a moment slot (everything else). Each slot keeps its highest
+ *   priority push (see `PRIORITY`); in the first `ALWAYS_RISK_FIRST_DAYS`
+ *   programme days the craving heads-up leads the moment slot, because those
+ *   are the days most people relapse (Garvey 1992: 62% by day 14). A slot
+ *   left empty can go to the other slot's runner-up.
  * - `until`: nothing fires at or after it. Set to the end of the 72 hour free
  *   window for anyone without an active subscription, so no reminder ever
  *   lands on the paywall (REMAKE_PLAN §2 item 8). null = no end (subscriber).
@@ -50,8 +57,12 @@ export type NotificationType =
 export const HORIZON_DAYS = 7
 /** Most pushes on one local day. */
 export const DAILY_CAP = 2
-/** Stages earlier than this fire while the user is still in onboarding mood; no push for them. */
-export const STAGE_ALERT_MIN_HOURS = 24
+/**
+ * No push for earlier stages. Their text is withdrawal timing ("usually
+ * peaks", "clearing") on days 2-3, when a push should help with the craving
+ * itself, not predict one. They still show on the Progress screen.
+ */
+export const STAGE_ALERT_MIN_HOURS = 96
 /** Earliest hour for a risk-window nudge; before 6am a push is hostile, not helpful. */
 const RISK_WINDOW_NUDGE_FLOOR_HOUR = 6
 /** Most words in a risk-window body (playbook: their reason plus one step, at most 20). */
@@ -74,22 +85,29 @@ const QUIET_BEFORE_HOUR = 9
 const QUIET_AFTER_HOUR = 21
 
 /**
- * Lower number wins a day's slot. The free-window notice and the evening
- * close are the loop; the day-2 morning push is the first-week hook (F07);
- * milestones come before the daily risk-window heads-up because they are
- * rare (a few days in the first week); the 48 h inactivity push is the most
- * redundant with the daily close, so it yields to everything.
+ * Lower number wins within a slot. Evening slot: the free-window notice (no
+ * surprise paywall), then the 48 h quick check-in (it replaces that evening's
+ * close), then the close. Moment slot after the first two weeks: milestones
+ * before the daily heads-up because they are rare. In the first two weeks
+ * the heads-up goes first instead (`EARLY_RISK_PRIORITY`).
  */
 export const PRIORITY: Record<NotificationType, number> = {
   freeWindowEnding: 0,
-  checkInReminder: 1,
-  dayTwo: 2,
-  reactivation: 3,
-  anniversary: 4,
-  stage: 5,
-  riskWindow: 6,
-  inactivity: 7,
+  inactivity: 1,
+  checkInReminder: 2,
+  dayTwo: 3,
+  reactivation: 4,
+  anniversary: 5,
+  stage: 6,
+  riskWindow: 7,
 }
+/** The heads-up's priority on programme days 1 to ALWAYS_RISK_FIRST_DAYS: ahead of the whole moment slot. */
+const EARLY_RISK_PRIORITY = -1
+const EVENING_SLOT: ReadonlySet<NotificationType> = new Set([
+  'freeWindowEnding',
+  'inactivity',
+  'checkInReminder',
+])
 
 export interface PlannedNotification {
   type: NotificationType
@@ -101,6 +119,12 @@ export interface PlannedNotification {
    * pushes carry `template` (e.g. "checkIn.2") so opens can be compared.
    */
   data: Record<string, string | number>
+}
+
+/** A push from an earlier plan that is due. `type` tells which slot it used; unknown for old logs. */
+export interface SentPush {
+  at: Date
+  type?: string
 }
 
 export interface PlanInput {
@@ -121,7 +145,7 @@ export interface PlanInput {
    * used up a slot on its local day, so a re-plan later that day (the app is
    * opened on every tap of a push) cannot add a third.
    */
-  sentAt?: readonly Date[]
+  sentAt?: readonly (Date | SentPush)[]
   /** Most recent calm check-in days in a row (see `calmStreak`). 0 when unknown. */
   calmStreak?: number
 }
@@ -212,12 +236,19 @@ const CHECK_IN_TEMPLATES: readonly ((day: number) => { title: string; body: stri
   () => ({ title: 'Before you wind down', body: "Check in and see how far you've come." }),
 ]
 
+/** "Late-night" is an adjective; as a noun it is "late night". */
+function windowNoun(label: string): string {
+  return label.toLowerCase().replace('late-night', 'late night')
+}
+
 const RISK_TITLES: readonly ((label: string) => string)[] = [
-  (label) => `Your ${label.toLowerCase()} is coming up`,
+  (label) => `Your ${windowNoun(label)} is coming up`,
   (label) => `Heads-up: your ${label.toLowerCase()} craving time`,
   (label) => `${label} cravings ahead?`,
   (label) => `Before your ${label.toLowerCase()} craving time`,
 ]
+/** Titles that stay true once the window has begun (it starts before the 6am floor). */
+const RISK_TITLES_WINDOW_OPEN = [1, 2] as const
 
 function words(text: string): string[] {
   return text.trim().split(/\s+/).filter(Boolean)
@@ -245,7 +276,7 @@ const ANNIVERSARIES = [
   {
     days: 7,
     title: 'One week',
-    body: 'Seven days without a vape. The first week is the hardest one.',
+    body: 'Seven days without a vape.',
   },
   {
     days: 30,
@@ -255,6 +286,13 @@ const ANNIVERSARIES = [
   { days: 90, title: 'Three months', body: 'Ninety days. This is a habit now, not an effort.' },
   { days: 365, title: 'One year', body: 'A full year without vaping.' },
 ] as const
+
+/** `at`, moved to QUIET_BEFORE_HOUR or QUIET_AFTER_HOUR on its day when outside them. */
+function intoWakingHours(at: Date): Date {
+  if (at.getHours() < QUIET_BEFORE_HOUR) return atLocal(at, 0, QUIET_BEFORE_HOUR, 0)
+  if (at.getHours() >= QUIET_AFTER_HOUR) return atLocal(at, 0, QUIET_AFTER_HOUR, 0)
+  return at
+}
 
 /** Every candidate push before the cap and the `until` cut. */
 function candidates(input: PlanInput): PlannedNotification[] {
@@ -282,10 +320,15 @@ function candidates(input: PlanInput): PlannedNotification[] {
     const thinned = calm && dayNo > ALWAYS_RISK_FIRST_DAYS && day % CALM_RISK_EVERY_DAYS !== 0
     if (riskWindow && !thinned) {
       let total = riskWindow.start * 60 - pickForDay(RISK_LEAD_MIN, day, 2)
-      if (total < RISK_WINDOW_NUDGE_FLOOR_HOUR * 60) {
+      // A window that starts before the floor (Morning, 05:00) cannot be
+      // warned ahead of: send at the floor, worded for a window already open.
+      const early = total < RISK_WINDOW_NUDGE_FLOOR_HOUR * 60
+      if (early) {
         total = RISK_WINDOW_NUDGE_FLOOR_HOUR * 60 + pickForDay(CHECK_IN_OFFSETS_MIN, day, 3)
       }
-      const t = day % RISK_TITLES.length
+      const t = early
+        ? RISK_TITLES_WINDOW_OPEN[day % RISK_TITLES_WINDOW_OPEN.length]
+        : day % RISK_TITLES.length
       out.push({
         type: 'riskWindow',
         fireAt: atLocal(now, offset, 0, total),
@@ -301,17 +344,23 @@ function candidates(input: PlanInput): PlannedNotification[] {
     }
   }
 
-  // Away from the app: 48 hours and 7 days after this open.
-  out.push({
-    type: 'inactivity',
-    fireAt: new Date(now.getTime() + 48 * MS_PER_HOUR),
-    title: 'Quick check-in?',
-    body: 'Two days since you opened the app. How are the cravings?',
-    data: { type: 'inactivity', screen: 'checkin' },
-  })
+  // Away from the app for 48 hours: the first evening close after that
+  // becomes the quick check-in, at the close's time (no extra push, and
+  // never at night the way "now + 48 h" could land).
+  const awayMs = now.getTime() + 48 * MS_PER_HOUR
+  const away = out
+    .filter((n) => n.type === 'checkInReminder' && n.fireAt.getTime() >= awayMs)
+    .sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime())[0]
+  if (away) {
+    away.type = 'inactivity'
+    away.title = 'Quick check-in?'
+    away.body = 'Two days since you opened the app. How are the cravings?'
+    away.data = { type: 'inactivity', screen: 'checkin' }
+  }
+  // Seven days away: "Still here", moved into waking hours.
   out.push({
     type: 'reactivation',
-    fireAt: new Date(now.getTime() + 7 * MS_PER_DAY),
+    fireAt: intoWakingHours(new Date(now.getTime() + 7 * MS_PER_DAY)),
     title: 'Still here',
     body: 'Whatever last week looked like, your total vape-free days are still counted.',
     data: { type: 'reactivation', screen: 'index' },
@@ -330,12 +379,9 @@ function candidates(input: PlanInput): PlannedNotification[] {
       })
       // Hour 48 of the free window, moved into waking hours (F25: no surprise).
       if (input.until) {
-        let at = new Date(start.getTime() + 48 * MS_PER_HOUR)
-        if (at.getHours() < QUIET_BEFORE_HOUR) at = atLocal(at, 0, QUIET_BEFORE_HOUR, 0)
-        else if (at.getHours() >= QUIET_AFTER_HOUR) at = atLocal(at, 0, QUIET_AFTER_HOUR, 0)
         out.push({
           type: 'freeWindowEnding',
-          fireAt: at,
+          fireAt: intoWakingHours(new Date(start.getTime() + 48 * MS_PER_HOUR)),
           title: 'About one free day left',
           body: 'Your days, stars and log stay either way.',
           data: { type: 'freeWindowEnding', screen: 'index' },
@@ -369,9 +415,18 @@ function candidates(input: PlanInput): PlannedNotification[] {
   return out
 }
 
+/** Slot priority of `n`; the heads-up leads in the first programme days. */
+function rank(n: PlannedNotification, onboardedAt: string | null): number {
+  if (n.type === 'riskWindow' && dayNumber(onboardedAt, n.fireAt) <= ALWAYS_RISK_FIRST_DAYS) {
+    return EARLY_RISK_PRIORITY
+  }
+  return PRIORITY[n.type]
+}
+
 /**
- * The plan: future pushes before `until`, at most DAILY_CAP per local day by
- * priority, in time order. Pushes already sent that day (`sentAt`) count
+ * The plan: future pushes before `until`, at most DAILY_CAP per local day
+ * (one evening slot, one moment slot, see the module doc), in time order.
+ * Pushes already sent that day (`sentAt`) count
  * toward the cap. Without a run (not onboarded) there is nothing to remind
  * anyone of, so the plan is empty.
  */
@@ -389,18 +444,34 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
     const key = localDateKey(n.fireAt)
     byDay.set(key, [...(byDay.get(key) ?? []), n])
   }
-  const sentPerDay = new Map<string, number>()
-  for (const at of input.sentAt ?? []) {
+  // Per day: how many were sent, and which slots they are known to have used.
+  const sentPerDay = new Map<string, { total: number; evening: boolean; moment: boolean }>()
+  for (const entry of input.sentAt ?? []) {
+    const { at, type } = entry instanceof Date ? { at: entry, type: undefined } : entry
     if (!(at.getTime() <= nowMs)) continue
     const key = localDateKey(at)
-    sentPerDay.set(key, (sentPerDay.get(key) ?? 0) + 1)
+    const day = sentPerDay.get(key) ?? { total: 0, evening: false, moment: false }
+    day.total++
+    if (type !== undefined) {
+      if (EVENING_SLOT.has(type as NotificationType)) day.evening = true
+      else day.moment = true
+    }
+    sentPerDay.set(key, day)
   }
   const kept: PlannedNotification[] = []
+  const byRank = (a: PlannedNotification, b: PlannedNotification) =>
+    rank(a, input.onboardedAt) - rank(b, input.onboardedAt) ||
+    a.fireAt.getTime() - b.fireAt.getTime()
   for (const [key, day] of byDay) {
-    day.sort(
-      (a, b) => PRIORITY[a.type] - PRIORITY[b.type] || a.fireAt.getTime() - b.fireAt.getTime(),
-    )
-    kept.push(...day.slice(0, Math.max(0, DAILY_CAP - (sentPerDay.get(key) ?? 0))))
+    day.sort(byRank)
+    const sent = sentPerDay.get(key) ?? { total: 0, evening: false, moment: false }
+    // A slot already used by a push sent today is not filled again first.
+    const evening = sent.evening ? undefined : day.find((n) => EVENING_SLOT.has(n.type))
+    const moment = sent.moment ? undefined : day.find((n) => !EVENING_SLOT.has(n.type))
+    // Slot winners first (evening, then moment), then runners-up in rank order.
+    const winners = [evening, moment].filter((n): n is PlannedNotification => !!n)
+    const order = [...winners, ...day.filter((n) => !winners.includes(n))]
+    kept.push(...order.slice(0, Math.max(0, DAILY_CAP - sent.total)))
   }
   return kept.sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime())
 }
