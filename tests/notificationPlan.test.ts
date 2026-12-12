@@ -178,6 +178,39 @@ describe('planNotifications', () => {
     for (const n of calm) expect(localDayIndex(n.fireAt) % 3).toBe(0)
   })
 
+  it('thins only after day 14: day 14 keeps its heads-up, day 15 may not', () => {
+    // now = day 13 at 14:00; the horizon covers days 13-19.
+    const now = new Date(onboarded.getTime() + 12 * 24 * HOUR)
+    const calm = ofType(planNotifications(input({ now, calmStreak: 10 })), 'riskWindow')
+    const keys = new Set(calm.map((n) => localDateKey(n.fireAt)))
+    expect(keys).toContain('2026-12-13')
+    expect(keys).toContain('2026-12-14')
+    for (const n of calm) {
+      if (localDateKey(n.fireAt) > '2026-12-14') expect(localDayIndex(n.fireAt) % 3).toBe(0)
+    }
+  })
+
+  it('keeps a late reminder on its own day', () => {
+    const plan = planNotifications(input({ reminderTime: '23:50' }))
+    for (const n of ofType(plan, 'checkInReminder')) {
+      expect(n.fireAt.getHours()).toBe(23)
+    }
+  })
+
+  it('gives every local day its own index, also across DST changes', () => {
+    for (const [y, m] of [
+      [2027, 2],
+      [2027, 9],
+    ]) {
+      let prev = localDayIndex(new Date(y, m, 20, 12))
+      for (let d = 21; d <= 31; d++) {
+        const idx = localDayIndex(new Date(y, m, d, 12))
+        expect(idx - prev).toBe(1)
+        prev = idx
+      }
+    }
+  })
+
   it('keeps the daily heads-up in the first two weeks even when calm', () => {
     const busy = ofType(planNotifications(input({ calmStreak: 0 })), 'riskWindow')
     const calm = ofType(planNotifications(input({ calmStreak: 10 })), 'riskWindow')

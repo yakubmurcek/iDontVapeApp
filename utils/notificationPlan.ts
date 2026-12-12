@@ -141,7 +141,9 @@ function atLocal(base: Date, offset: number, hour: number, minute: number): Date
 
 /** Days since the epoch for `d`'s local calendar day; the seed for daily choices. */
 export function localDayIndex(d: Date): number {
-  return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / MS_PER_DAY)
+  // Date.UTC on the local calendar date: no DST or zone offset can make two
+  // local days share an index (Math.round of local noon did in UTC+0 zones).
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / MS_PER_DAY)
 }
 
 /** Small integer hash, so per-day offsets look unordered but stay stable. */
@@ -187,22 +189,32 @@ export function calmStreak(logs: readonly VapingLog[], now: Date): number {
   }
 }
 
+/**
+ * Minute of the evening close: the chosen time plus the day's offset, moved
+ * before the chosen time instead when adding would cross midnight (so the
+ * push stays on its own day and in that day's cap).
+ */
+function checkInMinute(hour: number, minute: number, day: number): number {
+  const off = pickForDay(CHECK_IN_OFFSETS_MIN, day, 1)
+  return hour * 60 + minute + off < 24 * 60 ? minute + off : minute - off
+}
+
 const CHECK_IN_TEMPLATES: readonly ((day: number) => { title: string; body: string })[] = [
   () => ({ title: 'Close the day', body: 'Vape-free today? Close the day and add your star.' }),
-  (day) => ({ title: `Day ${day} is almost done`, body: 'Close it in one tap and add your star.' }),
+  (day) => ({ title: `Day ${day} is almost done`, body: 'One tap to check in and add your star.' }),
   () => ({
     title: 'How did today go?',
     body: 'Close the day either way. Every honest check-in counts.',
   }),
-  () => ({ title: 'Your star for today', body: 'One tap to close the day and add it.' }),
-  () => ({ title: 'Before you wind down', body: "Close today and see how far you've come." }),
+  () => ({ title: 'Your star for today', body: 'Check in and add it to your sky.' }),
+  () => ({ title: 'Before you wind down', body: "Check in and see how far you've come." }),
 ]
 
 const RISK_TITLES: readonly ((label: string) => string)[] = [
   (label) => `Your ${label.toLowerCase()} is coming up`,
-  (label) => `${label} ahead`,
-  (label) => `Coming up: your ${label.toLowerCase()}`,
-  (label) => `Get ready for your ${label.toLowerCase()}`,
+  (label) => `Heads-up: your ${label.toLowerCase()} craving time`,
+  (label) => `${label} cravings ahead?`,
+  (label) => `Before your ${label.toLowerCase()} craving time`,
 ]
 
 function words(text: string): string[] {
@@ -259,7 +271,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
       const { title, body } = CHECK_IN_TEMPLATES[t](dayNo)
       out.push({
         type: 'checkInReminder',
-        fireAt: atLocal(now, offset, hour, minute + pickForDay(CHECK_IN_OFFSETS_MIN, day, 1)),
+        fireAt: atLocal(now, offset, hour, checkInMinute(hour, minute, day)),
         title,
         body,
         data: { type: 'checkInReminder', screen: 'checkin', template: `checkIn.${t}` },

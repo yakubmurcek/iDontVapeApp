@@ -65,13 +65,22 @@ export async function requestPermissions(): Promise<boolean> {
  * Cancel everything scheduled. Also forgets the cancelled pushes in the
  * planned log, so they are never later reported as sent.
  */
-export async function cancelAllNotifications(): Promise<void> {
-  await Notifications.cancelAllScheduledNotificationsAsync()
+/**
+ * Drop planned records that have not fired yet, without touching the OS
+ * schedule. For when iOS permission is off: those pushes will not be shown,
+ * so they must not later be reported as sent.
+ */
+export async function forgetPendingPlan(): Promise<void> {
   const nowMs = Date.now()
   const records = await readPlanned()
   if (records.some((r) => r.t > nowMs)) {
     await writePlanned(records.filter((r) => r.t <= nowMs))
   }
+}
+
+export async function cancelAllNotifications(): Promise<void> {
+  await Notifications.cancelAllScheduledNotificationsAsync()
+  await forgetPendingPlan()
 }
 
 /**
@@ -180,6 +189,10 @@ export async function scheduleAll(input: ScheduleInput): Promise<void> {
     }
   }
   const sent = due.filter((r) => r.t > nowMs - SENT_MEMORY_MS)
+  // Save the reported flags and drop the old plan's future records before
+  // touching the schedule: a failure below can then neither report a push
+  // twice nor later report one this run cancelled.
+  await writePlanned(sent)
   const plan = planNotifications({ ...input, now, sentAt: sent.map((r) => new Date(r.t)) })
   await Notifications.cancelAllScheduledNotificationsAsync()
   for (const n of plan) {

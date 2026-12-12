@@ -1,4 +1,9 @@
-import { clearLegacyScheduleOnce, getPermissionGranted, scheduleAll } from '@/utils/notifications'
+import {
+  clearLegacyScheduleOnce,
+  forgetPendingPlan,
+  getPermissionGranted,
+  scheduleAll,
+} from '@/utils/notifications'
 import type { ScheduleInput } from '@/utils/notifications'
 
 export interface NotificationBootstrapSettings extends ScheduleInput {
@@ -17,7 +22,11 @@ export async function initializeNotificationBootstrap(
   try {
     await clearLegacyScheduleOnce()
     if (!settings.notificationsEnabled) return
-    if (!(await getPermissionGranted())) return
+    if (!(await getPermissionGranted())) {
+      // iOS will not show what is scheduled; keep it out of `notification_sent`.
+      await forgetPendingPlan()
+      return
+    }
     await scheduleAll(settings)
   } catch (error) {
     if (__DEV__) console.error('[notifications] bootstrap failed:', error)
