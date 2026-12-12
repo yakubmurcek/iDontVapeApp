@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { STEPS } from '../constants/steps'
 import type { RiskWindow } from '../store/onboardingStore'
+import type { VapingLog } from '../store/logsStore'
 import {
+  ALWAYS_RISK_FIRST_DAYS,
+  CALM_STREAK_DAYS,
+  CHECK_IN_OFFSETS_MIN,
   DAILY_CAP,
+  RISK_LEAD_MIN,
+  calmStreak,
+  localDayIndex,
   HORIZON_DAYS,
   RISK_BODY_MAX_WORDS,
   type PlanInput,
@@ -80,7 +87,10 @@ describe('planNotifications', () => {
   it('closes the day every evening for a week, routed to the check-in, then stops', () => {
     const closes = ofType(planNotifications(input()), 'checkInReminder')
     expect(closes.length).toBeGreaterThanOrEqual(HORIZON_DAYS - 1)
-    expect(closes[0].fireAt).toEqual(new Date(2026, 11, 1, 20, 0))
+    const first = closes[0].fireAt
+    expect(localDateKey(first)).toBe('2026-12-01')
+    expect(first.getHours()).toBe(20)
+    expect(CHECK_IN_OFFSETS_MIN).toContain(first.getMinutes())
     expect(closes[0].data.screen).toBe('checkin')
     const last = closes[closes.length - 1].fireAt.getTime()
     expect(last).toBeLessThan(onboarded.getTime() + HORIZON_DAYS * 24 * HOUR)
@@ -100,7 +110,9 @@ describe('planNotifications', () => {
   it('carries the day’s step in the risk-window push, routed to SOS', () => {
     const plan = planNotifications(input())
     const [first] = ofType(plan, 'riskWindow')
-    expect(first.fireAt).toEqual(new Date(2026, 11, 1, 17, 30))
+    const lead = (18 * 60 - (first.fireAt.getHours() * 60 + first.fireAt.getMinutes())) as number
+    expect(localDateKey(first.fireAt)).toBe('2026-12-01')
+    expect(RISK_LEAD_MIN as readonly number[]).toContain(lead)
     expect(first.body).toBe(STEPS[0].short)
     expect(first.data.screen).toBe('sos')
   })
@@ -110,8 +122,66 @@ describe('planNotifications', () => {
     const plan = planNotifications(input({ riskWindow: morning }))
     for (const n of ofType(plan, 'riskWindow')) {
       expect(n.fireAt.getHours()).toBe(6)
-      expect(n.fireAt.getMinutes()).toBe(0)
+      expect(CHECK_IN_OFFSETS_MIN).toContain(n.fireAt.getMinutes())
     }
+  })
+
+  it('never fires a daily push on the hour or half hour', () => {
+    for (const reminderTime of ['18:00', '20:00', '22:00']) {
+      for (const start of [5, 11, 14, 18, 22]) {
+        const riskWindow: RiskWindow = { label: 'X', start, end: start + 2 }
+        const plan = planNotifications(input({ reminderTime, riskWindow }))
+        for (const n of plan.filter(
+          (p) => p.type === 'checkInReminder' || p.type === 'riskWindow',
+        )) {
+          expect(n.fireAt.getMinutes() % 15).not.toBe(0)
+        }
+      }
+    }
+  })
+
+  it('does not repeat the evening wording on back-to-back days', () => {
+    const closes = ofType(planNotifications(input()), 'checkInReminder')
+    for (let i = 1; i < closes.length; i++) {
+      expect(closes[i].data.template).not.toBe(closes[i - 1].data.template)
+      expect(closes[i].title).not.toBe(closes[i - 1].title)
+    }
+    // The cap can drop a heads-up on busy days; compare calendar neighbours only.
+    const risks = ofType(planNotifications(input()), 'riskWindow')
+    for (let i = 1; i < risks.length; i++) {
+      if (localDayIndex(risks[i].fireAt) - localDayIndex(risks[i - 1].fireAt) !== 1) continue
+      expect(risks[i].title).not.toBe(risks[i - 1].title)
+    }
+  })
+
+  it('gives the same times and wording on a re-plan later the same day', () => {
+    const a = planNotifications(input())
+    const b = planNotifications(input({ now: new Date(onboarded.getTime() + HOUR) }))
+    const key = (n: (typeof a)[number]) => `${n.type}|${n.fireAt.getTime()}|${n.title}`
+    const bKeys = new Set(b.map(key))
+    const daily = (n: (typeof a)[number]) => n.type === 'checkInReminder' || n.type === 'riskWindow'
+    for (const n of a.filter((n) => daily(n) && n.fireAt.getTime() > onboarded.getTime() + HOUR)) {
+      expect(bKeys).toContain(key(n))
+    }
+  })
+
+  it('thins the craving heads-up to one day in three once calm, after the first two weeks', () => {
+    const later = new Date(onboarded.getTime() + (ALWAYS_RISK_FIRST_DAYS + 1) * 24 * HOUR)
+    const busy = ofType(planNotifications(input({ now: later, calmStreak: 0 })), 'riskWindow')
+    const calm = ofType(
+      planNotifications(input({ now: later, calmStreak: CALM_STREAK_DAYS })),
+      'riskWindow',
+    )
+    expect(busy.length).toBeGreaterThanOrEqual(HORIZON_DAYS - 1)
+    expect(calm.length).toBeGreaterThan(0)
+    expect(calm.length).toBeLessThanOrEqual(3)
+    for (const n of calm) expect(localDayIndex(n.fireAt) % 3).toBe(0)
+  })
+
+  it('keeps the daily heads-up in the first two weeks even when calm', () => {
+    const busy = ofType(planNotifications(input({ calmStreak: 0 })), 'riskWindow')
+    const calm = ofType(planNotifications(input({ calmStreak: 10 })), 'riskWindow')
+    expect(calm.map((n) => n.fireAt.getTime())).toEqual(busy.map((n) => n.fireAt.getTime()))
   })
 
   it('sends nothing at or after the end of the free window to a non-subscriber', () => {
@@ -220,5 +290,36 @@ describe('pushDeadline', () => {
 
   it('allows nothing when the window start is unknown', () => {
     expect(pushDeadline(false, null, now)).toEqual(now)
+  })
+})
+
+describe('calmStreak', () => {
+  const now = new Date(2026, 11, 10, 15, 0)
+  const at = (day: number, hour = 21) => new Date(2026, 11, day, hour).toISOString()
+  const checkIn = (day: number, cravings: 0 | 1 | 2 | 3): VapingLog => ({
+    id: `c${day}`,
+    timestamp: at(day),
+    entryType: 'checkIn',
+    cravings,
+  })
+
+  it('counts calm check-ins back from yesterday when today is not closed', () => {
+    const logs = [checkIn(6, 2), checkIn(7, 0), checkIn(8, 0), checkIn(9, 0)]
+    expect(calmStreak(logs, now)).toBe(3)
+  })
+
+  it('counts today when it is closed', () => {
+    const logs = [checkIn(8, 0), checkIn(9, 0), checkIn(10, 0)]
+    expect(calmStreak(logs, new Date(2026, 11, 10, 22))).toBe(3)
+  })
+
+  it('stops at a missing check-in or a day with an SOS craving', () => {
+    expect(calmStreak([checkIn(7, 0), checkIn(9, 0)], now)).toBe(1)
+    const sos: VapingLog = { id: 's', timestamp: at(9, 12), entryType: 'cravingResisted' }
+    expect(calmStreak([checkIn(8, 0), checkIn(9, 0), sos], now)).toBe(0)
+  })
+
+  it('is 0 with no logs', () => {
+    expect(calmStreak([], now)).toBe(0)
   })
 })

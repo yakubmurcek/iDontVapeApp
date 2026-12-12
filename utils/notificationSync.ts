@@ -19,7 +19,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { getRunStartDate, getSlipDates, useUserStore } from '@/store/userStore'
 import { checkInForDay } from '@/utils/checkins'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
-import { pushDeadline } from '@/utils/notificationPlan'
+import { calmStreak, pushDeadline } from '@/utils/notificationPlan'
 import { cancelAllNotifications } from '@/utils/notifications'
 import { useSuperwallStore } from 'expo-superwall'
 
@@ -31,6 +31,7 @@ async function runSync(): Promise<void> {
     return
   }
   const now = new Date()
+  const logs = useLogsStore.getState().logs
   const entitled = useSuperwallStore.getState().subscriptionStatus?.status === 'ACTIVE'
   await initializeNotificationBootstrap({
     notificationsEnabled: settings.notificationsEnabled,
@@ -39,7 +40,8 @@ async function runSync(): Promise<void> {
     runStart: user.hasCompletedOnboarding ? getRunStartDate(user.quitDate, getSlipDates()) : null,
     onboardedAt: user.onboardedAt,
     until: pushDeadline(entitled, user.onboardedAt, now),
-    closedToday: Boolean(checkInForDay(useLogsStore.getState().logs, now)),
+    closedToday: Boolean(checkInForDay(logs, now)),
+    calmStreak: calmStreak(logs, now),
   })
 }
 

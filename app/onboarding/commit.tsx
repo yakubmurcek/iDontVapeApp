@@ -153,13 +153,13 @@ export default function Commit() {
       <View style={styles.list}>
         <Row
           icon={Moon}
-          when={`Evenings at ${formatClock(evening.hour, evening.minute)}`}
+          when={`Evenings around ${formatClock(evening.hour, evening.minute)}`}
           what="Close the day: two taps, and a star for your sky."
         />
         {riskWindow && nudgeMin !== null ? (
           <Row
             icon={BellRing}
-            when={`At ${formatClock(Math.floor(nudgeMin / 60), nudgeMin % 60)}, before your ${riskWindow.label.toLowerCase()}`}
+            when={`Around ${formatClock(Math.floor(nudgeMin / 60), nudgeMin % 60)}, before your ${riskWindow.label.toLowerCase()}`}
             what="A heads-up with one thing to try."
           />
         ) : null}

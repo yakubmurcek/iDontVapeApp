@@ -16,12 +16,23 @@
  *   lands on the paywall (REMAKE_PLAN §2 item 8). null = no end (subscriber).
  * - No new health or withdrawal-timing claims in copy. Stage pushes reuse the
  *   sourced timeline text.
+ * - Daily pushes never repeat word for word on back-to-back days and never
+ *   land on the hour or half hour (docs/research: Duolingo found unseen
+ *   templates convert best; HeartSteps saw a repeated prompt's effect fade).
+ *   The wording rotates by local day and the minute shifts by a per-day
+ *   offset. Both are derived from the date, not random, so a re-plan on the
+ *   next app open lands on the same choice.
+ * - The craving heads-up thins out once the user is calm: after the first
+ *   two weeks, three calm check-ins in a row (no cravings, no SOS) drop it to
+ *   every third day. Quit-app reviewers named a daily reminder on non-craving
+ *   days as a trigger in itself.
  * - Nothing personal on the lock screen: the user's reason (which can be
  *   private, like a pregnancy) is never in a push. It is not even an input
  *   here; the SOS screen the risk-window push opens shows it in the app.
  */
 import { shortTipForDay } from '@/constants/steps'
 import { TIMELINE } from '@/constants/timeline'
+import type { VapingLog } from '@/store/logsStore'
 import type { RiskWindow } from '@/store/onboardingStore'
 import { MS_PER_DAY, MS_PER_HOUR, freeWindowEndsAt, localDateKey } from '@/utils/quit'
 
@@ -48,6 +59,16 @@ export const RISK_BODY_MAX_WORDS = 20
 /** Day 2 morning push time. */
 const DAY_TWO_HOUR = 8
 const DAY_TWO_MINUTE = 30
+/** Minutes after the chosen time the evening close may fire; none lands on :00, :15, :30 or :45. */
+export const CHECK_IN_OFFSETS_MIN = [4, 7, 11, 13, 17, 19, 23] as const
+/** Minutes before the craving window the heads-up may fire. */
+export const RISK_LEAD_MIN = [22, 26, 28, 34, 37, 41] as const
+/** Calm check-ins in a row that thin the craving heads-up out. */
+export const CALM_STREAK_DAYS = 3
+/** In calm mode the heads-up fires on one day in this many. */
+export const CALM_RISK_EVERY_DAYS = 3
+/** The first days always get the heads-up, calm or not (highest relapse risk). */
+export const ALWAYS_RISK_FIRST_DAYS = 14
 /** The "one free day left" push is kept inside waking hours. */
 const QUIET_BEFORE_HOUR = 9
 const QUIET_AFTER_HOUR = 21
@@ -75,7 +96,10 @@ export interface PlannedNotification {
   fireAt: Date
   title: string
   body: string
-  /** `type` and `screen` (utils/notificationRoutes.ts) plus extras. */
+  /**
+   * `type` and `screen` (utils/notificationRoutes.ts) plus extras. Rotating
+   * pushes carry `template` (e.g. "checkIn.2") so opens can be compared.
+   */
   data: Record<string, string | number>
 }
 
@@ -98,6 +122,8 @@ export interface PlanInput {
    * opened on every tap of a push) cannot add a third.
    */
   sentAt?: readonly Date[]
+  /** Most recent calm check-in days in a row (see `calmStreak`). 0 when unknown. */
+  calmStreak?: number
 }
 
 /** "HH:MM" to hour and minute; malformed input falls back to 20:00. */
@@ -112,6 +138,72 @@ export function parseTimeString(time: string): { hour: number; minute: number } 
 function atLocal(base: Date, offset: number, hour: number, minute: number): Date {
   return new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset, hour, minute)
 }
+
+/** Days since the epoch for `d`'s local calendar day; the seed for daily choices. */
+export function localDayIndex(d: Date): number {
+  return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / MS_PER_DAY)
+}
+
+/** Small integer hash, so per-day offsets look unordered but stay stable. */
+function hash(n: number): number {
+  let x = Math.imul(n ^ (n >>> 16), 0x45d9f3b)
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b)
+  return (x ^ (x >>> 16)) >>> 0
+}
+
+function pickForDay<T>(options: readonly T[], day: number, salt: number): T {
+  return options[hash(day * 31 + salt) % options.length]
+}
+
+/**
+ * Calm check-in days in a row, counting back from the latest check-in: a day
+ * is calm when its check-in says no cravings and the user did not ride one
+ * out in SOS that day. Stops at the first day that is not calm or has no
+ * check-in.
+ */
+export function calmStreak(logs: readonly VapingLog[], now: Date): number {
+  const resisted = new Set(
+    logs
+      .filter((l) => l.entryType === 'cravingResisted')
+      .map((l) => localDateKey(new Date(l.timestamp))),
+  )
+  const checkIns = new Map<string, VapingLog>()
+  for (const l of logs) {
+    if (l.entryType !== 'checkIn') continue
+    const key = localDateKey(new Date(l.timestamp))
+    const prev = checkIns.get(key)
+    if (!prev || prev.timestamp < l.timestamp) checkIns.set(key, l)
+  }
+  let streak = 0
+  // Today may not be closed yet: start from today if it is, else yesterday.
+  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
+  if (!checkIns.has(localDateKey(cursor))) cursor.setDate(cursor.getDate() - 1)
+  for (;;) {
+    const key = localDateKey(cursor)
+    const c = checkIns.get(key)
+    if (!c || c.cravings !== 0 || resisted.has(key)) return streak
+    streak++
+    cursor.setDate(cursor.getDate() - 1)
+  }
+}
+
+const CHECK_IN_TEMPLATES: readonly ((day: number) => { title: string; body: string })[] = [
+  () => ({ title: 'Close the day', body: 'Vape-free today? Close the day and add your star.' }),
+  (day) => ({ title: `Day ${day} is almost done`, body: 'Close it in one tap and add your star.' }),
+  () => ({
+    title: 'How did today go?',
+    body: 'Close the day either way. Every honest check-in counts.',
+  }),
+  () => ({ title: 'Your star for today', body: 'One tap to close the day and add it.' }),
+  () => ({ title: 'Before you wind down', body: "Close today and see how far you've come." }),
+]
+
+const RISK_TITLES: readonly ((label: string) => string)[] = [
+  (label) => `Your ${label.toLowerCase()} is coming up`,
+  (label) => `${label} ahead`,
+  (label) => `Coming up: your ${label.toLowerCase()}`,
+  (label) => `Get ready for your ${label.toLowerCase()}`,
+]
 
 function words(text: string): string[] {
   return text.trim().split(/\s+/).filter(Boolean)
@@ -157,25 +249,40 @@ function candidates(input: PlanInput): PlannedNotification[] {
 
   // Daily: close the day, and the risk-window heads-up, for the horizon.
   const { hour, minute } = parseTimeString(input.reminderTime)
+  const calm = (input.calmStreak ?? 0) >= CALM_STREAK_DAYS
   for (let offset = 0; offset < HORIZON_DAYS; offset++) {
+    const dayAt = atLocal(now, offset, 12, 0)
+    const day = localDayIndex(dayAt)
+    const dayNo = dayNumber(input.onboardedAt, dayAt)
     if (!(offset === 0 && input.closedToday)) {
+      const t = day % CHECK_IN_TEMPLATES.length
+      const { title, body } = CHECK_IN_TEMPLATES[t](dayNo)
       out.push({
         type: 'checkInReminder',
-        fireAt: atLocal(now, offset, hour, minute),
-        title: 'Close the day',
-        body: 'Vape-free today? Close the day and add your star.',
-        data: { type: 'checkInReminder', screen: 'checkin' },
+        fireAt: atLocal(now, offset, hour, minute + pickForDay(CHECK_IN_OFFSETS_MIN, day, 1)),
+        title,
+        body,
+        data: { type: 'checkInReminder', screen: 'checkin', template: `checkIn.${t}` },
       })
     }
-    if (riskWindow) {
-      const total = Math.max(riskWindow.start * 60 - 30, RISK_WINDOW_NUDGE_FLOOR_HOUR * 60)
-      const fireAt = atLocal(now, offset, Math.floor(total / 60), total % 60)
+    const thinned = calm && dayNo > ALWAYS_RISK_FIRST_DAYS && day % CALM_RISK_EVERY_DAYS !== 0
+    if (riskWindow && !thinned) {
+      let total = riskWindow.start * 60 - pickForDay(RISK_LEAD_MIN, day, 2)
+      if (total < RISK_WINDOW_NUDGE_FLOOR_HOUR * 60) {
+        total = RISK_WINDOW_NUDGE_FLOOR_HOUR * 60 + pickForDay(CHECK_IN_OFFSETS_MIN, day, 3)
+      }
+      const t = day % RISK_TITLES.length
       out.push({
         type: 'riskWindow',
-        fireAt,
-        title: `Your ${riskWindow.label.toLowerCase()} is coming up`,
-        body: riskWindowBody(shortTipForDay(dayNumber(input.onboardedAt, fireAt))),
-        data: { type: 'riskWindow', screen: 'sos', windowLabel: riskWindow.label },
+        fireAt: atLocal(now, offset, 0, total),
+        title: RISK_TITLES[t](riskWindow.label),
+        body: riskWindowBody(shortTipForDay(dayNo)),
+        data: {
+          type: 'riskWindow',
+          screen: 'sos',
+          windowLabel: riskWindow.label,
+          template: `risk.${t}`,
+        },
       })
     }
   }

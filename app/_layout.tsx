@@ -137,11 +137,16 @@ function RootLayout() {
     // replays the route after unlock.
     const routeFromNotificationResponse = (response: Notifications.NotificationResponse) => {
       const data = response.notification.request.content.data as
-        | { type?: string; screen?: string }
+        | { type?: string; screen?: string; template?: string }
         | undefined
+      const deliveredAt = new Date(response.notification.date)
+      const delivered = Number.isFinite(deliveredAt.getTime())
       track(ANALYTICS_EVENTS.notificationOpened, {
         type: data?.type ?? 'unknown',
         screen: data?.screen ?? null,
+        template: data?.template ?? null,
+        fire_hour: delivered ? deliveredAt.getHours() : null,
+        fire_weekday: delivered ? deliveredAt.getDay() : null,
       })
       const route = routeForNotification(data)
       if (route) router.push(route as Href)

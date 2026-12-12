@@ -90,6 +90,8 @@ export const ANALYTICS_EVENTS = {
   notificationsEnabled: 'notifications_enabled',
   notificationsDisabled: 'notifications_disabled',
   notificationOpened: 'notification_opened',
+  /** A scheduled local push whose time has passed (reported on the next app open). */
+  notificationSent: 'notification_sent',
   appDataReset: 'app_data_reset',
 } as const
 

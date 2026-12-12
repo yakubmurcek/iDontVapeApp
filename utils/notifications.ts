@@ -6,7 +6,12 @@
  * a tap goes, resolved by `utils/notificationRoutes.ts`).
  */
 
-import { type PlanInput, planNotifications } from '@/utils/notificationPlan'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
+import {
+  type PlanInput,
+  type PlannedNotification,
+  planNotifications,
+} from '@/utils/notificationPlan'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
@@ -56,8 +61,17 @@ export async function requestPermissions(): Promise<boolean> {
   return true
 }
 
+/**
+ * Cancel everything scheduled. Also forgets the cancelled pushes in the
+ * planned log, so they are never later reported as sent.
+ */
 export async function cancelAllNotifications(): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync()
+  const nowMs = Date.now()
+  const records = await readPlanned()
+  if (records.some((r) => r.t > nowMs)) {
+    await writePlanned(records.filter((r) => r.t <= nowMs))
+  }
 }
 
 /**
@@ -74,19 +88,78 @@ export async function clearLegacyScheduleOnce(): Promise<void> {
 
 export type ScheduleInput = Omit<PlanInput, 'now' | 'sentAt'>
 
-// Fire times (ms) of everything planned lately, so a re-plan knows what has
-// already gone out today and keeps the daily cap (notificationPlan `sentAt`).
+// Everything planned lately, so a re-plan knows what has already gone out
+// today and keeps the daily cap (notificationPlan `sentAt`), and so each push
+// is reported once as sent after its time passes (`notification_sent`). With
+// `notification_opened` that gives an open rate per type, template and hour.
+// Older builds stored bare fire times (numbers); those read as already
+// reported, so they still count toward the cap but are never reported.
 const PLANNED_TIMES_KEY = 'notificationPlannedTimes'
 const SENT_MEMORY_MS = 2 * 24 * 60 * 60 * 1000
 
-async function readPlannedTimes(): Promise<number[]> {
+interface PlannedRecord {
+  /** Fire time, ms. */
+  t: number
+  type: string
+  template?: string
+  reported: boolean
+}
+
+async function readPlanned(): Promise<PlannedRecord[]> {
   try {
     const raw = await AsyncStorage.getItem(PLANNED_TIMES_KEY)
     const parsed: unknown = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed.filter((t): t is number => Number.isFinite(t)) : []
+    if (!Array.isArray(parsed)) return []
+    const out: PlannedRecord[] = []
+    for (const item of parsed) {
+      if (typeof item === 'number' && Number.isFinite(item)) {
+        out.push({ t: item, type: 'unknown', reported: true })
+      } else if (
+        item &&
+        typeof item === 'object' &&
+        Number.isFinite((item as PlannedRecord).t) &&
+        typeof (item as PlannedRecord).type === 'string'
+      ) {
+        const r = item as PlannedRecord
+        out.push({
+          t: r.t,
+          type: r.type,
+          template: typeof r.template === 'string' ? r.template : undefined,
+          reported: r.reported === true,
+        })
+      }
+    }
+    return out
   } catch {
     return []
   }
+}
+
+async function writePlanned(records: PlannedRecord[]): Promise<void> {
+  await AsyncStorage.setItem(PLANNED_TIMES_KEY, JSON.stringify(records))
+}
+
+function recordOf(n: PlannedNotification): PlannedRecord {
+  const template = n.data.template
+  return {
+    t: n.fireAt.getTime(),
+    type: n.type,
+    template: typeof template === 'string' ? template : undefined,
+    reported: false,
+  }
+}
+
+/** One `notification_sent` per push whose time has passed; fire time as local parts. */
+function reportSent(r: PlannedRecord): void {
+  const at = new Date(r.t)
+  track(ANALYTICS_EVENTS.notificationSent, {
+    type: r.type,
+    template: r.template ?? null,
+    fire_hour: at.getHours(),
+    fire_minute: at.getMinutes(),
+    fire_weekday: at.getDay(),
+    fired_at: at.toISOString(),
+  })
 }
 
 /**
@@ -98,20 +171,24 @@ export async function scheduleAll(input: ScheduleInput): Promise<void> {
   const now = new Date()
   const nowMs = now.getTime()
   // Planned earlier and due by now: assume delivered (over-counting only
-  // ever means fewer pushes, never more).
-  const sent = (await readPlannedTimes()).filter((t) => t <= nowMs && t > nowMs - SENT_MEMORY_MS)
-  const plan = planNotifications({ ...input, now, sentAt: sent.map((t) => new Date(t)) })
-  await cancelAllNotifications()
+  // ever means fewer pushes, never more). Report each once, however old.
+  const due = (await readPlanned()).filter((r) => r.t <= nowMs)
+  for (const r of due) {
+    if (!r.reported) {
+      reportSent(r)
+      r.reported = true
+    }
+  }
+  const sent = due.filter((r) => r.t > nowMs - SENT_MEMORY_MS)
+  const plan = planNotifications({ ...input, now, sentAt: sent.map((r) => new Date(r.t)) })
+  await Notifications.cancelAllScheduledNotificationsAsync()
   for (const n of plan) {
     await Notifications.scheduleNotificationAsync({
       content: { title: n.title, body: n.body, data: n.data, sound: 'default' },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.fireAt },
     })
   }
-  await AsyncStorage.setItem(
-    PLANNED_TIMES_KEY,
-    JSON.stringify([...sent, ...plan.map((n) => n.fireAt.getTime())]),
-  )
+  await writePlanned([...sent, ...plan.map(recordOf)])
 }
 
 // De-dupe key for cold-start routing: the delivery time of the last response
