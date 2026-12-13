@@ -204,7 +204,10 @@ export async function scheduleAll(input: ScheduleInput): Promise<void> {
   const plan = planNotifications({
     ...input,
     now,
-    sentAt: sent.map((r) => ({ at: new Date(r.t), type: r.type || undefined })),
+    sentAt: sent.map((r) => ({
+      at: new Date(r.t),
+      type: r.type && r.type !== 'unknown' ? r.type : undefined,
+    })),
   })
   await Notifications.cancelAllScheduledNotificationsAsync()
   for (const n of plan) {

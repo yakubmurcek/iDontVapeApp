@@ -452,7 +452,7 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
     const key = localDateKey(at)
     const day = sentPerDay.get(key) ?? { total: 0, evening: false, moment: false }
     day.total++
-    if (type !== undefined) {
+    if (type !== undefined && type in PRIORITY) {
       if (EVENING_SLOT.has(type as NotificationType)) day.evening = true
       else day.moment = true
     }
