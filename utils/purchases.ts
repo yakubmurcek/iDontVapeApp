@@ -81,14 +81,41 @@ export function toPlans(products: readonly StoreProductLike[]): Plan[] {
  */
 export function perMonthPrice(plan: Plan, locale?: string): string | null {
   if (plan.period !== 'year' || plan.price === null || !plan.currency) return null
+  const value = Math.floor((plan.price / 12) * 100) / 100
+  // Written the way Apple wrote the billed price ("1 290,00 Kč" gives
+  // "107,50 Kč"), so the two lines match whatever the phone's language is.
+  const shaped = formatLike(plan.displayPrice, value)
+  if (shaped) return shaped
   try {
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: plan.currency,
-    }).format(Math.floor((plan.price / 12) * 100) / 100)
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: plan.currency }).format(
+      value,
+    )
   } catch {
     return null
   }
+}
+
+/**
+ * `value` written in the same shape as `sample`, a price string from the
+ * store: same symbol and its position, decimal mark, grouping mark and number
+ * of decimals. Null when `sample` holds no number this can read.
+ */
+export function formatLike(sample: string, value: number): string | null {
+  const match = sample.match(/\d[\d.,\s\u00a0\u202f']*\d|\d/)
+  if (!match || match.index === undefined) return null
+  const num = match[0]
+  const tail = num.match(/([.,])(\d{1,2})$/)
+  // A last "." or "," with one or two digits after it is the decimal mark;
+  // three digits after it ("6,000") is grouping.
+  const decimalMark = tail ? tail[1] : null
+  const decimals = tail ? tail[2].length : 0
+  const intPart = decimalMark ? num.slice(0, num.length - decimals - 1) : num
+  const group = intPart.match(/[^\d]/)?.[0] ?? null
+  const fixed = value.toFixed(decimals)
+  const [whole, frac] = fixed.split('.')
+  const grouped = group ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, group) : whole
+  const written = frac && decimalMark ? `${grouped}${decimalMark}${frac}` : grouped
+  return sample.slice(0, match.index) + written + sample.slice(match.index + num.length)
 }
 
 /**
