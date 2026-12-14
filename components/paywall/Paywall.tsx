@@ -52,7 +52,7 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { requireOptionalNativeModule } from 'expo'
 import { LinearGradient } from 'expo-linear-gradient'
-import { Bell, Footprints, Wind, X } from 'lucide-react-native'
+import { Bell, CalendarCheck, Wind, X } from 'lucide-react-native'
 
 // Headline and button are the copy Jakub approved on 2026-12-05 for the
 // Superwall wall (ai-brain ios-app-playbook round3-for-idontvape.md); the
@@ -63,7 +63,7 @@ import { Bell, Footprints, Wind, X } from 'lucide-react-native'
 // the two plans.
 const BULLETS = [
   { text: 'Ride out any craving in 15 minutes', Icon: Wind },
-  { text: 'A research-backed step each day', Icon: Footprints },
+  { text: 'A new craving tactic every day', Icon: CalendarCheck },
   { text: 'A nudge before your hardest hours', Icon: Bell },
 ] as const
 
@@ -427,7 +427,7 @@ function Glass({
       <LIQUID_GLASS
         glassEffectStyle="clear"
         colorScheme="light"
-        tintColor={selected ? 'rgba(185, 178, 255, 0.26)' : 'rgba(70, 82, 190, 0.12)'}
+        tintColor={selected ? 'rgba(185, 178, 255, 0.26)' : 'rgba(60, 76, 210, 0.2)'}
         isInteractive
         style={[styles.glassShape, ring, style]}
       >
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 2,
   },
-  heroFade: { position: 'absolute', left: 0, right: 0, height: 40, zIndex: 1 },
+  heroFade: { position: 'absolute', left: 0, right: 0, height: 64, zIndex: 1 },
   topLink: { color: Colors.textFaint, fontSize: 13, fontWeight: '500', paddingVertical: 8 },
   close: {
     width: 32,
