@@ -44,11 +44,12 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 
+// Three short lines, one color: calm paywalls (Calm, Headspace) say little
+// and leave room. Jakub, 2026-12-14: "too cluttered, no free space".
 const BULLETS = [
-  'A 15 minute plan for every craving',
-  'Vape-free clock, money saved, cravings chart',
-  "What's happening as you quit, with sources",
-  'Reminders before your usual craving time',
+  'A plan for every craving',
+  'Your vape-free clock and savings',
+  'Reminders before your craving time',
 ] as const
 
 const RENEWAL = 'Renews automatically until you cancel. Cancel anytime in your Apple ID settings.'
@@ -111,7 +112,7 @@ export function Paywall() {
   const cloudSize = compact
     ? Math.min(104, width * 0.28)
     : height < 900
-      ? Math.min(128, width * 0.33)
+      ? Math.min(150, width * 0.38)
       : Math.min(220, width * 0.52)
 
   return (
@@ -142,7 +143,6 @@ export function Paywall() {
           </Animated.View>
 
           <Animated.View entering={FadeInDown.duration(500).delay(120)}>
-            <Text style={styles.brand}>I Don&apos;t Vape</Text>
             <Text
               style={[styles.title, compact && styles.titleCompact]}
               accessibilityRole="header"
@@ -150,7 +150,7 @@ export function Paywall() {
               Keep your quit going
             </Text>
             <Text style={[styles.sub, compact && styles.subCompact]}>
-              Your 3 free days are over. Everything you logged is still here.
+              Your 3 free days are over.
             </Text>
           </Animated.View>
 
@@ -171,7 +171,11 @@ export function Paywall() {
 
           <Animated.View
             entering={FadeInDown.duration(500).delay(320)}
-            style={[styles.plans, compact && styles.plansCompact]}
+            style={[
+              styles.plans,
+              plansState === 'ready' && styles.plansRow,
+              compact && styles.plansCompact,
+            ]}
           >
             {plansState === 'ready' ? (
               plans.map((plan) => (
@@ -300,24 +304,18 @@ function PlanRow({
       accessibilityLabel={`${name}, ${plan.displayPrice} ${per}${monthly ? `, ${monthly} a month` : ''}`}
       style={[styles.plan, compact && styles.planCompact, selected && styles.planSelected]}
     >
-      <View style={[styles.radio, selected && styles.radioOn]}>
-        {selected ? <View style={styles.radioDot} /> : null}
-      </View>
-      <View style={styles.planText}>
-        <View style={styles.planNameRow}>
-          <Text style={styles.planName}>{name}</Text>
-          {saving ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>Save {saving}%</Text>
-            </View>
-          ) : null}
-        </View>
-        {monthly ? <Text style={styles.planSmall}>{monthly} a month</Text> : null}
-      </View>
-      <View style={styles.planPriceCol}>
-        <Text style={styles.planPrice}>{plan.displayPrice}</Text>
-        <Text style={styles.planPer}>{per}</Text>
-      </View>
+      <Text style={styles.planName}>{name}</Text>
+      <Text
+        style={styles.planPrice}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {plan.displayPrice}
+      </Text>
+      <Text style={styles.planPer}>{per}</Text>
+      <Text style={styles.planSmall}>
+        {saving ? `Save ${saving}%` : monthly ? `${monthly} a month` : ' '}
+      </Text>
     </PressableScale>
   )
 }
@@ -326,14 +324,14 @@ function Check() {
   return (
     <View style={styles.check}>
       <Svg
-        width={12}
-        height={12}
+        width={16}
+        height={16}
         viewBox="0 0 24 24"
       >
         <Path
           d="M5 12.5l4.5 4.5L19 7.5"
-          stroke={Night.onLilac}
-          strokeWidth={3.2}
+          stroke={Colors.text}
+          strokeWidth={2.6}
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="none"
@@ -363,95 +361,51 @@ function Dot() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   body: { paddingHorizontal: 24, paddingBottom: 12 },
-  cloudWrap: { alignItems: 'center', marginTop: 4, marginBottom: 2 },
-  brand: {
-    ...Rounded,
-    textAlign: 'center',
-    color: Colors.accent,
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-  },
+  cloudWrap: { alignItems: 'center', marginTop: 8, marginBottom: 8 },
   title: {
     ...Rounded,
     textAlign: 'center',
     color: Colors.text,
-    fontSize: 32,
-    fontWeight: '900',
-    lineHeight: 38,
-    marginTop: 6,
+    fontSize: 30,
+    fontWeight: '800',
+    lineHeight: 36,
   },
-  titleCompact: { fontSize: 27, lineHeight: 32, marginTop: 4 },
-  subCompact: { fontSize: 15, lineHeight: 20, marginTop: 6 },
-  bulletsCompact: { marginTop: 12, gap: 6 },
-  bulletTextCompact: { fontSize: 15, lineHeight: 19 },
-  planCompact: { paddingVertical: 10 },
-  plansCompact: { marginTop: 12, gap: 8 },
+  titleCompact: { fontSize: 26, lineHeight: 31 },
+  subCompact: { fontSize: 15, lineHeight: 20 },
+  bulletsCompact: { marginTop: 20, gap: 10 },
+  bulletTextCompact: { fontSize: 15, lineHeight: 20 },
+  planCompact: { paddingVertical: 12 },
+  plansCompact: { marginTop: 20 },
   sub: {
     textAlign: 'center',
     color: Colors.textMuted,
     fontSize: 16,
     lineHeight: 22,
     marginTop: 8,
-    paddingHorizontal: 8,
   },
-  bullets: { marginTop: 20, gap: 11, paddingHorizontal: 6 },
+  bullets: { marginTop: 32, gap: 14, alignSelf: 'center' },
   bullet: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  bulletText: { flex: 1, color: Colors.text, fontSize: 16, lineHeight: 21 },
-  check: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: Night.mint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  plans: { marginTop: 22, gap: 10 },
+  bulletText: { color: Colors.text, fontSize: 16, lineHeight: 21 },
+  check: { width: 18, alignItems: 'center', justifyContent: 'center' },
+  plans: { marginTop: 32, gap: 12 },
+  plansRow: { flexDirection: 'row' },
   plan: {
-    flexDirection: 'row',
+    flex: 1,
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 15,
-    paddingHorizontal: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 10,
     borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
     borderWidth: 1.5,
     borderColor: Colors.border,
   },
   planSelected: {
-    backgroundColor: Colors.surfaceRaised,
-    borderColor: Night.lilac,
-    shadowColor: Night.lilacStrong,
-    shadowOpacity: 0.55,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 0 },
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: Colors.text,
   },
-  radio: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: Colors.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioOn: { borderColor: Night.lilac },
-  radioDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: Night.lilac },
-  planText: { flex: 1, gap: 2 },
-  planNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  planName: { ...Rounded, color: Colors.text, fontSize: 18, fontWeight: '800' },
-  planSmall: { color: Colors.textFaint, fontSize: 13 },
-  badge: {
-    backgroundColor: Night.mint,
-    borderRadius: Radius.pill,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  badgeText: { color: Night.onLilac, fontSize: 11, fontWeight: '800' },
-  planPriceCol: { alignItems: 'flex-end' },
-  planPrice: { ...Rounded, color: Colors.text, fontSize: 20, fontWeight: '900' },
+  planName: { color: Colors.textMuted, fontSize: 14, fontWeight: '600' },
+  planPrice: { ...Rounded, color: Colors.text, fontSize: 22, fontWeight: '800', marginTop: 6 },
   planPer: { color: Colors.textMuted, fontSize: 13 },
+  planSmall: { color: Colors.textFaint, fontSize: 12, marginTop: 6 },
   plansMessage: {
     padding: 18,
     gap: 12,
