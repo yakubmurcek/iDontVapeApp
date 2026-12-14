@@ -143,6 +143,8 @@ export function Paywall() {
   // The cloud scene, sized so everything fits without scrolling.
   const heroWidth = compact ? width * 0.8 : width
   const insets = useSafeAreaInsets()
+  // The scene starts just under the status bar, so the cloud clears the notch.
+  const sceneTop = Math.max(insets.top - 10, 0)
   // Bumped to make the hero cloud cheer (plan picked, Subscribe tapped).
   const [cheerKey, setCheerKey] = useState(0)
 
@@ -161,17 +163,22 @@ export function Paywall() {
             under the status bar so the cloud itself clears the notch. */}
         <Animated.View
           entering={FadeIn.duration(600)}
-          style={{ paddingTop: Math.max(insets.top - 10, 0) }}
+          style={{ paddingTop: sceneTop }}
         >
           <CloudHero
             width={heroWidth}
             mood={busy ? 'excited' : 'calm'}
             cheerKey={cheerKey}
           />
-          {/* Melts the scene's top edge into the sky behind the status bar. */}
+          {/* One sky from the top of the screen down into the scene: solid
+              behind the status bar, then fading into the scene's own sky.
+              Starting at 0 (not at the scene's top) matters: the Sky's lilac
+              glow shows above the scene, and an overlay that starts lower
+              cut that glow off in a hard line under the status bar. */}
           <LinearGradient
-            colors={[SKY_UNDER_STATUS_BAR, 'rgba(18, 33, 80, 0)']}
-            style={[styles.heroFade, { top: Math.max(insets.top - 10, 0) }]}
+            colors={[SKY_UNDER_STATUS_BAR, SKY_UNDER_STATUS_BAR, 'rgba(18, 33, 80, 0)']}
+            locations={[0, sceneTop / (sceneTop + HERO_FADE), 1]}
+            style={[styles.heroFade, { height: sceneTop + HERO_FADE }]}
             pointerEvents="none"
           />
         </Animated.View>
@@ -387,6 +394,9 @@ function wholePrice(plan: Plan): string {
 /** The Sky gradient's color just under the status bar (sampled on an iPhone 13). */
 const SKY_UNDER_STATUS_BAR = '#122150'
 
+/** How far below the status bar the sky melts into the scene, in pt. */
+const HERO_FADE = 64
+
 /** The cloudy white of every icon on the wall: one color, no pastels. */
 const CLOUD_WHITE = 'rgba(236, 238, 255, 0.92)'
 
@@ -480,7 +490,7 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 2,
   },
-  heroFade: { position: 'absolute', left: 0, right: 0, height: 64, zIndex: 1 },
+  heroFade: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1 },
   topLink: { color: Colors.textFaint, fontSize: 13, fontWeight: '500', paddingVertical: 8 },
   close: {
     width: 32,
