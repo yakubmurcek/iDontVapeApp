@@ -22,7 +22,7 @@ data is NOT declared.**
 
 What actually leaves the device is limited to: anonymous analytics (PostHog),
 anonymous crash diagnostics (Sentry), and purchase/subscription handling
-(Superwall + Apple).
+(Apple's StoreKit; the paywall is native since 2026-12-14, Superwall is gone).
 
 ## Answers to the questionnaire
 
@@ -34,8 +34,7 @@ anonymous crash diagnostics (Sentry), and purchase/subscription handling
 | Apple data type                      | Declare? | Linked to identity? | Used for tracking? | Purposes                     | Source                                                               |
 | ------------------------------------ | -------- | ------------------- | ------------------ | ---------------------------- | -------------------------------------------------------------------- |
 | **Usage Data → Product Interaction** | **Yes**  | **Not Linked**      | **No**             | Analytics, App Functionality | PostHog (screens viewed, features used, paywall/subscription events) |
-| **Purchases → Purchase History**     | **Yes**  | **Not Linked**      | **No**             | App Functionality, Analytics | Superwall / Apple (subscription status)                              |
-| **Identifiers → Device ID**          | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Superwall (device identifier for managing entitlements)              |
+| **Purchases → Purchase History**     | **Yes**  | **Not Linked**      | **No**             | Analytics                    | PostHog (which plan was bought, as a paywall funnel event)           |
 | **Diagnostics → Crash Data**         | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Sentry (crash/error reports, stack traces)                           |
 | **Diagnostics → Performance Data**   | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Sentry (tracing: navigation timing)                                  |
 

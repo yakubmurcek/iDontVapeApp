@@ -5,7 +5,7 @@
  * (the source of truth) rendered by scripts/build-legal-page.sh and served by
  * the Cloudflare worker `idontvape-legal`. Re-publish after editing the policy
  * with `scripts/deploy-legal-site.sh`. Surfaced in Settings + the analytics consent prompt,
- * and the same URL is set in App Store Connect and on the Superwall paywall.
+ * and the same URL is set in App Store Connect and on the paywall.
  */
 export const PRIVACY_POLICY_URL = 'https://idontvape.jakubmurcek.com/privacy'
 
