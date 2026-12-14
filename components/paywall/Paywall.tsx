@@ -254,10 +254,18 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
             cheerKey={cheerKey}
           />
           {celebrating ? (
-            <Burst
-              distance={150}
-              delay={60}
-            />
+            <>
+              <Burst
+                distance={170}
+                delay={60}
+                sparkScale={1.7}
+              />
+              <Burst
+                distance={115}
+                delay={320}
+                sparkScale={1.3}
+              />
+            </>
           ) : null}
           {/* One sky from the top of the screen down into the scene: solid
               behind the status bar, then fading into the scene's own sky.

@@ -18,7 +18,16 @@ import Animated, {
 const COLORS = [Night.mint, Night.pink, Night.lilacStrong, Night.peach]
 const SPARKS = 14
 
-export function Burst({ distance = 110, delay = 150 }: { distance?: number; delay?: number }) {
+export function Burst({
+  distance = 110,
+  delay = 150,
+  sparkScale = 1,
+}: {
+  distance?: number
+  delay?: number
+  /** Bigger sparks for a bigger moment (the paywall's purchase). */
+  sparkScale?: number
+}) {
   const reduceMotion = useReducedMotion()
   const t = useSharedValue(0)
 
@@ -39,7 +48,7 @@ export function Burst({ distance = 110, delay = 150 }: { distance?: number; dela
           t={t}
           angle={(i / SPARKS) * Math.PI * 2 + (i % 2) * 0.2}
           distance={distance * (i % 3 === 0 ? 1 : 0.75)}
-          size={i % 3 === 0 ? 10 : 7}
+          size={(i % 3 === 0 ? 10 : 7) * sparkScale}
           color={COLORS[i % COLORS.length]}
         />
       ))}
