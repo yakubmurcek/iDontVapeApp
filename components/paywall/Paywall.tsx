@@ -66,7 +66,7 @@ const BULLETS = [
   { text: 'Reminders before cravings hit', Icon: Bell },
 ] as const
 
-const RENEWAL = 'Renews automatically. Cancel anytime.'
+const RENEWAL = 'Auto-renews. Cancel anytime.'
 
 const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => {})
 
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bulletText: { flex: 1, color: Colors.text, fontSize: 16, lineHeight: 21 },
+  bulletText: { flexShrink: 1, color: Colors.text, fontSize: 16, lineHeight: 21 },
   plans: { gap: 10 },
   glassShape: { borderRadius: 22, overflow: 'hidden' },
   glassFallback: { backgroundColor: 'rgba(255, 255, 255, 0.07)' },
