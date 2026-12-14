@@ -56,7 +56,10 @@ const RENEWAL = 'Renews automatically until you cancel. Cancel anytime in your A
 const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => {})
 
 export function Paywall() {
-  const { width } = useWindowDimensions()
+  const { width, height } = useWindowDimensions()
+  // Short phones (SE, mini): the plans must still sit above the button
+  // without scrolling, so the cloud and spacing shrink.
+  const compact = height < 760
   const plans = useSubscriptionStore((s) => s.plans)
   const plansState = useSubscriptionStore((s) => s.plansState)
   const flow = useSubscriptionStore((s) => s.flow)
@@ -97,7 +100,7 @@ export function Paywall() {
     markDeclined()
   }
 
-  const cloudSize = Math.min(220, width * 0.52)
+  const cloudSize = compact ? Math.min(104, width * 0.28) : Math.min(220, width * 0.52)
 
   return (
     <Animated.View
@@ -129,19 +132,19 @@ export function Paywall() {
           <Animated.View entering={FadeInDown.duration(500).delay(120)}>
             <Text style={styles.brand}>I Don&apos;t Vape</Text>
             <Text
-              style={styles.title}
+              style={[styles.title, compact && styles.titleCompact]}
               accessibilityRole="header"
             >
               Keep your quit going
             </Text>
-            <Text style={styles.sub}>
+            <Text style={[styles.sub, compact && styles.subCompact]}>
               Your 3 free days are over. Everything you logged is still here.
             </Text>
           </Animated.View>
 
           <Animated.View
             entering={FadeInDown.duration(500).delay(220)}
-            style={styles.bullets}
+            style={[styles.bullets, compact && styles.bulletsCompact]}
           >
             {BULLETS.map((b) => (
               <View
@@ -149,14 +152,14 @@ export function Paywall() {
                 style={styles.bullet}
               >
                 <Check />
-                <Text style={styles.bulletText}>{b}</Text>
+                <Text style={[styles.bulletText, compact && styles.bulletTextCompact]}>{b}</Text>
               </View>
             ))}
           </Animated.View>
 
           <Animated.View
             entering={FadeInDown.duration(500).delay(320)}
-            style={styles.plans}
+            style={[styles.plans, compact && styles.plansCompact]}
           >
             {plansState === 'ready' ? (
               plans.map((plan) => (
@@ -166,6 +169,7 @@ export function Paywall() {
                   selected={plan.id === selected}
                   saving={plan.period === 'year' ? saving : null}
                   disabled={busy}
+                  compact={compact}
                   onPress={() => {
                     setSelected(plan.id)
                     cloud.current?.feel('happy', 900)
@@ -207,17 +211,20 @@ export function Paywall() {
               style={[styles.status, styles.statusWarn]}
               accessibilityLiveRegion="polite"
             >
-              The purchase didn&apos;t go through. Nothing was charged. Try again?
+              The purchase didn&apos;t go through. Try again?
             </Text>
           ) : null}
-          <Button
-            title="Subscribe"
-            size="lg"
-            onPress={subscribe}
-            loading={busy}
-            disabled={plansState !== 'ready'}
-            accessibilityHint={RENEWAL}
-          />
+          {/* Dimmed here: PressableScale's animated opacity hides Button's own disabled look. */}
+          <View style={plansState !== 'ready' && styles.dimmed}>
+            <Button
+              title="Subscribe"
+              size="lg"
+              onPress={subscribe}
+              loading={busy}
+              disabled={plansState !== 'ready'}
+              accessibilityHint={RENEWAL}
+            />
+          </View>
           <Text style={styles.renewal}>{RENEWAL}</Text>
           <View style={styles.links}>
             <Link
@@ -257,12 +264,14 @@ function PlanRow({
   selected,
   saving,
   disabled,
+  compact,
   onPress,
 }: {
   plan: Plan
   selected: boolean
   saving: number | null
   disabled: boolean
+  compact: boolean
   onPress: () => void
 }) {
   const name = plan.period === 'year' ? 'Yearly' : 'Monthly'
@@ -277,7 +286,7 @@ function PlanRow({
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled }}
       accessibilityLabel={`${name}, ${plan.displayPrice} ${per}${monthly ? `, ${monthly} a month` : ''}`}
-      style={[styles.plan, selected && styles.planSelected]}
+      style={[styles.plan, compact && styles.planCompact, selected && styles.planSelected]}
     >
       <View style={[styles.radio, selected && styles.radioOn]}>
         {selected ? <View style={styles.radioDot} /> : null}
@@ -361,6 +370,12 @@ const styles = StyleSheet.create({
     lineHeight: 38,
     marginTop: 6,
   },
+  titleCompact: { fontSize: 27, lineHeight: 32, marginTop: 4 },
+  subCompact: { fontSize: 15, lineHeight: 20, marginTop: 6 },
+  bulletsCompact: { marginTop: 12, gap: 6 },
+  bulletTextCompact: { fontSize: 15, lineHeight: 19 },
+  planCompact: { paddingVertical: 10 },
+  plansCompact: { marginTop: 12, gap: 8 },
   sub: {
     textAlign: 'center',
     color: Colors.textMuted,
@@ -448,6 +463,7 @@ const styles = StyleSheet.create({
   links: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
   link: { color: Colors.textMuted, fontSize: 13, fontWeight: '600', paddingVertical: 4 },
   linkDot: { color: Colors.textFaint, fontSize: 13 },
+  dimmed: { opacity: 0.4 },
   notNow: { alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 6 },
   notNowText: { color: Colors.textFaint, fontSize: 14, fontWeight: '600' },
 })

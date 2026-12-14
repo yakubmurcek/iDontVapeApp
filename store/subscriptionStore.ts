@@ -135,8 +135,17 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
       set({ flow: 'failed' })
     }
 
-    const updated = purchaseUpdatedListener((p) => void onPurchase(p))
-    const failed = purchaseErrorListener(onError)
+    // A build without the native module (web, Expo Go) must not crash the
+    // root layout: the status stays UNKNOWN and the gate's recovery UI shows.
+    let updated: { remove: () => void } | null = null
+    let failed: { remove: () => void } | null = null
+    try {
+      updated = purchaseUpdatedListener((p) => void onPurchase(p))
+      failed = purchaseErrorListener(onError)
+    } catch (err) {
+      if (__DEV__) console.warn('[purchases] StoreKit unavailable:', err)
+      return () => {}
+    }
 
     void connect()
       .then(() => Promise.all([get().refresh(), get().loadPlans()]))
@@ -146,8 +155,8 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
       })
 
     return () => {
-      updated.remove()
-      failed.remove()
+      updated?.remove()
+      failed?.remove()
       connected = null
       void endConnection().catch(() => {})
     }
