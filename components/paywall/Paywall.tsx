@@ -145,8 +145,10 @@ export function Paywall() {
   // The cloud scene, sized so everything fits without scrolling.
   const heroWidth = compact ? width * 0.8 : width
   const insets = useSafeAreaInsets()
-  // The scene starts just under the status bar, so the cloud clears the notch.
-  const sceneTop = Math.max(insets.top - 10, 0)
+  // The scene starts a little under the status bar's bottom edge: the cloud
+  // (which floats up to 10 pt) still clears the clock, and the freed height
+  // goes to the air under the headline.
+  const sceneTop = Math.max(insets.top - 26, 0)
   // Bumped to make the hero cloud cheer (plan picked, Subscribe tapped).
   const [cheerKey, setCheerKey] = useState(0)
 
@@ -223,7 +225,14 @@ export function Paywall() {
             >
               3 days in. Keep going?
             </Text>
-            {kept ? (
+          </Animated.View>
+          {/* Its own section, so the even spacing gives it the same air as the
+              others (Jakub 2026-12-14: too close under the headline). */}
+          {kept ? (
+            <Animated.View
+              entering={FadeInDown.duration(500).delay(170)}
+              style={styles.statsSection}
+            >
               <View
                 style={styles.stats}
                 accessible
@@ -251,8 +260,8 @@ export function Paywall() {
                   <Text style={styles.statLabel}>a year at this pace</Text>
                 </View>
               </View>
-            ) : null}
-          </Animated.View>
+            </Animated.View>
+          ) : null}
 
           <Animated.View
             entering={FadeInDown.duration(500).delay(220)}
@@ -545,13 +554,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 14,
   },
+  // Extra air under the headline, on top of the even spacing.
+  statsSection: { marginTop: 16 },
   stat: { flex: 1, alignItems: 'center', gap: 2 },
   statNumber: { ...Rounded, color: Colors.text, fontSize: 20, fontWeight: '800' },
   statLabel: { color: Colors.textFaint, fontSize: 13 },
   statDivider: { width: 1, height: 30, backgroundColor: 'rgba(255, 255, 255, 0.14)' },
-  bullets: { gap: 16, alignSelf: 'stretch', paddingHorizontal: 18 },
+  bullets: { gap: 13, alignSelf: 'stretch', paddingHorizontal: 18 },
   bullet: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   icon: {
     width: 22,
