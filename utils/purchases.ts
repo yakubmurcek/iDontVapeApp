@@ -120,6 +120,45 @@ export function statusFromActive(subs: readonly ActiveSubscriptionLike[]): 'ACTI
     : 'INACTIVE'
 }
 
+/** One entry of StoreKit's current entitlements (modules/store-entitlement). */
+export interface EntitlementLike {
+  productId: string
+  expiresAt?: number
+}
+
+/**
+ * Subscribed per StoreKit's current entitlements. That list already holds
+ * only what Apple grants right now: subscribed, or in the billing grace
+ * period (whose expiry date is already past, so it must not be filtered on),
+ * verified and not revoked.
+ */
+export function statusFromEntitlements(
+  entitlements: readonly EntitlementLike[],
+): 'ACTIVE' | 'INACTIVE' {
+  return entitlements.some((e) => ALL_PRODUCT_IDS.includes(e.productId)) ? 'ACTIVE' : 'INACTIVE'
+}
+
+/** Longest delay a JS timer takes (about 24.8 days). */
+const MAX_TIMER_MS = 2 ** 31 - 1
+
+/**
+ * When to re-read StoreKit so a subscription that runs out while the app is
+ * open relocks it on time: shortly after the soonest future expiry of ours,
+ * or null when there is none to wait for.
+ */
+export function msUntilExpiryCheck(
+  entitlements: readonly EntitlementLike[],
+  now: number,
+): number | null {
+  const next = entitlements
+    .filter((e) => ALL_PRODUCT_IDS.includes(e.productId) && typeof e.expiresAt === 'number')
+    .map((e) => e.expiresAt as number)
+    .filter((t) => t > now)
+    .sort((a, b) => a - b)[0]
+  if (next === undefined) return null
+  return Math.min(next - now + 2000, MAX_TIMER_MS)
+}
+
 /**
  * Which status to keep after a fresh read. A read that failed (`null`) never
  * changes anything: unknown must not read as subscribed, and a known
@@ -135,6 +174,22 @@ export function nextStatus(
 
 /** expo-iap's code for a purchase sheet the user closed. */
 export const USER_CANCELLED = 'user-cancelled'
+
+/**
+ * Ask to Buy: StoreKit reports a purchase waiting for a parent's approval as
+ * this error, not as a pending purchase. The approved transaction arrives
+ * later through the purchase listener; a decline sends nothing at all.
+ */
+export const DEFERRED_PAYMENT = 'deferred-payment'
+
+export function isDeferred(error: { code?: string } | null | undefined): boolean {
+  return error?.code === DEFERRED_PAYMENT
+}
+
+/** Our products only: the purchase listener also sees anything else StoreKit replays. */
+export function isOurProduct(productId: string | null | undefined): boolean {
+  return typeof productId === 'string' && ALL_PRODUCT_IDS.includes(productId)
+}
 
 export function isUserCancel(error: { code?: string } | null | undefined): boolean {
   return error?.code === USER_CANCELLED

@@ -85,6 +85,8 @@ export function usePaywallGate() {
   // same moment: `paywall_triggered` and `paywall_shown` fire together.
   const showWall = useCallback(
     (trigger: string) => {
+      // The status may have resolved ACTIVE during the reveal beat.
+      if (!usePaywallGateStore.getState().isLocked) return
       const props = { placement: WALL_PLACEMENT, trigger, paywall_name: PAYWALL_NAME }
       track(ANALYTICS_EVENTS.paywallTriggered, props)
       track(ANALYTICS_EVENTS.paywallShown, props)

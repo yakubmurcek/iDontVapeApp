@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest'
 import {
   PRODUCT_IDS,
   failureCode,
+  isDeferred,
+  isOurProduct,
   isUserCancel,
+  msUntilExpiryCheck,
   nextStatus,
+  statusFromEntitlements,
   perMonthPrice,
   statusFromActive,
   toPlans,
@@ -92,5 +96,62 @@ describe('purchase errors', () => {
     expect(failureCode({ code: 'network-error' })).toBe('network-error')
     expect(failureCode(undefined)).toBe('unknown')
     expect(failureCode({ code: 'x'.repeat(100) })).toHaveLength(60)
+  })
+})
+
+describe('statusFromEntitlements', () => {
+  it('is ACTIVE for any current entitlement to our products, even past its expiry (grace period)', () => {
+    expect(statusFromEntitlements([{ productId: PRODUCT_IDS.yearly, expiresAt: 1 }])).toBe('ACTIVE')
+    expect(statusFromEntitlements([{ productId: PRODUCT_IDS.monthly }])).toBe('ACTIVE')
+  })
+
+  it('ignores other products and an empty list', () => {
+    expect(statusFromEntitlements([{ productId: 'tip_jar' }])).toBe('INACTIVE')
+    expect(statusFromEntitlements([])).toBe('INACTIVE')
+  })
+})
+
+describe('msUntilExpiryCheck', () => {
+  const now = 1_000_000
+
+  it('waits until just after the soonest future expiry of ours', () => {
+    expect(
+      msUntilExpiryCheck(
+        [
+          { productId: PRODUCT_IDS.yearly, expiresAt: now + 50_000 },
+          { productId: PRODUCT_IDS.monthly, expiresAt: now + 10_000 },
+          { productId: 'other', expiresAt: now + 1_000 },
+        ],
+        now,
+      ),
+    ).toBe(12_000)
+  })
+
+  it('has nothing to wait for when every expiry is past or missing', () => {
+    expect(
+      msUntilExpiryCheck([{ productId: PRODUCT_IDS.yearly, expiresAt: now - 1 }], now),
+    ).toBeNull()
+    expect(msUntilExpiryCheck([{ productId: PRODUCT_IDS.yearly }], now)).toBeNull()
+  })
+
+  it('caps the wait to what a JS timer can hold', () => {
+    const far = msUntilExpiryCheck(
+      [{ productId: PRODUCT_IDS.yearly, expiresAt: now + 400 * 86_400_000 }],
+      now,
+    )
+    expect(far).toBe(2 ** 31 - 1)
+  })
+})
+
+describe('Ask to Buy and product checks', () => {
+  it('tells a purchase waiting for a parent apart from a failure', () => {
+    expect(isDeferred({ code: 'deferred-payment' })).toBe(true)
+    expect(isDeferred({ code: 'user-cancelled' })).toBe(false)
+  })
+
+  it('knows our products only', () => {
+    expect(isOurProduct(PRODUCT_IDS.monthly)).toBe(true)
+    expect(isOurProduct('other')).toBe(false)
+    expect(isOurProduct(null)).toBe(false)
   })
 })

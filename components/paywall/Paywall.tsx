@@ -72,11 +72,16 @@ export function Paywall() {
 
   const [selected, setSelected] = useState<string>(PRODUCT_IDS.yearly)
   const saving = yearlySavingPercent(plans)
-  const busy = flow === 'buying' || flow === 'pending'
+  // Only the open purchase sheet holds the wall. Ask to Buy ('pending') does
+  // not: StoreKit sends nothing if the parent declines.
+  const busy = flow === 'buying'
+  // Yearly first, unless StoreKit didn't return it.
+  const chosen = plans.some((p) => p.id === selected) ? selected : (plans[0]?.id ?? selected)
 
   // Plans that failed at launch (offline then) get another try when the wall opens.
   useEffect(() => {
     if (plansState === 'error' || plansState === 'idle') void loadPlans()
+    useSubscriptionStore.getState().clearFailure()
     // Only on open: the Try again button covers later failures.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -92,7 +97,7 @@ export function Paywall() {
   const subscribe = () => {
     if (plansState !== 'ready') return
     cloud.current?.nod('excited')
-    void purchase(selected, context)
+    void purchase(chosen, context)
   }
 
   const notNow = () => {
@@ -166,7 +171,7 @@ export function Paywall() {
                 <PlanRow
                   key={plan.id}
                   plan={plan}
-                  selected={plan.id === selected}
+                  selected={plan.id === chosen}
                   saving={plan.period === 'year' ? saving : null}
                   disabled={busy}
                   compact={compact}
