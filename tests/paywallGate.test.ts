@@ -10,6 +10,7 @@ import {
   revealDelayMs,
   shouldArmRecovery,
   shouldRedirectToGate,
+  unlockedFromWall,
 } from '../utils/paywallGate'
 
 describe('isDevGateBypass', () => {
@@ -292,5 +293,20 @@ describe('decideGateWithFreeWindow', () => {
     expect(
       decideGateWithFreeWindow('UNKNOWN', { hydrated: true, onboarded: true, inFreeWindow: false }),
     ).toBe('wait')
+  })
+})
+
+describe('unlockedFromWall', () => {
+  it('celebrates when the gate opens while the wall is up', () => {
+    expect(unlockedFromWall(true, false)).toBe(true)
+  })
+
+  it('does not celebrate an unlock with no wall on screen', () => {
+    expect(unlockedFromWall(false, false)).toBe(false)
+  })
+
+  it('does not celebrate while the app is still locked (declined, reopened)', () => {
+    expect(unlockedFromWall(true, true)).toBe(false)
+    expect(unlockedFromWall(false, true)).toBe(false)
   })
 })

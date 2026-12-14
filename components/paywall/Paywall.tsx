@@ -13,6 +13,7 @@
  * Try again instead of showing empty boxes.
  */
 import { CloudHero } from '@/components/today/CloudHero'
+import { Burst } from '@/components/ui/Burst'
 import { Button } from '@/components/ui/Button'
 import { PressableScale } from '@/components/ui/PressableScale'
 import { Sky } from '@/components/ui/Sky'
@@ -34,8 +35,9 @@ import {
   type Plan,
 } from '@/utils/purchases'
 import { formatMoney } from '@/utils/quit'
+import * as Haptics from 'expo-haptics'
 import * as WebBrowser from 'expo-web-browser'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   ScrollView,
@@ -44,11 +46,25 @@ import {
   Platform,
   View,
   useWindowDimensions,
+  type TextStyle,
   type ViewProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  ZoomIn,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+  type EntryExitAnimationFunction,
+} from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { requireOptionalNativeModule } from 'expo'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -71,7 +87,36 @@ const RENEWAL = 'Renews automatically, cancel anytime.'
 
 const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => {})
 
-export function Paywall() {
+/**
+ * The plans rise into place after the text above them. Movement only, no
+ * fade: native glass doesn't render while a parent's opacity is below 1.
+ */
+const PLANS_RISE: EntryExitAnimationFunction = () => {
+  'worklet'
+  return {
+    initialValues: { transform: [{ translateY: 40 }] },
+    animations: {
+      transform: [
+        {
+          translateY: withDelay(260, withSpring(0, { damping: 17, stiffness: 150, mass: 0.9 })),
+        },
+      ],
+    },
+  }
+}
+
+/** The money stats count up from 0 once the stats have slid in. */
+const COUNT_DELAY_MS = 450
+const COUNT_MS = 1100
+
+/**
+ * `celebrating`: the purchase (or restore) just went through. The gate keeps
+ * the wall up for CELEBRATION_MS (utils/paywallGate.ts): a success haptic,
+ * the cloud cheers in a burst of sparks, the headline turns to "You're in.",
+ * the plans and button drop away, then the wall fades into the app.
+ */
+export function Paywall({ celebrating = false }: { celebrating?: boolean } = {}) {
+  const reduceMotion = useReducedMotion()
   const { width, height } = useWindowDimensions()
   // Short phones (SE, mini): the plans must still sit above the button
   // without scrolling, so the cloud and spacing shrink.
@@ -137,8 +182,8 @@ export function Paywall() {
   const kept =
     quit.weeklySpend > 0 && quit.saved >= 1
       ? {
-          sofar: money(quit.saved),
-          year: money(Math.round((quit.weeklySpend * 52) / 100) * 100),
+          sofar: quit.saved,
+          year: Math.round((quit.weeklySpend * 52) / 100) * 100,
         }
       : null
 
@@ -152,9 +197,33 @@ export function Paywall() {
   // Bumped to make the hero cloud cheer (plan picked, Subscribe tapped).
   const [cheerKey, setCheerKey] = useState(0)
 
+  // The celebration: the plans and the button drop away (movement only, for
+  // the glass), so the wall's closing fade never shows the plans vanishing.
+  const leave = useSharedValue(0)
+  useEffect(() => {
+    if (!celebrating) return
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
+    setCheerKey((k) => k + 1)
+    if (!reduceMotion) {
+      leave.value = withDelay(
+        250,
+        withTiming(1, { duration: 550, easing: Easing.in(Easing.cubic) }),
+      )
+    }
+  }, [celebrating, leave, reduceMotion])
+  const plansLeave = useAnimatedStyle(() => ({
+    transform: [{ translateY: leave.value * height * 0.55 }],
+  }))
+  const footerLeave = useAnimatedStyle(() => ({
+    opacity: 1 - leave.value,
+    transform: [{ translateY: leave.value * 160 }],
+  }))
+
   return (
     <Animated.View
       entering={FadeIn.duration(350)}
+      // Only after a purchase: "Not now" swaps straight to the locked screen.
+      exiting={celebrating ? FadeOut.duration(450) : undefined}
       style={StyleSheet.absoluteFill}
       accessibilityViewIsModal
     >
@@ -174,6 +243,12 @@ export function Paywall() {
             mood={busy ? 'excited' : 'calm'}
             cheerKey={cheerKey}
           />
+          {celebrating ? (
+            <Burst
+              distance={150}
+              delay={60}
+            />
+          ) : null}
           {/* One sky from the top of the screen down into the scene: solid
               behind the status bar, then fading into the scene's own sky.
               Starting at 0 (not at the scene's top) matters: the Sky's lilac
@@ -187,7 +262,10 @@ export function Paywall() {
           />
         </Animated.View>
 
-        <View style={[styles.topBar, { top: insets.top }]}>
+        <View
+          style={[styles.topBar, { top: insets.top }, celebrating && styles.hidden]}
+          pointerEvents={celebrating ? 'none' : 'auto'}
+        >
           <Text
             style={styles.topLink}
             onPress={() => void restore()}
@@ -218,14 +296,36 @@ export function Paywall() {
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          <Animated.View entering={FadeInDown.duration(500).delay(120)}>
-            <Text
-              style={[styles.title, compact && styles.titleCompact]}
-              accessibilityRole="header"
+          {celebrating ? (
+            <Animated.View
+              key="in"
+              entering={
+                reduceMotion
+                  ? FadeIn.duration(250)
+                  : ZoomIn.springify().damping(13).stiffness(170).mass(0.8)
+              }
             >
-              3 days in. Keep going?
-            </Text>
-          </Animated.View>
+              <Text
+                style={[styles.title, compact && styles.titleCompact]}
+                accessibilityRole="header"
+                accessibilityLiveRegion="polite"
+              >
+                You&apos;re in.
+              </Text>
+            </Animated.View>
+          ) : (
+            <Animated.View
+              key="ask"
+              entering={FadeInDown.duration(500).delay(120)}
+            >
+              <Text
+                style={[styles.title, compact && styles.titleCompact]}
+                accessibilityRole="header"
+              >
+                3 days in. Keep going?
+              </Text>
+            </Animated.View>
+          )}
           {/* Its own section, so the even spacing gives it the same air as the
               others (Jakub 2026-12-14: too close under the headline). */}
           {kept ? (
@@ -236,27 +336,23 @@ export function Paywall() {
               <View
                 style={styles.stats}
                 accessible
-                accessibilityLabel={`${kept.sofar} kept so far. ${kept.year} a year at this pace.`}
+                accessibilityLabel={`${money(kept.sofar)} kept so far. ${money(kept.year)} a year at this pace.`}
               >
                 <View style={styles.stat}>
-                  <Text
+                  <CountUp
+                    to={kept.sofar}
+                    format={money}
                     style={styles.statNumber}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                  >
-                    {kept.sofar}
-                  </Text>
+                  />
                   <Text style={styles.statLabel}>kept so far</Text>
                 </View>
                 <View style={styles.statDivider} />
                 <View style={styles.stat}>
-                  <Text
+                  <CountUp
+                    to={kept.year}
+                    format={money}
                     style={styles.statNumber}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                  >
-                    {kept.year}
-                  </Text>
+                  />
                   <Text style={styles.statLabel}>a year at this pace</Text>
                 </View>
               </View>
@@ -284,84 +380,91 @@ export function Paywall() {
             ))}
           </Animated.View>
 
-          {/* No entrance animation on the plans: native glass doesn't render
-              while a parent's opacity is below 1. */}
-          <View style={styles.plans}>
-            {plansState === 'ready' ? (
-              plans.map((plan) => (
-                <PlanRow
-                  key={plan.id}
-                  plan={plan}
-                  selected={plan.id === chosen}
-                  saving={plan.period === 'year' ? saving : null}
-                  disabled={busy}
-                  onPress={() => {
-                    setSelected(plan.id)
-                    setCheerKey((k) => k + 1)
-                  }}
-                />
-              ))
-            ) : plansState === 'error' ? (
-              <View style={styles.plansMessage}>
-                <Text style={styles.plansMessageText}>
-                  We couldn&apos;t load the plans. Check your connection and try again.
-                </Text>
-                <Button
-                  title="Try again"
-                  variant="secondary"
-                  onPress={() => void loadPlans()}
-                />
-              </View>
-            ) : (
-              <View style={[styles.plansMessage, styles.plansLoading]}>
-                <ActivityIndicator color={Colors.accent} />
-              </View>
-            )}
-          </View>
+          {/* The plans rise in and drop away by movement alone: native glass
+              doesn't render while a parent's opacity is below 1. */}
+          <Animated.View entering={reduceMotion ? undefined : PLANS_RISE}>
+            <Animated.View style={[styles.plans, plansLeave]}>
+              {plansState === 'ready' ? (
+                plans.map((plan) => (
+                  <PlanRow
+                    key={plan.id}
+                    plan={plan}
+                    selected={plan.id === chosen}
+                    saving={plan.period === 'year' ? saving : null}
+                    disabled={busy}
+                    onPress={() => {
+                      setSelected(plan.id)
+                      setCheerKey((k) => k + 1)
+                    }}
+                  />
+                ))
+              ) : plansState === 'error' ? (
+                <View style={styles.plansMessage}>
+                  <Text style={styles.plansMessageText}>
+                    We couldn&apos;t load the plans. Check your connection and try again.
+                  </Text>
+                  <Button
+                    title="Try again"
+                    variant="secondary"
+                    onPress={() => void loadPlans()}
+                  />
+                </View>
+              ) : (
+                <View style={[styles.plansMessage, styles.plansLoading]}>
+                  <ActivityIndicator color={Colors.accent} />
+                </View>
+              )}
+            </Animated.View>
+          </Animated.View>
         </ScrollView>
 
         <Animated.View
           entering={FadeInDown.duration(500).delay(420)}
           style={styles.footer}
         >
-          {flow === 'pending' ? (
-            <Text
-              style={styles.status}
-              accessibilityLiveRegion="polite"
-            >
-              Waiting for approval. The app opens as soon as it goes through.
-            </Text>
-          ) : flow === 'failed' ? (
-            <Text
-              style={[styles.status, styles.statusWarn]}
-              accessibilityLiveRegion="polite"
-            >
-              The purchase didn&apos;t go through. Try again?
-            </Text>
-          ) : null}
-          {/* Dimmed here: PressableScale's animated opacity hides Button's own disabled look. */}
-          <View style={plansState !== 'ready' && styles.dimmed}>
-            <Button
-              title="I'm in"
-              size="lg"
-              onPress={subscribe}
-              loading={busy}
-              disabled={plansState !== 'ready'}
-              accessibilityHint={RENEWAL}
-            />
-          </View>
-          <Text style={styles.renewal}>{billing}</Text>
-          <View style={styles.links}>
-            <Link
-              label="Terms"
-              onPress={() => open(TERMS_OF_USE_URL)}
-            />
-            <Dot />
-            <Link
-              label="Privacy"
-              onPress={() => open(PRIVACY_POLICY_URL)}
-            />
-          </View>
+          <Animated.View
+            style={[styles.footerInner, footerLeave]}
+            pointerEvents={celebrating ? 'none' : 'auto'}
+          >
+            {flow === 'pending' ? (
+              <Text
+                style={styles.status}
+                accessibilityLiveRegion="polite"
+              >
+                Waiting for approval. The app opens as soon as it goes through.
+              </Text>
+            ) : flow === 'failed' ? (
+              <Text
+                style={[styles.status, styles.statusWarn]}
+                accessibilityLiveRegion="polite"
+              >
+                The purchase didn&apos;t go through. Try again?
+              </Text>
+            ) : null}
+            {/* Dimmed here: PressableScale's animated opacity hides Button's own disabled look. */}
+            <View style={plansState !== 'ready' && styles.dimmed}>
+              <Button
+                title="I'm in"
+                size="lg"
+                onPress={subscribe}
+                loading={busy}
+                disabled={plansState !== 'ready'}
+                accessibilityHint={RENEWAL}
+              />
+            </View>
+            <Text style={styles.renewal}>{billing}</Text>
+            <View style={styles.links}>
+              <Link
+                label="Terms"
+                onPress={() => open(TERMS_OF_USE_URL)}
+              />
+              <Dot />
+              <Link
+                label="Privacy"
+                onPress={() => open(PRIVACY_POLICY_URL)}
+              />
+            </View>
+          </Animated.View>
         </Animated.View>
       </SafeAreaView>
     </Animated.View>
@@ -399,6 +502,7 @@ function PlanRow({
         selected={selected}
         style={styles.plan}
       >
+        <SelectedRing selected={selected} />
         <View style={styles.planLeft}>
           <View style={styles.planNameRow}>
             <Text style={styles.planName}>{name}</Text>
@@ -465,7 +569,8 @@ function Glass({
   style?: StyleProp<ViewStyle>
   selected: boolean
 }) {
-  const ring = selected ? styles.ringSelected : styles.ring
+  // The faint ring is on every plan; SelectedRing fades the bright one in.
+  const ring = styles.ring
   if (LIQUID_GLASS) {
     return (
       <LIQUID_GLASS
@@ -490,6 +595,96 @@ function Glass({
       ]}
     >
       {children}
+    </View>
+  )
+}
+
+/**
+ * The bright ring of the chosen plan. It fades and settles in instead of
+ * snapping, and lives inside the plan, so it squishes with it when pressed.
+ */
+function SelectedRing({ selected }: { selected: boolean }) {
+  const reduceMotion = useReducedMotion()
+  const on = useSharedValue(selected ? 1 : 0)
+  useEffect(() => {
+    on.value = reduceMotion
+      ? withTiming(selected ? 1 : 0, { duration: 120 })
+      : selected
+        ? withSpring(1, { damping: 16, stiffness: 260, mass: 0.7 })
+        : withTiming(0, { duration: 180, easing: Easing.out(Easing.quad) })
+  }, [on, reduceMotion, selected])
+  const style = useAnimatedStyle(() => ({
+    opacity: Math.min(1, on.value),
+    transform: [{ scale: 0.985 + 0.015 * on.value }],
+  }))
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.ringSelected, style]}
+    />
+  )
+}
+
+/**
+ * A money figure that counts up from 0 to `to` once, then stays put. The
+ * final figure is laid out underneath from the start, so the row never
+ * resizes while the digits roll. Reduce Motion shows the figure at once.
+ */
+function CountUp({
+  to,
+  format,
+  style,
+}: {
+  to: number
+  format: (n: number) => string
+  style: StyleProp<TextStyle>
+}) {
+  const reduceMotion = useReducedMotion()
+  const [shown, setShown] = useState(reduceMotion ? to : 0)
+  const counted = useRef(false)
+  useEffect(() => {
+    // Once per wall: a later change (the figure ticking up) just shows it.
+    if (reduceMotion || counted.current) {
+      setShown(to)
+      return
+    }
+    counted.current = true
+    let raf = 0
+    let start = 0
+    const step = (now: number) => {
+      if (!start) start = now
+      const p = Math.min(1, (now - start) / COUNT_MS)
+      setShown(p === 1 ? to : to * (1 - Math.pow(1 - p, 3)))
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    const timer = setTimeout(() => {
+      raf = requestAnimationFrame(step)
+    }, COUNT_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+      cancelAnimationFrame(raf)
+      // A cancelled count (unmount, new figure) must not freeze mid-way.
+      counted.current = false
+    }
+  }, [to, reduceMotion])
+  const done = shown === to
+  return (
+    <View>
+      <Text
+        style={[style, !done && styles.hidden]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {format(to)}
+      </Text>
+      {done ? null : (
+        <Text
+          style={[style, styles.counting]}
+          numberOfLines={1}
+        >
+          {format(shown)}
+        </Text>
+      )}
     </View>
   )
 }
@@ -575,7 +770,18 @@ const styles = StyleSheet.create({
   glassFallback: { backgroundColor: 'rgba(255, 255, 255, 0.07)' },
   glassFallbackSelected: { backgroundColor: 'rgba(220, 217, 255, 0.14)' },
   ring: { borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.12)' },
-  ringSelected: { borderWidth: 1.5, borderColor: 'rgba(236, 238, 255, 0.85)' },
+  // Drawn over the faint 1 pt ring, from the plan's outer edge (an absolute
+  // child starts inside the parent's border, hence the -1).
+  ringSelected: {
+    position: 'absolute',
+    top: -1,
+    left: -1,
+    right: -1,
+    bottom: -1,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: 'rgba(236, 238, 255, 0.85)',
+  },
   plan: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -606,7 +812,8 @@ const styles = StyleSheet.create({
   },
   plansLoading: { alignItems: 'center', paddingVertical: 40 },
   plansMessageText: { color: Colors.textMuted, fontSize: 15, lineHeight: 21, textAlign: 'center' },
-  footer: { paddingHorizontal: 32, paddingTop: 4, paddingBottom: 12, gap: 12 },
+  footer: { paddingHorizontal: 32, paddingTop: 4, paddingBottom: 12 },
+  footerInner: { gap: 12 },
   status: { color: Colors.textMuted, fontSize: 14, lineHeight: 19, textAlign: 'center' },
   statusWarn: { color: Night.peach },
   renewal: { color: Colors.textFaint, fontSize: 12, lineHeight: 16, textAlign: 'center' },
@@ -614,4 +821,12 @@ const styles = StyleSheet.create({
   link: { color: Colors.textFaint, fontSize: 12, paddingVertical: 2 },
   linkDot: { color: Colors.textFaint, fontSize: 12 },
   dimmed: { opacity: 0.4 },
+  hidden: { opacity: 0 },
+  counting: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
 })

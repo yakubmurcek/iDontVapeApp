@@ -104,3 +104,18 @@ export function isGateHostPath(pathname: string): boolean {
 export function shouldRedirectToGate(pathname: string, isLocked: boolean): boolean {
   return isLocked && !isGateHostPath(pathname)
 }
+
+/**
+ * How long the wall stays on screen after the app unlocks from it: the cloud
+ * cheers, the plans drop away, then the wall fades into the app.
+ */
+export const CELEBRATION_MS = 1800
+
+/**
+ * The gate opened while the wall was on screen: a purchase, a restore or an
+ * approved Ask to Buy. That moment gets the celebration; an unlock with no
+ * wall up (launch, foreground re-read) does not.
+ */
+export function unlockedFromWall(wasShowingWall: boolean, isLocked: boolean): boolean {
+  return wasShowingWall && !isLocked
+}

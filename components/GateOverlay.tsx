@@ -2,7 +2,9 @@
  * What covers the home screen while the paywall gate is locked. Blocks
  * touches; the content underneath is hidden from screen readers by the caller.
  *
- * - The wall itself (components/paywall/Paywall.tsx) once the gate shows it.
+ * - The wall itself (components/paywall/Paywall.tsx) once the gate shows it,
+ *   and for a short celebration after a purchase (or restore) unlocks the
+ *   app from it, so the moment someone pays is never a hard cut.
  * - After "Not now": the locked Today, blurred, with "See plans", which brings
  *   the same wall back.
  * - After the recovery timeout (the subscription status never resolved): Try
@@ -16,7 +18,8 @@ import { useGateRecoveryActions } from '@/hooks/usePaywallGate'
 import { useRestorePurchases } from '@/hooks/useRestorePurchases'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { BlurView } from 'expo-blur'
-import React from 'react'
+import { CELEBRATION_MS, unlockedFromWall } from '@/utils/paywallGate'
+import React, { useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
 export function GateOverlay() {
@@ -28,6 +31,24 @@ export function GateOverlay() {
   const { retry } = useGateRecoveryActions()
   const { restore, restoring } = useRestorePurchases()
 
+  // Set during render (React's "state from the previous render" pattern), not
+  // in an effect: an effect would first commit a frame without the wall, and
+  // the celebration would mount a fresh wall that plays its entrance again.
+  const showingWall = isLocked && paywallPresented
+  const [wasShowingWall, setWasShowingWall] = useState(showingWall)
+  const [celebrating, setCelebrating] = useState(false)
+  if (showingWall !== wasShowingWall) {
+    setWasShowingWall(showingWall)
+    if (unlockedFromWall(wasShowingWall, isLocked)) setCelebrating(true)
+  }
+  // Always ends, so a paying user is never held behind the wall.
+  useEffect(() => {
+    if (!celebrating) return
+    const t = setTimeout(() => setCelebrating(false), CELEBRATION_MS)
+    return () => clearTimeout(t)
+  }, [celebrating])
+
+  if (celebrating && !isLocked) return <Paywall celebrating />
   if (!isLocked) return null
   if (paywallPresented) return <Paywall />
 
