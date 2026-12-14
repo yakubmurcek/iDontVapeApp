@@ -12,7 +12,7 @@
  * storefront's currency; if they can't load, the wall says so and offers
  * Try again instead of showing empty boxes.
  */
-import { CloudHero } from '@/components/today/CloudHero'
+import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { Button } from '@/components/ui/Button'
 import { PressableScale } from '@/components/ui/PressableScale'
 import { Sky } from '@/components/ui/Sky'
@@ -35,7 +35,7 @@ import {
 } from '@/utils/purchases'
 import { formatMoney } from '@/utils/quit'
 import * as WebBrowser from 'expo-web-browser'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   ScrollView,
@@ -49,10 +49,9 @@ import {
   type ViewStyle,
 } from 'react-native'
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { requireOptionalNativeModule } from 'expo'
-import { LinearGradient } from 'expo-linear-gradient'
-import { Bell, Footprints, Moon, Wind, X } from 'lucide-react-native'
+import { Bell, Footprints, Wind, X } from 'lucide-react-native'
 
 // Headline and button are the copy Jakub approved on 2026-12-05 for the
 // Superwall wall (ai-brain ios-app-playbook round3-for-idontvape.md); the
@@ -64,16 +63,15 @@ import { Bell, Footprints, Moon, Wind, X } from 'lucide-react-native'
 const BULLETS = [
   { text: 'A 15-minute plan for every craving', Icon: Wind },
   { text: 'A new step every day', Icon: Footprints },
-  { text: 'Evening check-ins under your stars', Icon: Moon },
   { text: 'Reminders before cravings hit', Icon: Bell },
 ] as const
 
-const RENEWAL = 'Renews automatically. Cancel anytime in Settings.'
+const RENEWAL = 'Renews automatically. Cancel anytime.'
 
 const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => {})
 
 export function Paywall() {
-  const { width, height } = useWindowDimensions()
+  const { height } = useWindowDimensions()
   // Short phones (SE, mini): the plans must still sit above the button
   // without scrolling, so the cloud and spacing shrink.
   const compact = height < 760
@@ -85,8 +83,7 @@ export function Paywall() {
   const wallTrigger = usePaywallGateStore((s) => s.wallTrigger)
   const markDeclined = usePaywallGateStore((s) => s.markDeclined)
   const { restore, restoring } = useRestorePurchases('paywall')
-  // Bumped to make the hero cloud cheer (plan picked, Subscribe tapped).
-  const [cheerKey, setCheerKey] = useState(0)
+  const cloud = useRef<CloudBuddyHandle>(null)
 
   const [selected, setSelected] = useState<string>(PRODUCT_IDS.yearly)
   const saving = yearlySavingPercent(plans)
@@ -108,7 +105,7 @@ export function Paywall() {
 
   const subscribe = () => {
     if (plansState !== 'ready') return
-    setCheerKey((k) => k + 1)
+    cloud.current?.nod('excited')
     void purchase(chosen, context)
   }
 
@@ -138,11 +135,7 @@ export function Paywall() {
       : null
 
   // The cloud scene, sized so everything fits without scrolling.
-  const heroWidth = compact ? width * 0.8 : width
-  // The scene's empty sky at the top is cropped off, and that height goes to
-  // the gaps between the sections instead.
-  const heroCrop = compact ? 0 : 24
-  const insets = useSafeAreaInsets()
+  const cloudSize = compact ? 96 : 128
 
   return (
     <Animated.View
@@ -155,8 +148,7 @@ export function Paywall() {
         style={styles.safe}
         edges={['top', 'bottom']}
       >
-        {/* Floats over the cloud scene, below the status bar. */}
-        <View style={[styles.topBar, { top: insets.top }]}>
+        <View style={styles.topBar}>
           <Text
             style={styles.topLink}
             onPress={() => void restore()}
@@ -187,25 +179,16 @@ export function Paywall() {
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
+          {/* Just the cloud, no scene: a scene cut to fit showed hard edges. */}
           <Animated.View
             entering={FadeInDown.duration(600)}
             style={styles.cloudWrap}
           >
-            <View style={{ height: (heroWidth * 478) / 852 - heroCrop, overflow: 'hidden' }}>
-              <View style={{ marginTop: -heroCrop }}>
-                <CloudHero
-                  width={heroWidth}
-                  mood={busy ? 'excited' : 'calm'}
-                  cheerKey={cheerKey}
-                />
-              </View>
-              {/* Fades the cut top edge into the night sky. */}
-              <LinearGradient
-                colors={[SKY_UNDER_STATUS_BAR, 'rgba(18, 33, 80, 0)']}
-                style={styles.heroFade}
-                pointerEvents="none"
-              />
-            </View>
+            <CloudBuddy
+              ref={cloud}
+              size={cloudSize}
+              mood={busy ? 'excited' : 'soft'}
+            />
           </Animated.View>
 
           <Animated.View entering={FadeInDown.duration(500).delay(120)}>
@@ -215,25 +198,16 @@ export function Paywall() {
             >
               3 days in. Keep going?
             </Text>
-            <Text style={styles.sub}>Your days stay saved either way.</Text>
-          </Animated.View>
-
-          {kept ? (
-            <Animated.View
-              entering={FadeInDown.duration(500).delay(170)}
-              accessible
-              accessibilityLabel={`You've kept ${kept.sofar} so far. About ${kept.year} a year if you stay quit.`}
-            >
+            {kept ? (
               <Text style={styles.valueLine}>
-                You&apos;ve kept <Text style={styles.valueBig}>{kept.sofar}</Text>
+                You&apos;ve already kept <Text style={styles.valueBig}>{kept.sofar}</Text>.
               </Text>
-              <Text style={styles.valueSmall}>About {kept.year} a year if you stay quit</Text>
-            </Animated.View>
-          ) : null}
+            ) : null}
+          </Animated.View>
 
           <Animated.View
             entering={FadeInDown.duration(500).delay(220)}
-            style={[styles.bullets, compact && styles.bulletsCompact]}
+            style={styles.bullets}
           >
             {BULLETS.map(({ text, Icon }) => (
               <View
@@ -265,7 +239,7 @@ export function Paywall() {
                   disabled={busy}
                   onPress={() => {
                     setSelected(plan.id)
-                    setCheerKey((k) => k + 1)
+                    cloud.current?.feel('happy', 900)
                   }}
                 />
               ))
@@ -320,8 +294,7 @@ export function Paywall() {
           </View>
           <View style={styles.links}>
             <Text style={styles.renewal}>{RENEWAL}</Text>
-          </View>
-          <View style={styles.links}>
+            <Dot />
             <Link
               label="Terms"
               onPress={() => open(TERMS_OF_USE_URL)}
@@ -382,7 +355,6 @@ function PlanRow({
               </View>
             ) : null}
           </View>
-          {monthly ? <Text style={styles.planSub}>{monthly} a month</Text> : null}
         </View>
         <Text style={styles.planPrice}>
           {shownPrice}
@@ -392,9 +364,6 @@ function PlanRow({
     </PressableScale>
   )
 }
-
-/** The Sky gradient's color just below the status bar (sampled on an iPhone 13). */
-const SKY_UNDER_STATUS_BAR = '#122150'
 
 /** The cloudy white of every icon on the wall: one color, no pastels. */
 const CLOUD_WHITE = 'rgba(236, 238, 255, 0.92)'
@@ -484,12 +453,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     height: 44,
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    zIndex: 2,
   },
-  heroFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 44, zIndex: 5 },
   topLink: { color: Colors.textFaint, fontSize: 15, fontWeight: '600', paddingVertical: 8 },
   close: {
     width: 32,
@@ -500,8 +464,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   // The sections share the height evenly, with air between them.
-  body: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 28, paddingBottom: 16 },
-  cloudWrap: { alignItems: 'center', marginHorizontal: -28, marginBottom: -12 },
+  body: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    gap: 28,
+    paddingHorizontal: 32,
+    paddingBottom: 24,
+  },
+  cloudWrap: { alignItems: 'center' },
   title: {
     ...Rounded,
     textAlign: 'center',
@@ -511,24 +481,9 @@ const styles = StyleSheet.create({
     lineHeight: 36,
   },
   titleCompact: { fontSize: 26, lineHeight: 31 },
-  sub: {
-    textAlign: 'center',
-    color: Colors.textMuted,
-    fontSize: 16,
-    lineHeight: 22,
-    marginTop: 6,
-  },
-  valueLine: {
-    ...Rounded,
-    textAlign: 'center',
-    color: Colors.text,
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  valueBig: { fontSize: 24, fontWeight: '900' },
-  valueSmall: { textAlign: 'center', color: Colors.textFaint, fontSize: 14, marginTop: 2 },
-  bullets: { gap: 12, paddingHorizontal: 4 },
-  bulletsCompact: { gap: 10 },
+  valueLine: { textAlign: 'center', color: Colors.textMuted, fontSize: 17, marginTop: 10 },
+  valueBig: { color: Colors.text, fontWeight: '800' },
+  bullets: { gap: 16, alignSelf: 'center' },
   bullet: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   icon: {
     width: 28,
@@ -556,7 +511,6 @@ const styles = StyleSheet.create({
   planLeft: { gap: 2 },
   planNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   planName: { ...Rounded, color: Colors.text, fontSize: 17, fontWeight: '800' },
-  planSub: { color: Colors.textFaint, fontSize: 13 },
   badge: {
     backgroundColor: 'rgba(236, 238, 255, 0.9)',
     borderRadius: 999,
