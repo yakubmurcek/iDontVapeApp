@@ -105,7 +105,14 @@ export function Paywall() {
     markDeclined()
   }
 
-  const cloudSize = compact ? Math.min(104, width * 0.28) : Math.min(220, width * 0.52)
+  // Both plans and the button must be visible without scrolling. Measured on
+  // an iPhone 13 (844 pt tall): a 203 pt cloud pushed the monthly plan under
+  // the footer, so mid-size phones get a smaller cloud.
+  const cloudSize = compact
+    ? Math.min(104, width * 0.28)
+    : height < 900
+      ? Math.min(128, width * 0.33)
+      : Math.min(220, width * 0.52)
 
   return (
     <Animated.View

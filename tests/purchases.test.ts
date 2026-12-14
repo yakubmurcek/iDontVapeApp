@@ -9,6 +9,7 @@ import {
   msUntilExpiryCheck,
   nextStatus,
   statusFromEntitlements,
+  formatLike,
   perMonthPrice,
   statusFromActive,
   toPlans,
@@ -43,6 +44,11 @@ describe('perMonthPrice', () => {
 
   it('shows the yearly price per month, rounded down', () => {
     expect(perMonthPrice(year, 'en-US')).toBe('$4.16')
+  })
+
+  it('writes the per-month price the way the store wrote the billed one', () => {
+    const czk = { ...year, price: 1290, currency: 'CZK', displayPrice: '1\u00a0290,00\u00a0Kč' }
+    expect(perMonthPrice(czk, 'en-US')).toBe('107,50\u00a0Kč')
   })
 
   it('has no line for the monthly plan or an unknown price', () => {
@@ -153,5 +159,23 @@ describe('Ask to Buy and product checks', () => {
     expect(isOurProduct(PRODUCT_IDS.monthly)).toBe(true)
     expect(isOurProduct('other')).toBe(false)
     expect(isOurProduct(null)).toBe(false)
+  })
+})
+
+describe('formatLike', () => {
+  it('copies symbol, decimal and grouping marks', () => {
+    expect(formatLike('$49.99', 4.16)).toBe('$4.16')
+    expect(formatLike('49,99 €', 4.16)).toBe('4,16 €')
+    expect(formatLike('1 290,00 Kč', 1075.5)).toBe('1 075,50 Kč')
+    expect(formatLike('$1,234.00', 1234.5)).toBe('$1,234.50')
+  })
+
+  it('keeps a currency without decimals whole', () => {
+    expect(formatLike('¥6,000', 500)).toBe('¥500')
+    expect(formatLike('¥6,000', 5000)).toBe('¥5,000')
+  })
+
+  it('gives up on a string with no number', () => {
+    expect(formatLike('Free', 1)).toBeNull()
   })
 })
