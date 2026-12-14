@@ -124,8 +124,8 @@ export function Paywall() {
   // an iPhone 13 (844 pt tall): a 203 pt cloud pushed the monthly plan under
   // the footer, so mid-size phones get a narrower cloud scene.
   // The value in money, one figure on one line (Jakub 2026-12-14: two figures
-  // over two lines looked cluttered): the year ahead,
-  // from the weekly spend they gave in onboarding. Hidden when unknown.
+  // over two lines looked cluttered, and he likes seeing what's already kept):
+  // the money not spent on vapes so far. Hidden when unknown.
   const quit = useQuit()
   // Written like Apple's price ("229 Kč", not "CZK 229") when the currency
   // matches the store's, so the money lines and the plans read alike.
@@ -136,7 +136,7 @@ export function Paywall() {
   const kept =
     quit.weeklySpend > 0 && quit.saved >= 1
       ? {
-          year: money(Math.round((quit.weeklySpend * 52) / 100) * 100),
+          sofar: money(quit.saved),
         }
       : null
 
@@ -223,7 +223,7 @@ export function Paywall() {
             </Text>
             {kept ? (
               <Text style={styles.valueLine}>
-                Keep <Text style={styles.valueBig}>{kept.year}</Text> a year.
+                You&apos;ve kept <Text style={styles.valueBig}>{kept.sofar}</Text> already.
               </Text>
             ) : null}
           </Animated.View>
