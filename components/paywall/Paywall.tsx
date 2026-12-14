@@ -41,27 +41,31 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  Platform,
   View,
   useWindowDimensions,
+  type ViewProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { BlurView } from 'expo-blur'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { requireOptionalNativeModule } from 'expo'
 import { LinearGradient } from 'expo-linear-gradient'
-import { Bell, Footprints, Moon, Wind } from 'lucide-react-native'
+import { Bell, Footprints, Moon, Wind, X } from 'lucide-react-native'
 
 // Headline and button are the copy Jakub approved on 2026-12-05 for the
 // Superwall wall (ai-brain ios-app-playbook round3-for-idontvape.md); the
 // benefits are his three, shortened to one line each, plus craving-time
-// reminders. Look: the app's frosted glass and pastel accents, not one flat
-// color (Jakub, 2026-12-14: "frosty, glossy... stop making it one color").
+// reminders. Look (Jakub, 2026-12-14, after three rejected versions): no
+// cards, one cloudy-white icon color, lots of air, a close cross instead of a
+// "Not now" button (like Opal and Endel), and real iOS Liquid Glass only on
+// the two plans.
 const BULLETS = [
-  { text: 'A 15-minute plan for every craving', Icon: Wind, tint: Night.mint },
-  { text: 'A new step every day', Icon: Footprints, tint: Night.lilacStrong },
-  { text: 'Evening check-ins under your stars', Icon: Moon, tint: Night.peach },
-  { text: 'Reminders before cravings hit', Icon: Bell, tint: Night.pink },
+  { text: 'A 15-minute plan for every craving', Icon: Wind },
+  { text: 'A new step every day', Icon: Footprints },
+  { text: 'Evening check-ins under your stars', Icon: Moon },
+  { text: 'Reminders before cravings hit', Icon: Bell },
 ] as const
 
 const RENEWAL = 'Renews automatically. Cancel anytime in Settings.'
@@ -133,8 +137,12 @@ export function Paywall() {
         }
       : null
 
-  // Full width on tall phones; narrower where the plans must still fit.
+  // The cloud scene, sized so everything fits without scrolling.
   const heroWidth = compact ? width * 0.8 : width
+  // The scene's empty sky at the top is cropped off, and that height goes to
+  // the gaps between the sections instead.
+  const heroCrop = compact ? 0 : 24
+  const insets = useSafeAreaInsets()
 
   return (
     <Animated.View
@@ -145,23 +153,59 @@ export function Paywall() {
       <Sky />
       <SafeAreaView
         style={styles.safe}
-        edges={['bottom']}
+        edges={['top', 'bottom']}
       >
+        {/* Floats over the cloud scene, below the status bar. */}
+        <View style={[styles.topBar, { top: insets.top }]}>
+          <Text
+            style={styles.topLink}
+            onPress={() => void restore()}
+            accessibilityRole="button"
+            suppressHighlighting
+          >
+            {restoring ? 'Restoring…' : 'Restore'}
+          </Text>
+          <PressableScale
+            onPress={notNow}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel="Not now"
+            accessibilityHint="Closes the plans. The app stays locked."
+            style={styles.close}
+            hitSlop={12}
+          >
+            <X
+              size={18}
+              color={Colors.textMuted}
+              strokeWidth={2.4}
+            />
+          </PressableScale>
+        </View>
+
         <ScrollView
           contentContainerStyle={styles.body}
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          {/* The home screen's cloud scene, so the wall looks like the app. */}
           <Animated.View
             entering={FadeInDown.duration(600)}
             style={styles.cloudWrap}
           >
-            <CloudHero
-              width={heroWidth}
-              mood={busy ? 'excited' : 'calm'}
-              cheerKey={cheerKey}
-            />
+            <View style={{ height: (heroWidth * 478) / 852 - heroCrop, overflow: 'hidden' }}>
+              <View style={{ marginTop: -heroCrop }}>
+                <CloudHero
+                  width={heroWidth}
+                  mood={busy ? 'excited' : 'calm'}
+                  cheerKey={cheerKey}
+                />
+              </View>
+              {/* Fades the cut top edge into the night sky. */}
+              <LinearGradient
+                colors={[SKY_UNDER_STATUS_BAR, 'rgba(18, 33, 80, 0)']}
+                style={styles.heroFade}
+                pointerEvents="none"
+              />
+            </View>
           </Animated.View>
 
           <Animated.View entering={FadeInDown.duration(500).delay(120)}>
@@ -171,9 +215,7 @@ export function Paywall() {
             >
               3 days in. Keep going?
             </Text>
-            <Text style={[styles.sub, compact && styles.subCompact]}>
-              Your days stay saved either way.
-            </Text>
+            <Text style={styles.sub}>Your days stay saved either way.</Text>
           </Animated.View>
 
           {kept ? (
@@ -182,45 +224,37 @@ export function Paywall() {
               accessible
               accessibilityLabel={`You've kept ${kept.sofar} so far. About ${kept.year} a year if you stay quit.`}
             >
-              <Glass style={[styles.value, compact && styles.valueCompact]}>
-                <Text style={styles.valueLine}>
-                  You&apos;ve kept <Text style={styles.valueBig}>{kept.sofar}</Text>
-                </Text>
-                <Text style={styles.valueSmall}>About {kept.year} a year if you stay quit</Text>
-              </Glass>
+              <Text style={styles.valueLine}>
+                You&apos;ve kept <Text style={styles.valueBig}>{kept.sofar}</Text>
+              </Text>
+              <Text style={styles.valueSmall}>About {kept.year} a year if you stay quit</Text>
             </Animated.View>
           ) : null}
 
-          <Animated.View entering={FadeInDown.duration(500).delay(220)}>
-            <Glass style={[styles.bullets, compact && styles.bulletsCompact]}>
-              {BULLETS.map(({ text, Icon, tint }) => (
-                <View
-                  key={text}
-                  style={styles.bullet}
-                >
-                  <View style={[styles.icon, { backgroundColor: `${tint}2E` }]}>
-                    <Icon
-                      size={16}
-                      color={tint}
-                      strokeWidth={2.4}
-                    />
-                  </View>
-                  <Text style={[styles.bulletText, compact && styles.bulletTextCompact]}>
-                    {text}
-                  </Text>
+          <Animated.View
+            entering={FadeInDown.duration(500).delay(220)}
+            style={[styles.bullets, compact && styles.bulletsCompact]}
+          >
+            {BULLETS.map(({ text, Icon }) => (
+              <View
+                key={text}
+                style={styles.bullet}
+              >
+                <View style={styles.icon}>
+                  <Icon
+                    size={15}
+                    color={CLOUD_WHITE}
+                    strokeWidth={2.2}
+                  />
                 </View>
-              ))}
-            </Glass>
+                <Text style={styles.bulletText}>{text}</Text>
+              </View>
+            ))}
           </Animated.View>
 
-          <Animated.View
-            entering={FadeInDown.duration(500).delay(320)}
-            style={[
-              styles.plans,
-              plansState === 'ready' && styles.plansRow,
-              compact && styles.plansCompact,
-            ]}
-          >
+          {/* No entrance animation on the plans: native glass doesn't render
+              while a parent's opacity is below 1. */}
+          <View style={styles.plans}>
             {plansState === 'ready' ? (
               plans.map((plan) => (
                 <PlanRow
@@ -229,7 +263,6 @@ export function Paywall() {
                   selected={plan.id === chosen}
                   saving={plan.period === 'year' ? saving : null}
                   disabled={busy}
-                  compact={compact}
                   onPress={() => {
                     setSelected(plan.id)
                     setCheerKey((k) => k + 1)
@@ -252,7 +285,7 @@ export function Paywall() {
                 <ActivityIndicator color={Colors.accent} />
               </View>
             )}
-          </Animated.View>
+          </View>
         </ScrollView>
 
         <Animated.View
@@ -285,13 +318,10 @@ export function Paywall() {
               accessibilityHint={RENEWAL}
             />
           </View>
-          <Text style={styles.renewal}>{RENEWAL}</Text>
           <View style={styles.links}>
-            <Link
-              label={restoring ? 'Restoring…' : 'Restore'}
-              onPress={() => void restore()}
-            />
-            <Dot />
+            <Text style={styles.renewal}>{RENEWAL}</Text>
+          </View>
+          <View style={styles.links}>
             <Link
               label="Terms"
               onPress={() => open(TERMS_OF_USE_URL)}
@@ -302,17 +332,6 @@ export function Paywall() {
               onPress={() => open(PRIVACY_POLICY_URL)}
             />
           </View>
-          <PressableScale
-            onPress={notNow}
-            disabled={busy}
-            accessibilityRole="button"
-            accessibilityLabel="Not now"
-            accessibilityHint="Closes the plans. The app stays locked."
-            style={styles.notNow}
-            hitSlop={8}
-          >
-            <Text style={styles.notNowText}>Not now</Text>
-          </PressableScale>
         </Animated.View>
       </SafeAreaView>
     </Animated.View>
@@ -324,19 +343,17 @@ function PlanRow({
   selected,
   saving,
   disabled,
-  compact,
   onPress,
 }: {
   plan: Plan
   selected: boolean
   saving: number | null
   disabled: boolean
-  compact: boolean
   onPress: () => void
 }) {
   const name = plan.period === 'year' ? 'Yearly' : 'Monthly'
-  const per = plan.period === 'year' ? 'a year' : 'a month'
-  const monthly = perMonthPrice(plan)
+  const per = plan.period === 'year' ? 'year' : 'month'
+  const monthly = plan.period === 'year' ? perMonthPrice(plan) : null
   // "1 290 Kč", not "1 290,00 Kč": the ",00" is noise on a whole price.
   const shownPrice =
     plan.price !== null && Number.isInteger(plan.price)
@@ -347,61 +364,96 @@ function PlanRow({
       onPress={onPress}
       disabled={disabled}
       haptic="selection"
-      scaleTo={0.97}
+      scaleTo={0.98}
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled }}
-      accessibilityLabel={`${name}, ${plan.displayPrice} ${per}${monthly ? `, ${monthly} a month` : ''}`}
-      style={[styles.planWrap, selected && styles.planGlow]}
+      accessibilityLabel={`${name}, ${plan.displayPrice} a ${per}${monthly ? `, ${monthly} a month` : ''}`}
     >
       <Glass
-        style={[styles.plan, compact && styles.planCompact, selected && styles.planSelected]}
-        strong={selected}
+        selected={selected}
+        style={styles.plan}
       >
-        {saving ? (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>Save {saving}%</Text>
+        <View style={styles.planLeft}>
+          <View style={styles.planNameRow}>
+            <Text style={styles.planName}>{name}</Text>
+            {saving ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>Save {saving}%</Text>
+              </View>
+            ) : null}
           </View>
-        ) : null}
-        <Text style={styles.planName}>{name}</Text>
-        <Text
-          style={styles.planPrice}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
+          {monthly ? <Text style={styles.planSub}>{monthly} a month</Text> : null}
+        </View>
+        <Text style={styles.planPrice}>
           {shownPrice}
+          <Text style={styles.planPer}> / {per}</Text>
         </Text>
-        <Text style={styles.planPer}>{per}</Text>
       </Glass>
     </PressableScale>
   )
 }
 
+/** The Sky gradient's color just below the status bar (sampled on an iPhone 13). */
+const SKY_UNDER_STATUS_BAR = '#122150'
+
+/** The cloudy white of every icon on the wall: one color, no pastels. */
+const CLOUD_WHITE = 'rgba(236, 238, 255, 0.92)'
+
 /**
- * The app's frosted glass (home cards: white 8% over the sky) with a real
- * blur behind it and a glossy highlight along the top edge.
+ * iOS Liquid Glass (iOS 26+) when the native module is in the build; looked up
+ * optionally, so a build without it (or an older iOS) gets the plain
+ * translucent card instead of crashing.
  */
+const LIQUID_GLASS: React.ComponentType<
+  ViewProps & {
+    glassEffectStyle?: 'regular' | 'clear'
+    colorScheme?: 'auto' | 'light' | 'dark'
+    tintColor?: string
+    isInteractive?: boolean
+  }
+> | null = (() => {
+  const native = requireOptionalNativeModule<{ isLiquidGlassAvailable?: boolean }>(
+    'ExpoGlassEffect',
+  )
+  if (Platform.OS !== 'ios' || !native?.isLiquidGlassAvailable) return null
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const glass = require('expo-glass-effect') as typeof import('expo-glass-effect')
+  return glass.isGlassEffectAPIAvailable() ? glass.GlassView : null
+})()
+
 function Glass({
   children,
   style,
-  strong = false,
+  selected,
 }: {
   children: React.ReactNode
   style?: StyleProp<ViewStyle>
-  strong?: boolean
+  selected: boolean
 }) {
+  const ring = selected ? styles.ringSelected : styles.ring
+  if (LIQUID_GLASS) {
+    return (
+      <LIQUID_GLASS
+        glassEffectStyle="clear"
+        colorScheme="light"
+        tintColor={selected ? 'rgba(185, 178, 255, 0.26)' : 'rgba(120, 128, 220, 0.22)'}
+        isInteractive
+        style={[styles.glassShape, ring, style]}
+      >
+        {children}
+      </LIQUID_GLASS>
+    )
+  }
   return (
-    <View style={[styles.glass, strong && styles.glassStrong, style]}>
-      <BlurView
-        intensity={24}
-        tint="dark"
-        style={StyleSheet.absoluteFill}
-      />
-      <LinearGradient
-        colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0)']}
-        locations={[0, 0.45, 1]}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
+    <View
+      style={[
+        styles.glassShape,
+        styles.glassFallback,
+        selected && styles.glassFallbackSelected,
+        ring,
+        style,
+      ]}
+    >
       {children}
     </View>
   )
@@ -426,10 +478,30 @@ function Dot() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  // The sections share the height evenly instead of stacking at the top:
-  // "the spacing is still cluttered" (Jakub, 2026-12-14).
-  body: { flexGrow: 1, justifyContent: 'space-evenly', paddingHorizontal: 24, paddingBottom: 20 },
-  cloudWrap: { alignItems: 'center', marginHorizontal: -24, marginBottom: -28 },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    height: 44,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 2,
+  },
+  heroFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 44, zIndex: 5 },
+  topLink: { color: Colors.textFaint, fontSize: 15, fontWeight: '600', paddingVertical: 8 },
+  close: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // The sections share the height evenly, with air between them.
+  body: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 28, paddingBottom: 16 },
+  cloudWrap: { alignItems: 'center', marginHorizontal: -28, marginBottom: -12 },
   title: {
     ...Rounded,
     textAlign: 'center',
@@ -439,72 +511,61 @@ const styles = StyleSheet.create({
     lineHeight: 36,
   },
   titleCompact: { fontSize: 26, lineHeight: 31 },
-  subCompact: { fontSize: 15, lineHeight: 20 },
-  bulletsCompact: { gap: 10 },
-  bulletTextCompact: { fontSize: 15, lineHeight: 20 },
-  planCompact: { paddingVertical: 12 },
-  plansCompact: {},
   sub: {
     textAlign: 'center',
     color: Colors.textMuted,
     fontSize: 16,
     lineHeight: 22,
-    marginTop: 8,
+    marginTop: 6,
   },
-  glass: {
-    overflow: 'hidden',
-    backgroundColor: Night.glass,
-    borderColor: Night.glassBorder,
-    borderWidth: 1,
-    borderRadius: Radius.lg,
+  valueLine: {
+    ...Rounded,
+    textAlign: 'center',
+    color: Colors.text,
+    fontSize: 19,
+    fontWeight: '800',
   },
-  glassStrong: { backgroundColor: 'rgba(255, 255, 255, 0.14)' },
-  value: { paddingVertical: 12, alignItems: 'center' },
-  valueCompact: { paddingVertical: 10 },
-  valueLine: { ...Rounded, color: Colors.text, fontSize: 20, fontWeight: '800' },
-  valueBig: { color: Night.mint, fontSize: 26, fontWeight: '900' },
-  valueSmall: { color: Night.textMuted, fontSize: 14, marginTop: 2 },
-  bullets: { paddingVertical: 14, paddingHorizontal: 16, gap: 10 },
-  bullet: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  valueBig: { fontSize: 24, fontWeight: '900' },
+  valueSmall: { textAlign: 'center', color: Colors.textFaint, fontSize: 14, marginTop: 2 },
+  bullets: { gap: 12, paddingHorizontal: 4 },
+  bulletsCompact: { gap: 10 },
+  bullet: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   icon: {
     width: 28,
     height: 28,
     borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   bulletText: { flex: 1, color: Colors.text, fontSize: 16, lineHeight: 21 },
-  plans: { gap: 12 },
-  plansRow: { flexDirection: 'row' },
-  planWrap: { flex: 1, borderRadius: Radius.lg },
-  planGlow: {
-    shadowColor: Night.lilacStrong,
-    shadowOpacity: 0.6,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 0 },
-  },
+  plans: { gap: 10 },
+  glassShape: { borderRadius: 22, overflow: 'hidden' },
+  glassFallback: { backgroundColor: 'rgba(255, 255, 255, 0.07)' },
+  glassFallbackSelected: { backgroundColor: 'rgba(220, 217, 255, 0.14)' },
+  ring: { borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.12)' },
+  ringSelected: { borderWidth: 1.5, borderColor: 'rgba(236, 238, 255, 0.85)' },
   plan: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 22,
-    paddingBottom: 16,
-    paddingHorizontal: 10,
-    borderRadius: Radius.lg,
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    minHeight: 58,
+    paddingVertical: 10,
   },
-  planSelected: { borderColor: Night.lilac, borderWidth: 1.5 },
+  planLeft: { gap: 2 },
+  planNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  planName: { ...Rounded, color: Colors.text, fontSize: 17, fontWeight: '800' },
+  planSub: { color: Colors.textFaint, fontSize: 13 },
   badge: {
-    position: 'absolute',
-    top: 0,
-    alignSelf: 'center',
-    backgroundColor: Night.lilac,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
+    backgroundColor: 'rgba(236, 238, 255, 0.9)',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
   },
   badgeText: { ...Rounded, color: Night.onLilac, fontSize: 11, fontWeight: '900' },
-  planName: { ...Rounded, color: Night.textMuted, fontSize: 14, fontWeight: '800', marginTop: 4 },
-  planPrice: { ...Rounded, color: Colors.text, fontSize: 24, fontWeight: '900', marginTop: 4 },
-  planPer: { color: Colors.textMuted, fontSize: 13 },
+  planPrice: { ...Rounded, color: Colors.text, fontSize: 17, fontWeight: '800' },
+  planPer: { color: Colors.textFaint, fontSize: 14, fontWeight: '500' },
   plansMessage: {
     padding: 18,
     gap: 12,
@@ -515,20 +576,12 @@ const styles = StyleSheet.create({
   },
   plansLoading: { alignItems: 'center', paddingVertical: 40 },
   plansMessageText: { color: Colors.textMuted, fontSize: 15, lineHeight: 21, textAlign: 'center' },
-  footer: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 4, gap: 8 },
+  footer: { paddingHorizontal: 28, paddingTop: 4, paddingBottom: 4, gap: 6 },
   status: { color: Colors.textMuted, fontSize: 14, lineHeight: 19, textAlign: 'center' },
   statusWarn: { color: Night.peach },
-  renewal: {
-    color: Colors.textFaint,
-    fontSize: 12,
-    lineHeight: 16,
-    textAlign: 'center',
-    paddingHorizontal: 12,
-  },
+  renewal: { color: Colors.textFaint, fontSize: 12, lineHeight: 16, textAlign: 'center' },
   links: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  link: { color: Colors.textMuted, fontSize: 13, fontWeight: '600', paddingVertical: 4 },
-  linkDot: { color: Colors.textFaint, fontSize: 13 },
+  link: { color: Colors.textFaint, fontSize: 12, fontWeight: '600', paddingVertical: 2 },
+  linkDot: { color: Colors.textFaint, fontSize: 12 },
   dimmed: { opacity: 0.4 },
-  notNow: { alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 6 },
-  notNowText: { color: Colors.textFaint, fontSize: 14, fontWeight: '600' },
 })
