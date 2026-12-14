@@ -1,8 +1,9 @@
+import type { CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Chip } from '@/components/ui/Chip'
 import { useOnboardingStore } from '@/store/onboardingStore'
 import { useRouter } from 'expo-router'
-import React from 'react'
+import React, { useRef } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Colors } from '@/constants/Colors'
 
@@ -20,6 +21,7 @@ export default function LastVape() {
   const router = useRouter()
   const days = useOnboardingStore((s) => s.lastVapeDaysAgo)
   const setDays = useOnboardingStore((s) => s.setLastVapeDaysAgo)
+  const cloud = useRef<CloudBuddyHandle>(null)
 
   return (
     <StepScreen
@@ -27,6 +29,7 @@ export default function LastVape() {
       title="When did you last vape?"
       subtitle="Your vape-free clock starts from here. Already a few days in? Pick that, those days count."
       onContinue={() => router.push('/onboarding/spend')}
+      cloudRef={cloud}
     >
       <View style={styles.grid}>
         {OPTIONS.map((opt) => (
@@ -35,7 +38,10 @@ export default function LastVape() {
             kind="radio"
             label={opt.label}
             selected={days === opt.days}
-            onPress={() => setDays(opt.days)}
+            onPress={() => {
+              setDays(opt.days)
+              cloud.current?.nod('happy')
+            }}
           />
         ))}
       </View>

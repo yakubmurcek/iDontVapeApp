@@ -2,7 +2,13 @@
  * The image people share: the cloud, days vape-free, money saved, the brand. Drawn
  * off-screen at 360x640 and captured at 3x (1080x1920, story size) by
  * utils/shareCard.ts. Shows only what the user chose to share; no notes.
+ *
+ * The cloud is the same one as in the app: the faceless body over the sky and
+ * rock, with its live face held still in a proud smile (the flat scene
+ * picture still has the old painted face). The layers are the same size as
+ * the scene, so they stack at the same frame.
  */
+import { CloudFace } from '@/components/cloud/CloudFace'
 import { BRAND } from '@/constants/brand'
 import { Sky } from '@/components/ui/Sky'
 import { Colors, Night, Rounded } from '@/constants/Colors'
@@ -33,10 +39,25 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
           {days} {days === 1 ? 'day' : 'days'}
         </Text>
       </View>
-      <Image
-        source={SCENE}
-        style={styles.scene}
-      />
+      <View style={styles.scene}>
+        <Image
+          source={BACKDROP}
+          style={styles.layer}
+        />
+        <Image
+          source={SHADOW}
+          style={styles.layer}
+        />
+        <Image
+          source={BODY}
+          style={styles.layer}
+        />
+        <CloudFace
+          mood="proud"
+          still
+          blinks={false}
+        />
+      </View>
       <View style={styles.stats}>
         {money ? (
           <View style={styles.stat}>
@@ -54,7 +75,9 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
   )
 })
 
-const SCENE = require('@/assets/images/cloud/scene-interim.png')
+const BACKDROP = require('@/assets/images/cloud/scene-backdrop.png')
+const SHADOW = require('@/assets/images/cloud/cloud-shadow.png')
+const BODY = require('@/assets/images/cloud/cloud-body-blank.png')
 const SCENE_RATIO = 852 / 478
 
 const styles = StyleSheet.create({
@@ -80,6 +103,7 @@ const styles = StyleSheet.create({
   kicker: { ...Rounded, color: Colors.textMuted, fontSize: 19, fontWeight: '700' },
   big: { ...Rounded, color: Colors.text, fontSize: 60, fontWeight: '900', letterSpacing: -1 },
   scene: { width: 360, height: 360 / SCENE_RATIO },
+  layer: { position: 'absolute', left: 0, top: 0, width: 360, height: 360 / SCENE_RATIO },
   stats: { flexDirection: 'row', gap: 12, paddingHorizontal: 24 },
   stat: {
     backgroundColor: Colors.surface,

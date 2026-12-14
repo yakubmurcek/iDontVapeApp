@@ -1,9 +1,10 @@
+import type { CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Chip } from '@/components/ui/Chip'
-import { RISK_WINDOWS, useOnboardingStore } from '@/store/onboardingStore'
+import { RISK_WINDOWS, type RiskWindow, useOnboardingStore } from '@/store/onboardingStore'
 import { formatHourRange } from '@/utils/format'
 import { useRouter } from 'expo-router'
-import React from 'react'
+import React, { useRef } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Colors } from '@/constants/Colors'
 import {
@@ -39,6 +40,11 @@ export default function When() {
   const router = useRouter()
   const riskWindow = useOnboardingStore((s) => s.riskWindow)
   const setRiskWindow = useOnboardingStore((s) => s.setRiskWindow)
+  const cloud = useRef<CloudBuddyHandle>(null)
+  const pick = (w: RiskWindow | null) => {
+    setRiskWindow(w)
+    cloud.current?.nod('happy')
+  }
 
   return (
     <StepScreen
@@ -46,6 +52,7 @@ export default function When() {
       title="When do cravings usually hit?"
       subtitle="If you turn on reminders, you'll get a heads-up 30 minutes before."
       onContinue={() => router.push('/onboarding/commit')}
+      cloudRef={cloud}
     >
       <View style={styles.list}>
         {RISK_WINDOWS.map((w) => (
@@ -54,7 +61,7 @@ export default function When() {
             kind="radio"
             label={`${w.label}  ·  ${formatHourRange(w.start, w.end)}`}
             selected={riskWindow?.label === w.label}
-            onPress={() => setRiskWindow(w)}
+            onPress={() => pick(w)}
             style={styles.item}
             icon={
               <WindowIcon
@@ -68,7 +75,7 @@ export default function When() {
           kind="radio"
           label="No fixed time"
           selected={riskWindow === null}
-          onPress={() => setRiskWindow(null)}
+          onPress={() => pick(null)}
           style={styles.item}
           icon={
             <WindowIcon
