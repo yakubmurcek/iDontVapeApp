@@ -405,7 +405,7 @@ function Glass({
       <LIQUID_GLASS
         glassEffectStyle="clear"
         colorScheme="light"
-        tintColor={selected ? 'rgba(185, 178, 255, 0.26)' : 'rgba(120, 128, 220, 0.22)'}
+        tintColor={selected ? 'rgba(185, 178, 255, 0.26)' : 'rgba(70, 82, 190, 0.12)'}
         isInteractive
         style={[styles.glassShape, ring, style]}
       >
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     height: 44,
   },
-  topLink: { color: Colors.textFaint, fontSize: 15, fontWeight: '600', paddingVertical: 8 },
+  topLink: { color: Colors.textFaint, fontSize: 13, fontWeight: '500', paddingVertical: 8 },
   close: {
     width: 32,
     height: 32,
@@ -466,30 +466,27 @@ const styles = StyleSheet.create({
   // The sections share the height evenly, with air between them.
   body: {
     flexGrow: 1,
-    justifyContent: 'center',
-    gap: 28,
+    justifyContent: 'space-evenly',
     paddingHorizontal: 32,
-    paddingBottom: 24,
+    paddingBottom: 8,
   },
   cloudWrap: { alignItems: 'center' },
   title: {
     ...Rounded,
     textAlign: 'center',
     color: Colors.text,
-    fontSize: 30,
+    fontSize: 28,
     fontWeight: '800',
-    lineHeight: 36,
+    lineHeight: 34,
   },
   titleCompact: { fontSize: 26, lineHeight: 31 },
   valueLine: { textAlign: 'center', color: Colors.textMuted, fontSize: 17, marginTop: 10 },
-  valueBig: { color: Colors.text, fontWeight: '800' },
-  bullets: { gap: 16, alignSelf: 'center' },
+  valueBig: { color: Colors.text, fontWeight: '600' },
+  bullets: { gap: 16, alignSelf: 'stretch', paddingHorizontal: 18 },
   bullet: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   icon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    width: 22,
+    height: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -512,12 +509,12 @@ const styles = StyleSheet.create({
   planNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   planName: { ...Rounded, color: Colors.text, fontSize: 17, fontWeight: '800' },
   badge: {
-    backgroundColor: 'rgba(236, 238, 255, 0.9)',
+    backgroundColor: 'rgba(236, 238, 255, 0.16)',
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
-  badgeText: { ...Rounded, color: Night.onLilac, fontSize: 11, fontWeight: '900' },
+  badgeText: { ...Rounded, color: Colors.text, fontSize: 11, fontWeight: '800' },
   planPrice: { ...Rounded, color: Colors.text, fontSize: 17, fontWeight: '800' },
   planPer: { color: Colors.textFaint, fontSize: 14, fontWeight: '500' },
   plansMessage: {
@@ -530,12 +527,12 @@ const styles = StyleSheet.create({
   },
   plansLoading: { alignItems: 'center', paddingVertical: 40 },
   plansMessageText: { color: Colors.textMuted, fontSize: 15, lineHeight: 21, textAlign: 'center' },
-  footer: { paddingHorizontal: 28, paddingTop: 4, paddingBottom: 4, gap: 6 },
+  footer: { paddingHorizontal: 32, paddingTop: 4, paddingBottom: 12, gap: 12 },
   status: { color: Colors.textMuted, fontSize: 14, lineHeight: 19, textAlign: 'center' },
   statusWarn: { color: Night.peach },
   renewal: { color: Colors.textFaint, fontSize: 12, lineHeight: 16, textAlign: 'center' },
   links: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  link: { color: Colors.textFaint, fontSize: 12, fontWeight: '600', paddingVertical: 2 },
+  link: { color: Colors.textFaint, fontSize: 12, paddingVertical: 2 },
   linkDot: { color: Colors.textFaint, fontSize: 12 },
   dimmed: { opacity: 0.4 },
 })
