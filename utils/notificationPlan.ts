@@ -225,30 +225,56 @@ function checkInMinute(hour: number, minute: number, day: number): number {
   return hour * 60 + minute + off < 24 * 60 ? minute + off : minute - off
 }
 
+/**
+ * Push copy limits (Jakub, 2026-12-13: nobody reads long notifications).
+ * Every fixed title and body below stays inside them; tests check it.
+ */
+export const PUSH_TITLE_MAX = 26
+export const PUSH_BODY_MAX = 43
+
 const CHECK_IN_TEMPLATES: readonly ((day: number) => { title: string; body: string })[] = [
-  () => ({ title: 'Close the day', body: 'Vape-free today? Close the day and add your star.' }),
-  (day) => ({ title: `Day ${day} is almost done`, body: 'One tap to check in and add your star.' }),
-  () => ({
-    title: 'How did today go?',
-    body: 'Close the day either way. Every honest check-in counts.',
-  }),
-  () => ({ title: 'Your star for today', body: 'Check in and add it to your sky.' }),
-  () => ({ title: 'Before you wind down', body: "Check in and see how far you've come." }),
+  () => ({ title: 'Close the day', body: 'Vape-free today? Add your star.' }),
+  (day) => ({ title: `Day ${day} is almost done`, body: 'One tap to check in.' }),
+  () => ({ title: 'How did today go?', body: 'Check in, whatever happened today.' }),
+  () => ({ title: 'Your star for today', body: 'Check in to add it.' }),
+  () => ({ title: 'Before you wind down', body: 'Check in and see your progress.' }),
 ]
 
-/** "Late-night" is an adjective; as a noun it is "late night". */
-function windowNoun(label: string): string {
-  return label.toLowerCase().replace('late-night', 'late night')
+/**
+ * The first two weeks: one theme per programme day, sent in the heads-up's
+ * slot and time. Each is one pattern from the 36 quit stories (n of 36 in the
+ * comment) or a trial; days without a theme get the plain heads-up with
+ * the day's tip. Approved by Jakub 2026-12-14 (research page, #wording).
+ */
+export const DAY_THEMES: Readonly<Record<number, { title: string; body: string }>> = {
+  // First tests came within hours; if-then plans OR 1.70 (McWilliams 2019).
+  1: { title: 'Your first day', body: 'Pick one thing to do when a craving hits.' },
+  // 14 removed every vape; 8 went back to a binned one.
+  2: { title: 'Clear out your vapes', body: 'Check your bag, car and drawers.' },
+  // 20 had a witness or a stake.
+  3: { title: 'Tell one person', body: "Text someone you trust how it's going." },
+  // 16 used a hand or mouth substitute; Smokefree.
+  4: { title: 'Busy hands', body: 'Gum, ice water, or something to hold.' },
+  // 15 tested by other people vaping, 11 by drinks; Smokefree's line.
+  5: { title: 'Have your line ready', body: 'Offered one? "No thanks, I don\'t vape."' },
+  // 16 felt an empty slot in the day.
+  6: { title: 'Plan a replacement', body: 'When do you miss vaping most?' },
+  // 14 had hard moments after week 1: no "hardest week" claim.
+  7: { title: 'One week in', body: 'Seven days since you started.' },
+  // 62% of self-quitting smokers back by day 14; 14 hard after week 1.
+  8: { title: 'Week two', body: "Some days are harder. That's normal." },
+  // Reaching for an empty pocket, several stories.
+  10: { title: 'Empty hand?', body: 'Grab a pen, a stress ball, anything.' },
+  // 15 tested by someone else's vape.
+  12: { title: 'Vapes around you', body: 'Ask friends not to offer you one.' },
+  // 8 kept a visible number.
+  14: { title: 'Two weeks in', body: "See how much money you've saved." },
 }
 
-const RISK_TITLES: readonly ((label: string) => string)[] = [
-  (label) => `Your ${windowNoun(label)} is coming up`,
-  (label) => `Heads-up: your ${label.toLowerCase()} craving time`,
-  (label) => `${label} cravings ahead?`,
-  (label) => `Before your ${label.toLowerCase()} craving time`,
-]
-/** Titles that stay true once the window has begun (it starts before the 6am floor). */
-const RISK_TITLES_WINDOW_OPEN = [1, 2] as const
+/** A question, so it stays true when the window has already begun (Morning). */
+export function riskTitle(label: string): string {
+  return `${label} cravings ahead?`
+}
 
 function words(text: string): string[] {
   return text.trim().split(/\s+/).filter(Boolean)
@@ -275,8 +301,8 @@ function dayNumber(onboardedAt: string | null, at: Date): number {
 const ANNIVERSARIES = [
   {
     days: 7,
-    title: 'One week',
-    body: 'Seven days without a vape.',
+    title: DAY_THEMES[7].title,
+    body: DAY_THEMES[7].body,
   },
   {
     days: 30,
@@ -326,19 +352,17 @@ function candidates(input: PlanInput): PlannedNotification[] {
       if (early) {
         total = RISK_WINDOW_NUDGE_FLOOR_HOUR * 60 + pickForDay(CHECK_IN_OFFSETS_MIN, day, 3)
       }
-      const t = early
-        ? RISK_TITLES_WINDOW_OPEN[day % RISK_TITLES_WINDOW_OPEN.length]
-        : day % RISK_TITLES.length
+      const theme = DAY_THEMES[dayNo]
       out.push({
         type: 'riskWindow',
         fireAt: atLocal(now, offset, 0, total),
-        title: RISK_TITLES[t](riskWindow.label),
-        body: riskWindowBody(shortTipForDay(dayNo)),
+        title: theme ? theme.title : riskTitle(riskWindow.label),
+        body: theme ? theme.body : riskWindowBody(shortTipForDay(dayNo)),
         data: {
           type: 'riskWindow',
           screen: 'sos',
           windowLabel: riskWindow.label,
-          template: `risk.${t}`,
+          template: theme ? `day.${dayNo}` : 'risk.0',
         },
       })
     }
@@ -353,28 +377,29 @@ function candidates(input: PlanInput): PlannedNotification[] {
     .sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime())[0]
   if (away) {
     away.type = 'inactivity'
-    away.title = 'Quick check-in?'
-    away.body = 'Two days since you opened the app. How are the cravings?'
+    away.title = 'How are the cravings?'
+    away.body = "It's been 2 days. Tap to check in."
     away.data = { type: 'inactivity', screen: 'checkin' }
   }
   // Seven days away: "Still here", moved into waking hours.
   out.push({
     type: 'reactivation',
     fireAt: intoWakingHours(new Date(now.getTime() + 7 * MS_PER_DAY)),
-    title: 'Still here',
-    body: 'Whatever last week looked like, your total vape-free days are still counted.',
+    title: 'Your days still count',
+    body: "Open the app whenever you're ready.",
     data: { type: 'reactivation', screen: 'index' },
   })
 
   if (input.onboardedAt) {
     const start = new Date(input.onboardedAt)
     if (Number.isFinite(start.getTime())) {
-      // The morning after onboarding: a new step is waiting (F07, F12).
+      // The morning after onboarding, for users with no craving time: day 2's
+      // theme (with one, the heads-up carries it and this gives way).
       out.push({
         type: 'dayTwo',
         fireAt: atLocal(start, 1, DAY_TWO_HOUR, DAY_TWO_MINUTE),
-        title: 'Day 2',
-        body: "A new step is waiting. Commit to today, and tap I'm craving if one hits.",
+        title: DAY_THEMES[2].title,
+        body: DAY_THEMES[2].body,
         data: { type: 'dayTwo', screen: 'index' },
       })
       // Hour 48 of the free window, moved into waking hours (F25: no surprise).
@@ -382,8 +407,8 @@ function candidates(input: PlanInput): PlannedNotification[] {
         out.push({
           type: 'freeWindowEnding',
           fireAt: intoWakingHours(new Date(start.getTime() + 48 * MS_PER_HOUR)),
-          title: 'About one free day left',
-          body: 'Your days, stars and log stay either way.',
+          title: 'Free days end tomorrow',
+          body: 'Your progress stays saved.',
           data: { type: 'freeWindowEnding', screen: 'index' },
         })
       }
@@ -396,8 +421,8 @@ function candidates(input: PlanInput): PlannedNotification[] {
       out.push({
         type: 'stage',
         fireAt: new Date(runStart.getTime() + stage.hours * MS_PER_HOUR),
-        title: stage.title,
-        body: stage.body,
+        title: stage.push?.title ?? stage.title,
+        body: stage.push?.body ?? stage.body,
         data: { type: 'stage', stageId: stage.id, screen: 'progress' },
       })
     }

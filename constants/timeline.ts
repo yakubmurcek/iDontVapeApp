@@ -28,6 +28,8 @@ export interface TimelineStage {
   /** Verbatim from the source. */
   quote: string
   appliesTo: 'vaping-specific' | 'nicotine-general'
+  /** Short lock-screen copy when the full title and body are too long for a push. */
+  push?: { title: string; body: string }
 }
 
 export const TIMELINE: readonly TimelineStage[] = [
@@ -108,6 +110,7 @@ export const TIMELINE: readonly TimelineStage[] = [
     sourceUrl: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7171279/',
     quote: 'Weight increased and heart rate decreased with abstinence.',
     appliesTo: 'vaping-specific',
+    push: { title: 'Your heart, day 6', body: 'Resting heart rate often starts to ease.' },
   },
   {
     id: 'sleepSettles',

@@ -16,6 +16,9 @@ import {
   planNotifications,
   pushDeadline,
   riskWindowBody,
+  DAY_THEMES,
+  PUSH_TITLE_MAX,
+  PUSH_BODY_MAX,
 } from '../utils/notificationPlan'
 import { localDateKey } from '../utils/quit'
 
@@ -119,7 +122,8 @@ describe('planNotifications', () => {
     const lead = (18 * 60 - (first.fireAt.getHours() * 60 + first.fireAt.getMinutes())) as number
     expect(localDateKey(first.fireAt)).toBe('2026-12-01')
     expect(RISK_LEAD_MIN as readonly number[]).toContain(lead)
-    expect(first.body).toBe(STEPS[0].short)
+    expect(first.title).toBe(DAY_THEMES[1].title)
+    expect(first.body).toBe(DAY_THEMES[1].body)
     expect(first.data.screen).toBe('sos')
   })
 
@@ -241,7 +245,7 @@ describe('planNotifications', () => {
     const until = new Date(onboarded.getTime() + 72 * HOUR)
     const [notice] = ofType(planNotifications(input({ until })), 'freeWindowEnding')
     expect(notice.fireAt).toEqual(new Date(2026, 11, 3, 14, 0))
-    expect(notice.title).toMatch(/one free day left/i)
+    expect(notice.title).toBe('Free days end tomorrow')
 
     const lateStart = new Date(2026, 11, 1, 23, 30)
     const [moved] = ofType(
@@ -387,7 +391,59 @@ describe('heads-up wording', () => {
   it('the one-week push makes no hardest-week claim', () => {
     const plan = planNotifications(input({ now: new Date(2026, 11, 7, 12), riskWindow: null }))
     const [week] = ofType(plan, 'anniversary')
-    expect(week.body).toBe('Seven days without a vape.')
+    expect(week.body).toBe('Seven days since you started.')
+    expect(week.body).not.toMatch(/hardest/i)
+  })
+})
+
+describe('approved 14-day wording', () => {
+  const twoWeeks = (riskWindow: RiskWindow | null) =>
+    [0, 7].flatMap((d) =>
+      planNotifications(
+        input({ now: new Date(2026, 11, 1 + d, 9), riskWindow, sentAt: [] }),
+      ).filter((n) => n.fireAt < new Date(2026, 11, 15)),
+    )
+
+  it('gives each themed day its theme, and other days the heads-up with the day’s tip', () => {
+    const risk = twoWeeks(evening).filter((n) => n.type === 'riskWindow')
+    for (let day = 1; day <= 14; day++) {
+      const n = risk.find(
+        (r) => localDateKey(r.fireAt) === localDateKey(new Date(2026, 10, 30 + day)),
+      )
+      expect(n, `day ${day}`).toBeDefined()
+      const theme = DAY_THEMES[day]
+      if (theme) {
+        expect(n!.title).toBe(theme.title)
+        expect(n!.body).toBe(theme.body)
+        expect(n!.data.template).toBe(`day.${day}`)
+      } else {
+        expect(n!.title).toBe('Evening cravings ahead?')
+        expect(n!.body).toBe(STEPS[(day - 1) % STEPS.length].short)
+        expect(n!.data.template).toBe('risk.0')
+      }
+    }
+  })
+
+  it('keeps every push in the first two weeks short', () => {
+    const late: RiskWindow = { label: 'Late-night', start: 22, end: 5 }
+    const all = [evening, late, null].flatMap((w) => twoWeeks(w))
+    const long = all.filter(
+      (n) =>
+        n.title.length > PUSH_TITLE_MAX ||
+        n.body.length > PUSH_BODY_MAX ||
+        `${n.title} ${n.body}`.split(/\s+/).length > 12,
+    )
+    expect(long.map((n) => `${n.title} | ${n.body}`)).toEqual([])
+    for (const t of Object.values(DAY_THEMES)) {
+      expect(t.title.length).toBeLessThanOrEqual(PUSH_TITLE_MAX)
+      expect(t.body.length).toBeLessThanOrEqual(PUSH_BODY_MAX)
+    }
+    for (const s of STEPS) expect(s.short.length).toBeLessThanOrEqual(PUSH_BODY_MAX)
+  })
+
+  it('sends day 2’s theme in the morning to users with no craving time', () => {
+    const [dayTwo] = ofType(planNotifications(input({ riskWindow: null })), 'dayTwo')
+    expect(dayTwo.title).toBe(DAY_THEMES[2].title)
   })
 })
 
