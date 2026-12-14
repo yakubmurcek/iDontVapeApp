@@ -3,89 +3,76 @@
  *
  * Mounted ONCE, in `app/(main)/_layout.tsx`, so it runs for every route in the
  * group rather than for the dashboard alone. That placement is the security
- * property: `scan`, `logs`, `sos`, `relapse`, `settings` and `organ/[id]` are
- * modal screens that render no lock of their own, so a gate living only in
- * `index.tsx` was bypassable by anything that deep-linked past it (a
+ * property: the modal screens render no lock of their own, so a gate living
+ * only in `index.tsx` was bypassable by anything that deep-linked past it (a
  * notification tap from a lapsed subscriber, a widget, a universal link).
  *
- * How it decides:
- *   - Gate on Superwall's *resolved entitlement*, every launch — never on a
- *     transient in-memory flag. (That was the original bypass: force-quit at
- *     the wall, reopen, and the flag was back to false.)
- *   - ACTIVE (including a cached/offline ACTIVE) unlocks without registering
- *     the placement, so subscribers never see the wall and their reopens don't
- *     pollute the onboarding funnel.
- *   - INACTIVE presents the Gated `onboarding` wall. Only its `feature`
- *     closure (which also fires on skipped presentations) can unlock, and it
- *     does so only once an actual entitlement backs the request (`grantAccess`).
+ * How it decides (entitlement comes from StoreKit 2, store/subscriptionStore.ts):
+ *   - Gate on the *resolved entitlement*, every launch — never on a transient
+ *     flag on disk.
+ *   - ACTIVE unlocks without showing the wall.
+ *   - INACTIVE shows the native wall (components/paywall/Paywall.tsx, drawn by
+ *     GateOverlay on the dashboard). Only the status turning ACTIVE unlocks: a
+ *     purchase or restore re-reads StoreKit and the effect below lets them in.
  *   - UNKNOWN waits. If it never resolves, `GATE_RESOLVE_TIMEOUT_MS` arms the
- *     recovery UI (retry + restore) so a real subscriber offline on a fresh
- *     install isn't bricked behind a spinner.
+ *     recovery UI (retry + restore) so a real subscriber is never bricked.
+ *   - "Not now" on the wall keeps the app locked and shows the locked Today
+ *     with "See plans", which runs this check again and brings the same wall
+ *     back. It never offers anything else, and it lasts until the next cold
+ *     start, which shows the wall again.
  *
  * Free window: for the first 72 hours after onboarding (utils/quit.ts
- * FREE_WINDOW_HOURS) a non-subscriber is let in without the placement being
- * registered. When the window ends (timer, or the next foreground) the gate
- * re-locks and the normal entitlement check above runs again.
+ * FREE_WINDOW_HOURS) a non-subscriber is let in without the wall. When the
+ * window ends (timer, or the next foreground) the gate re-locks and the normal
+ * entitlement check above runs again.
  *
- * Errors fail CLOSED: an SDK/registration failure must not unlock, or a
- * non-subscriber could force one (launch in airplane mode) to slip past. That
- * traps no legitimate user — real subscribers unlock from the cached ACTIVE
- * entitlement, and the recovery UI covers the pathological case.
+ * Errors fail CLOSED: a StoreKit read that fails changes nothing, so it can
+ * never unlock. Real subscribers unlock from StoreKit's local entitlement
+ * cache, which works offline, and the recovery UI covers the rest.
  */
-import { PAYWALL_PLACEMENTS } from '@/constants/paywallPlacements'
-import { useTrackedPlacement } from '@/hooks/useTrackedPlacement'
 import { useUserHydrated } from '@/hooks/useUserHydrated'
 import { useOnboardingHandoffStore } from '@/store/onboardingHandoffStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
+import { useSubscriptionStore } from '@/store/subscriptionStore'
 import { useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import {
   GATE_RESOLVE_TIMEOUT_MS,
   decideGateWithFreeWindow,
-  entitlementsToStatus,
   isDevGateBypass,
   revealDelayMs,
+  shouldArmRecovery,
 } from '@/utils/paywallGate'
+import { PAYWALL_NAME } from '@/utils/purchases'
 import { freeWindowEndsAt, isInFreeWindow } from '@/utils/quit'
 import { type Href, useRouter } from 'expo-router'
-import { useSuperwall, useSuperwallStore, useUser } from 'expo-superwall'
 import { useCallback, useEffect, useRef } from 'react'
 import { AppState } from 'react-native'
 
+/** The one wall's analytics label (was the Superwall placement name). */
+export const WALL_PLACEMENT = 'onboarding'
+
 export function usePaywallGate() {
   const router = useRouter()
-  const { subscriptionStatus, getEntitlements, setSubscriptionStatus } = useUser()
-  const entitlement = subscriptionStatus?.status
+  const entitlement = useSubscriptionStore((state) => state.status)
 
   const isLocked = usePaywallGateStore((state) => state.isLocked)
   const entitlementResolved = usePaywallGateStore((state) => state.entitlementResolved)
   const paywallPresented = usePaywallGateStore((state) => state.paywallPresented)
+  const paywallDeclined = usePaywallGateStore((state) => state.paywallDeclined)
   const retryToken = usePaywallGateStore((state) => state.retryToken)
   const unlock = usePaywallGateStore((state) => state.unlock)
   const markResolved = usePaywallGateStore((state) => state.markResolved)
   const markTimedOut = usePaywallGateStore((state) => state.markTimedOut)
-  const setPaywallPresented = usePaywallGateStore((state) => state.setPaywallPresented)
+  const presentWall = usePaywallGateStore((state) => state.presentWall)
   const unlockedBy = usePaywallGateStore((state) => state.unlockedBy)
   const relock = usePaywallGateStore((state) => state.relock)
   const onboardedAt = useUserStore((state) => state.onboardedAt)
   const hasCompletedOnboarding = useUserStore((state) => state.hasCompletedOnboarding)
   const userHydrated = useUserHydrated()
 
-  const onGateError = useCallback((err: unknown) => {
-    if (__DEV__) console.warn('[paywall] gate error (staying locked):', err)
-  }, [])
-
-  const { registerPlacement } = useTrackedPlacement({
-    onError: onGateError,
-    // Track whether the wall is genuinely on screen — that, not our intent to
-    // show it, is what the recovery timer keys off. A dismiss (which a properly
-    // Gated paywall shouldn't allow, but we don't assume it) re-arms recovery
-    // rather than stranding the user on a blurred screen with no controls.
-    onPresent: () => setPaywallPresented(true),
-    onDismiss: () => setPaywallPresented(false),
-  })
-
-  // The reveal timer is cleared only on unmount, so a later subscriptionStatus
-  // re-emit can't cancel an in-flight reveal.
+  // The reveal timer is cleared only on unmount, so a later status re-emit
+  // can't cancel an in-flight reveal.
   const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(
     () => () => {
@@ -94,32 +81,22 @@ export function usePaywallGate() {
     [],
   )
 
-  // The `feature` closure runs on EVERY skipped presentation too (holdout,
-  // noAudienceMatch, placementNotFound, paywallNotAvailable), with no purchase
-  // behind it. Unlocking unconditionally would hand free users the whole app.
-  // So access is granted only off a real entitlement: trust the live status when
-  // it already reads ACTIVE, otherwise re-sync from Superwall (the SDK's own
-  // syncSubscriptionStatus pattern). That re-sync also rescues a buyer whose
-  // status event races this promise instead of bricking them behind the wall.
-  const grantAccess = useCallback(async () => {
-    try {
-      if (useSuperwallStore.getState().subscriptionStatus.status === 'ACTIVE') {
-        unlock()
-        return
-      }
-      const status = entitlementsToStatus(await getEntitlements())
-      if (status.status === 'ACTIVE') {
-        await setSubscriptionStatus(status)
-        unlock()
-      }
-      // No entitlements (INACTIVE): stay locked, fail-closed like every error path.
-    } catch (err) {
-      onGateError(err)
-    }
-  }, [getEntitlements, onGateError, setSubscriptionStatus, unlock])
+  // The wall is native, so deciding to show it and it being on screen are the
+  // same moment: `paywall_triggered` and `paywall_shown` fire together.
+  const showWall = useCallback(
+    (trigger: string) => {
+      // The status may have resolved ACTIVE during the reveal beat.
+      if (!usePaywallGateStore.getState().isLocked) return
+      const props = { placement: WALL_PLACEMENT, trigger, paywall_name: PAYWALL_NAME }
+      track(ANALYTICS_EVENTS.paywallTriggered, props)
+      track(ANALYTICS_EVENTS.paywallShown, props)
+      presentWall(trigger)
+    },
+    [presentWall],
+  )
 
-  // Resolve the gate once per session. `retry()` clears `entitlementResolved`,
-  // which is what lets this run again.
+  // Resolve the gate once per session. `retry()` and "See plans" clear
+  // `entitlementResolved`, which is what lets this run again.
   useEffect(() => {
     if (entitlementResolved) return
     if (isDevGateBypass(__DEV__, process.env.EXPO_PUBLIC_DEV_SKIP_PAYWALL)) {
@@ -149,27 +126,28 @@ export function usePaywallGate() {
       return
     }
 
-    revealTimerRef.current = setTimeout(() => {
-      void registerPlacement({
-        placement: PAYWALL_PLACEMENTS.onboarding,
-        trigger: 'onboarding_complete',
-        feature: () => {
-          void grantAccess()
-        },
-      }).catch(onGateError) // fail-closed on a throw that bypasses onError
-    }, revealDelayMs(justOnboarded))
+    // Analytics only: tells the wall "See plans" brought back apart from the
+    // one a launch shows.
+    const trigger = usePaywallGateStore.getState().consumeReopen()
+      ? 'see_plans'
+      : 'onboarding_complete'
+    revealTimerRef.current = setTimeout(() => showWall(trigger), revealDelayMs(justOnboarded))
   }, [
     entitlement,
     entitlementResolved,
     markResolved,
-    onGateError,
-    registerPlacement,
     unlock,
-    grantAccess,
+    showWall,
     userHydrated,
     onboardedAt,
     hasCompletedOnboarding,
   ])
+
+  // A purchase, a restore or a late read that turns the status ACTIVE lets a
+  // locked user in. The only way through the wall.
+  useEffect(() => {
+    if (isLocked && entitlementResolved && entitlement === 'ACTIVE') unlock('entitlement')
+  }, [isLocked, entitlementResolved, entitlement, unlock])
 
   // A subscriber whose status resolved after the free-window decision (a
   // reinstall, a slow first read) is a subscriber: drop the countdown pill
@@ -179,10 +157,8 @@ export function usePaywallGate() {
   }, [unlockedBy, entitlement, unlock])
 
   // A subscription that ends while the app is open: only a real ACTIVE ->
-  // INACTIVE change from the SDK closes an entitlement unlock. (A fresh buyer
-  // can be unlocked by grantAccess while the JS status still reads INACTIVE,
-  // before the ACTIVE event lands; that must not relock.) The gate then runs
-  // again: the free window if it is still open, else the wall.
+  // INACTIVE change closes an entitlement unlock. The gate then runs again:
+  // the free window if it is still open, else the wall.
   const previousEntitlement = useRef(entitlement)
   useEffect(() => {
     const was = previousEntitlement.current
@@ -208,53 +184,23 @@ export function usePaywallGate() {
     }
   }, [unlockedBy, onboardedAt, relock])
 
-  // Recovery timer — armed whenever we're locked with no wall on screen, and
-  // suppressed once one is actually presented (so it can't fire behind a live
-  // paywall, where "unable to verify your subscription" would be both wrong and
-  // alarming). Keying it on presentation rather than on `entitlementResolved`
-  // covers the case that guard missed: entitlement resolves INACTIVE, we try to
-  // present, and the presentation never lands. Fail-closed is correct there, but
-  // without this the user is locked out with no retry and no restore — including
-  // a real subscriber whose receipt hasn't synced yet.
+  // Recovery timer — armed whenever we're locked with nothing on screen (the
+  // status never resolved), so a real subscriber always gets Try again and
+  // Restore instead of an endless spinner.
   useEffect(() => {
-    if (!isLocked || paywallPresented) return
+    if (!shouldArmRecovery({ isLocked, paywallPresented, paywallDeclined })) return
     const timer = setTimeout(markTimedOut, GATE_RESOLVE_TIMEOUT_MS)
     return () => clearTimeout(timer)
-  }, [isLocked, paywallPresented, retryToken, markTimedOut])
+  }, [isLocked, paywallPresented, paywallDeclined, retryToken, markTimedOut])
 
-  // Retry has to actually re-query Superwall. Resetting local state alone left
-  // the user restarting the same countdown forever, and `refresh()` only re-reads
-  // cached user attributes: it never touches subscriptionStatus, which moves
-  // solely on the native status event. So re-fetch entitlements and write them
-  // back as the status (the SDK's own syncSubscriptionStatus pattern); writing
-  // INACTIVE when nothing comes back keeps the gate fail-closed offline.
+  // Retry re-reads StoreKit. A failed read changes nothing (fail closed).
   useEffect(() => {
     if (retryToken === 0) return
-    const syncStatus = async () => {
-      try {
-        // Accepted tradeoff: native getEntitlements is a local read, so offline it
-        // returns an empty set and this writes INACTIVE. That downgrades UNKNOWN to
-        // INACTIVE and suppresses the recovery timer for exactly the
-        // offline-subscriber case this path exists for. Fail-closed is deliberate:
-        // "unknown" must never read as entitled, and the subscriber can retry once
-        // they are back online.
-        const next = entitlementsToStatus(await getEntitlements())
-        // An empty local read (offline) must not take a known subscriber back
-        // to INACTIVE and put the wall over an unlocked app (Restore in
-        // Settings runs this path). Expiry still arrives through the SDK's own
-        // status event.
-        const current = useSuperwallStore.getState().subscriptionStatus.status
-        if (current === 'ACTIVE' && next.status !== 'ACTIVE') return
-        await setSubscriptionStatus(next)
-      } catch (err) {
-        onGateError(err)
-      }
-    }
-    void syncStatus()
-  }, [retryToken, getEntitlements, setSubscriptionStatus, onGateError])
+    void useSubscriptionStore.getState().refresh()
+  }, [retryToken])
 
   // Replay the route a locked user was bounced off, so a subscriber tapping a
-  // "Daily Scan Ready" notification still ends up on the scan screen.
+  // notification still ends up on the screen it named.
   useEffect(() => {
     if (isLocked) return
     const pending = usePaywallGateStore.getState().consumePendingRoute()
@@ -270,24 +216,5 @@ export function usePaywallGate() {
  */
 export function useGateRecoveryActions() {
   const retry = usePaywallGateStore((state) => state.retry)
-  const restorePurchases = useSuperwall((state) => state.restorePurchases)
-
-  const restore = useCallback(async () => {
-    try {
-      const result = await restorePurchases()
-      // The native bridge resolves this promise even on failure (RestorationResult
-      // is non-throwing: "restored" | "failed"), so genuine failures arrive as a
-      // resolved value, never a rejection; only "restored" counts as success and
-      // everything else reports null to the caller. Either outcome re-syncs the
-      // gate: the round trip may have moved server state, and only a fresh
-      // getEntitlements tells us which side we are on.
-      retry()
-      return result.result === 'restored' ? result : null
-    } catch (err) {
-      if (__DEV__) console.warn('[paywall] restore failed:', err)
-      return null
-    }
-  }, [restorePurchases, retry])
-
-  return { retry, restore }
+  return { retry }
 }

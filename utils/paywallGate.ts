@@ -5,17 +5,16 @@
  * *decision* it makes lives here as a plain function, so the branching that
  * actually keeps non-subscribers out is unit-testable without a renderer.
  */
-import type { EntitlementsInfo, SubscriptionStatus } from 'expo-superwall'
+import type { SubscriptionStatus } from '@/utils/purchases'
 
-/** Superwall's resolved entitlement, or `undefined` before the SDK reports one. */
-export type EntitlementStatus = 'ACTIVE' | 'INACTIVE' | 'UNKNOWN' | undefined
+/** StoreKit's resolved entitlement (store/subscriptionStore.ts), or `undefined`. */
+export type EntitlementStatus = SubscriptionStatus | undefined
 
 /**
  * What the gate should do for a given entitlement:
  * - `wait`    — status not resolved yet; stay locked, decide nothing.
  * - `unlock`  — entitled; let them in without registering a placement.
- * - `present` — not entitled; slide the Gated wall up. Only its `feature`
- *               closure unlocks.
+ * - `present` — not entitled; show the wall. Only a real entitlement unlocks.
  */
 export type GateAction = 'wait' | 'unlock' | 'present'
 
@@ -67,17 +66,17 @@ export function decideGateAction(status: EntitlementStatus): GateAction {
 }
 
 /**
- * Map a fresh `getEntitlements()` read onto the status payload the SDK expects
- * back from `setSubscriptionStatus()`: ACTIVE carries the entitlements it is
- * backed by, anything else reads INACTIVE. Both gate paths that re-query
- * Superwall (grantAccess and retry) write through this, so "what counts as
- * entitled" has exactly one definition.
+ * Whether the 15 s recovery timer (Try again, Restore) may run: only while the
+ * app is locked with nothing else on screen. The wall has its own Restore, and
+ * after "Not now" the user chose the locked Today, so neither must turn into
+ * "We couldn't check your subscription".
  */
-export function entitlementsToStatus(entitlements: EntitlementsInfo): SubscriptionStatus {
-  if (entitlements.active.length > 0) {
-    return { status: 'ACTIVE', entitlements: entitlements.active }
-  }
-  return { status: 'INACTIVE' }
+export function shouldArmRecovery(state: {
+  isLocked: boolean
+  paywallPresented: boolean
+  paywallDeclined: boolean
+}): boolean {
+  return state.isLocked && !state.paywallPresented && !state.paywallDeclined
 }
 
 /** Cosmetic only — the delay before the wall slides up over the locked screen. */

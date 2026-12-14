@@ -520,7 +520,7 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
 /**
  * Nothing may fire at or after this. A subscriber has no deadline; anyone
  * else gets the end of the free window, or "now" (nothing at all) when the
- * window start is unknown. Before Superwall has reported a status the user is
+ * window start is unknown. Before StoreKit has reported a status the user is
  * treated as not subscribed, and the status-change re-sync restores the rest.
  */
 export function pushDeadline(

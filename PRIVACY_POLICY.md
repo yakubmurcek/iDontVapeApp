@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: November 29, 2026**
+**Last updated: December 14, 2026**
 
 ## Introduction
 
@@ -119,11 +119,11 @@ This data is processed on Sentry's **European (EU) infrastructure.**
 privacy switch** as usage analytics — off until you opt in within the EEA/UK,
 on by default elsewhere, and switched off at any time in **Settings → Privacy.**
 
-## 4. Purchases and subscriptions (Superwall + Apple)
+## 4. Purchases and subscriptions (Apple)
 
-- We use **[Superwall](https://superwall.com/privacy)** to display paywalls and
-  manage subscription status. Superwall may process device identifiers and your
-  purchase/subscription status for the app.
+- Subscriptions are sold through **Apple's App Store** (StoreKit). The app
+  checks whether you are subscribed by asking Apple on your device; no other
+  company is involved in showing the plans or managing your subscription.
 - Payments are handled by **Apple** through the App Store under
   [Apple's Privacy Policy](https://www.apple.com/legal/privacy/). We never
   receive or store your payment card details.
