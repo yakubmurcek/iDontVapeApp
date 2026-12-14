@@ -123,9 +123,10 @@ export function Paywall() {
   // Both plans and the button must be visible without scrolling. Measured on
   // an iPhone 13 (844 pt tall): a 203 pt cloud pushed the monthly plan under
   // the footer, so mid-size phones get a narrower cloud scene.
-  // The value in money, one figure on one line (Jakub 2026-12-14: two figures
-  // over two lines looked cluttered, and he likes seeing what's already kept):
-  // the money not spent on vapes so far. Hidden when unknown.
+  // The value in money, as two small stats side by side: what's kept so far
+  // and the year at this pace, from the weekly spend they gave in onboarding
+  // (Jakub 2026-12-14: both numbers, but the two-line sentence was cluttered).
+  // Hidden when unknown.
   const quit = useQuit()
   // Written like Apple's price ("229 Kč", not "CZK 229") when the currency
   // matches the store's, so the money lines and the plans read alike.
@@ -137,6 +138,7 @@ export function Paywall() {
     quit.weeklySpend > 0 && quit.saved >= 1
       ? {
           sofar: money(quit.saved),
+          year: money(Math.round((quit.weeklySpend * 52) / 100) * 100),
         }
       : null
 
@@ -222,9 +224,33 @@ export function Paywall() {
               3 days in. Keep going?
             </Text>
             {kept ? (
-              <Text style={styles.valueLine}>
-                You&apos;ve kept <Text style={styles.valueBig}>{kept.sofar}</Text> already.
-              </Text>
+              <View
+                style={styles.stats}
+                accessible
+                accessibilityLabel={`${kept.sofar} kept so far. ${kept.year} a year at this pace.`}
+              >
+                <View style={styles.stat}>
+                  <Text
+                    style={styles.statNumber}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {kept.sofar}
+                  </Text>
+                  <Text style={styles.statLabel}>kept so far</Text>
+                </View>
+                <View style={styles.statDivider} />
+                <View style={styles.stat}>
+                  <Text
+                    style={styles.statNumber}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {kept.year}
+                  </Text>
+                  <Text style={styles.statLabel}>a year at this pace</Text>
+                </View>
+              </View>
             ) : null}
           </Animated.View>
 
@@ -515,8 +541,16 @@ const styles = StyleSheet.create({
     lineHeight: 34,
   },
   titleCompact: { fontSize: 26, lineHeight: 31 },
-  valueLine: { textAlign: 'center', color: Colors.textMuted, fontSize: 17, marginTop: 10 },
-  valueBig: { color: Colors.text, fontWeight: '600' },
+  stats: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 14,
+  },
+  stat: { flex: 1, alignItems: 'center', gap: 2 },
+  statNumber: { ...Rounded, color: Colors.text, fontSize: 20, fontWeight: '800' },
+  statLabel: { color: Colors.textFaint, fontSize: 13 },
+  statDivider: { width: 1, height: 30, backgroundColor: 'rgba(255, 255, 255, 0.14)' },
   bullets: { gap: 16, alignSelf: 'stretch', paddingHorizontal: 18 },
   bullet: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   icon: {
