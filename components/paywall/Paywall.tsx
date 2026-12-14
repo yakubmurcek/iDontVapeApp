@@ -39,6 +39,7 @@ import * as Haptics from 'expo-haptics'
 import * as WebBrowser from 'expo-web-browser'
 import React, { useEffect, useRef, useState } from 'react'
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   ScrollView,
   StyleSheet,
@@ -200,17 +201,26 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
   // The celebration: the plans and the button drop away (movement only, for
   // the glass), so the wall's closing fade never shows the plans vanishing.
   const leave = useSharedValue(0)
+  const celebrated = useRef(false)
   useEffect(() => {
-    if (!celebrating) return
+    if (!celebrating || celebrated.current) return
+    celebrated.current = true
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
+    AccessibilityInfo.announceForAccessibility("You're in.")
     setCheerKey((k) => k + 1)
-    if (!reduceMotion) {
-      leave.value = withDelay(
-        250,
-        withTiming(1, { duration: 550, easing: Easing.in(Easing.cubic) }),
-      )
-    }
+    // Reduce Motion: the plans and button go at once instead of dropping.
+    leave.value = reduceMotion
+      ? 1
+      : withDelay(250, withTiming(1, { duration: 550, easing: Easing.in(Easing.cubic) }))
   }, [celebrating, leave, reduceMotion])
+  // While celebrating, nothing behind "You're in." can be reached by
+  // VoiceOver either (pointerEvents only stops touches).
+  const goneForA11y = celebrating
+    ? ({
+        accessibilityElementsHidden: true,
+        importantForAccessibility: 'no-hide-descendants',
+      } as const)
+    : null
   const plansLeave = useAnimatedStyle(() => ({
     transform: [{ translateY: leave.value * height * 0.55 }],
   }))
@@ -265,6 +275,7 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
         <View
           style={[styles.topBar, { top: insets.top }, celebrating && styles.hidden]}
           pointerEvents={celebrating ? 'none' : 'auto'}
+          {...goneForA11y}
         >
           <Text
             style={styles.topLink}
@@ -292,40 +303,41 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
         </View>
 
         <ScrollView
+          // Unclipped while celebrating, so the plans drop off the screen
+          // instead of into the scroll view's bottom edge.
+          style={celebrating && styles.unclipped}
           contentContainerStyle={styles.body}
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          {celebrating ? (
-            <Animated.View
-              key="in"
-              entering={
-                reduceMotion
-                  ? FadeIn.duration(250)
-                  : ZoomIn.springify().damping(13).stiffness(170).mass(0.8)
-              }
+          {/* "You're in." takes the question's place without changing the
+              headline's height, so nothing under it jumps. */}
+          <Animated.View entering={FadeInDown.duration(500).delay(120)}>
+            <Text
+              style={[styles.title, compact && styles.titleCompact, celebrating && styles.hidden]}
+              accessibilityRole="header"
+              {...goneForA11y}
             >
-              <Text
-                style={[styles.title, compact && styles.titleCompact]}
-                accessibilityRole="header"
-                accessibilityLiveRegion="polite"
+              3 days in. Keep going?
+            </Text>
+            {celebrating ? (
+              <Animated.View
+                style={styles.titleOver}
+                entering={
+                  reduceMotion
+                    ? FadeIn.duration(250)
+                    : ZoomIn.springify().damping(13).stiffness(170).mass(0.8)
+                }
               >
-                You&apos;re in.
-              </Text>
-            </Animated.View>
-          ) : (
-            <Animated.View
-              key="ask"
-              entering={FadeInDown.duration(500).delay(120)}
-            >
-              <Text
-                style={[styles.title, compact && styles.titleCompact]}
-                accessibilityRole="header"
-              >
-                3 days in. Keep going?
-              </Text>
-            </Animated.View>
-          )}
+                <Text
+                  style={[styles.title, compact && styles.titleCompact]}
+                  accessibilityRole="header"
+                >
+                  You&apos;re in.
+                </Text>
+              </Animated.View>
+            ) : null}
+          </Animated.View>
           {/* Its own section, so the even spacing gives it the same air as the
               others (Jakub 2026-12-14: too close under the headline). */}
           {kept ? (
@@ -383,7 +395,10 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
           {/* The plans rise in and drop away by movement alone: native glass
               doesn't render while a parent's opacity is below 1. */}
           <Animated.View entering={reduceMotion ? undefined : PLANS_RISE}>
-            <Animated.View style={[styles.plans, plansLeave]}>
+            <Animated.View
+              style={[styles.plans, plansLeave]}
+              {...goneForA11y}
+            >
               {plansState === 'ready' ? (
                 plans.map((plan) => (
                   <PlanRow
@@ -425,6 +440,7 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
           <Animated.View
             style={[styles.footerInner, footerLeave]}
             pointerEvents={celebrating ? 'none' : 'auto'}
+            {...goneForA11y}
           >
             {flow === 'pending' ? (
               <Text
@@ -641,14 +657,16 @@ function CountUp({
 }) {
   const reduceMotion = useReducedMotion()
   const [shown, setShown] = useState(reduceMotion ? to : 0)
+  // Once per wall: the figure ticks up every 30 s (useQuit's clock), and a
+  // later change just shows the new figure.
   const counted = useRef(false)
   useEffect(() => {
-    // Once per wall: a later change (the figure ticking up) just shows it.
     if (reduceMotion || counted.current) {
       setShown(to)
       return
     }
     counted.current = true
+    let finished = false
     let raf = 0
     let start = 0
     const step = (now: number) => {
@@ -656,6 +674,7 @@ function CountUp({
       const p = Math.min(1, (now - start) / COUNT_MS)
       setShown(p === 1 ? to : to * (1 - Math.pow(1 - p, 3)))
       if (p < 1) raf = requestAnimationFrame(step)
+      else finished = true
     }
     const timer = setTimeout(() => {
       raf = requestAnimationFrame(step)
@@ -663,8 +682,9 @@ function CountUp({
     return () => {
       clearTimeout(timer)
       cancelAnimationFrame(raf)
-      // A cancelled count (unmount, new figure) must not freeze mid-way.
-      counted.current = false
+      // A count cut short (a new figure mid-way) starts again rather than
+      // freezing; a finished one never repeats.
+      if (!finished) counted.current = false
     }
   }, [to, reduceMotion])
   const done = shown === to
@@ -681,6 +701,7 @@ function CountUp({
         <Text
           style={[style, styles.counting]}
           numberOfLines={1}
+          adjustsFontSizeToFit
         >
           {format(shown)}
         </Text>
@@ -822,6 +843,8 @@ const styles = StyleSheet.create({
   linkDot: { color: Colors.textFaint, fontSize: 12 },
   dimmed: { opacity: 0.4 },
   hidden: { opacity: 0 },
+  unclipped: { overflow: 'visible' },
+  titleOver: { ...StyleSheet.absoluteFillObject, justifyContent: 'center' },
   counting: {
     position: 'absolute',
     left: 0,
