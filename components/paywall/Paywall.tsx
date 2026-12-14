@@ -19,17 +19,21 @@ import { Sky } from '@/components/ui/Sky'
 import { Colors, Night, Radius, Rounded } from '@/constants/Colors'
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants/links'
 import { WALL_PLACEMENT } from '@/hooks/usePaywallGate'
+import { useQuit } from '@/hooks/useQuit'
 import { useRestorePurchases } from '@/hooks/useRestorePurchases'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { useSubscriptionStore } from '@/store/subscriptionStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
+import { deviceLocale } from '@/utils/locale'
 import {
+  formatLike,
   PAYWALL_NAME,
   PRODUCT_IDS,
   perMonthPrice,
   yearlySavingPercent,
   type Plan,
 } from '@/utils/purchases'
+import { formatMoney } from '@/utils/quit'
 import * as WebBrowser from 'expo-web-browser'
 import React, { useEffect, useRef, useState } from 'react'
 import {
@@ -44,12 +48,16 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 
-// Three short lines, one color: calm paywalls (Calm, Headspace) say little
-// and leave room. Jakub, 2026-12-14: "too cluttered, no free space".
+// Headline, three of the bullets and the button are the copy Jakub approved
+// on 2026-12-05 for the Superwall wall (ai-brain ios-app-playbook
+// round3-for-idontvape.md, "The wall"); the fourth bullet is the push
+// timing feature. One color, white ticks: "too cluttered, too many colors"
+// (2026-12-14).
 const BULLETS = [
-  'A plan for every craving',
-  'Your vape-free clock and savings',
-  'Reminders before your craving time',
+  'A 15-minute plan for every craving',
+  'A new step every day',
+  'Evening check-ins and your night sky',
+  'Reminders before cravings hit',
 ] as const
 
 const RENEWAL = 'Renews automatically until you cancel. Cancel anytime in your Apple ID settings.'
@@ -109,10 +117,27 @@ export function Paywall() {
   // Both plans and the button must be visible without scrolling. Measured on
   // an iPhone 13 (844 pt tall): a 203 pt cloud pushed the monthly plan under
   // the footer, so mid-size phones get a smaller cloud.
+  // The value in money: what they've kept by not vaping, and the year ahead,
+  // from the weekly spend they gave in onboarding. Hidden when unknown.
+  const quit = useQuit()
+  // Written like Apple's price ("229 Kč", not "CZK 229") when the currency
+  // matches the store's, so the money lines and the plans read alike.
+  const sample = plans.find((p) => p.currency === quit.currency)?.displayPrice
+  const money = (n: number) =>
+    (sample && formatLike(sample, Math.round(n), 0)) ||
+    formatMoney(n, quit.currency, deviceLocale())
+  const kept =
+    quit.weeklySpend > 0 && quit.saved >= 1
+      ? {
+          sofar: money(quit.saved),
+          year: money(Math.round((quit.weeklySpend * 52) / 100) * 100),
+        }
+      : null
+
   const cloudSize = compact
     ? Math.min(104, width * 0.28)
     : height < 900
-      ? Math.min(150, width * 0.38)
+      ? Math.min(96, width * 0.25)
       : Math.min(220, width * 0.52)
 
   return (
@@ -147,12 +172,24 @@ export function Paywall() {
               style={[styles.title, compact && styles.titleCompact]}
               accessibilityRole="header"
             >
-              Keep your quit going
+              3 days in. Keep going?
             </Text>
             <Text style={[styles.sub, compact && styles.subCompact]}>
-              Your 3 free days are over.
+              Your days stay saved either way.
             </Text>
           </Animated.View>
+
+          {kept ? (
+            <Animated.View
+              entering={FadeInDown.duration(500).delay(170)}
+              style={[styles.value, compact && styles.valueCompact]}
+              accessible
+              accessibilityLabel={`You've kept ${kept.sofar} so far. About ${kept.year} a year if you stay quit.`}
+            >
+              <Text style={styles.valueBig}>You&apos;ve kept {kept.sofar}</Text>
+              <Text style={styles.valueSmall}>About {kept.year} a year if you stay quit</Text>
+            </Animated.View>
+          ) : null}
 
           <Animated.View
             entering={FadeInDown.duration(500).delay(220)}
@@ -233,7 +270,7 @@ export function Paywall() {
           {/* Dimmed here: PressableScale's animated opacity hides Button's own disabled look. */}
           <View style={plansState !== 'ready' && styles.dimmed}>
             <Button
-              title="Subscribe"
+              title="I'm in"
               size="lg"
               onPress={subscribe}
               loading={busy}
@@ -383,16 +420,26 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginTop: 8,
   },
-  bullets: { marginTop: 32, gap: 14, alignSelf: 'center' },
+  value: {
+    marginTop: 20,
+    paddingVertical: 12,
+    borderRadius: Radius.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.07)',
+    alignItems: 'center',
+  },
+  valueCompact: { marginTop: 16, paddingVertical: 10 },
+  valueBig: { ...Rounded, color: Colors.text, fontSize: 20, fontWeight: '800' },
+  valueSmall: { color: Colors.textMuted, fontSize: 14, marginTop: 2 },
+  bullets: { marginTop: 20, gap: 10, paddingHorizontal: 4 },
   bullet: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  bulletText: { color: Colors.text, fontSize: 16, lineHeight: 21 },
+  bulletText: { flex: 1, color: Colors.text, fontSize: 16, lineHeight: 21 },
   check: { width: 18, alignItems: 'center', justifyContent: 'center' },
-  plans: { marginTop: 32, gap: 12 },
+  plans: { marginTop: 20, gap: 12 },
   plansRow: { flexDirection: 'row' },
   plan: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 16,
+    paddingVertical: 12,
     paddingHorizontal: 10,
     borderRadius: Radius.md,
     borderWidth: 1.5,

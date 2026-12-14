@@ -100,7 +100,7 @@ export function perMonthPrice(plan: Plan, locale?: string): string | null {
  * store: same symbol and its position, decimal mark, grouping mark and number
  * of decimals. Null when `sample` holds no number this can read.
  */
-export function formatLike(sample: string, value: number): string | null {
+export function formatLike(sample: string, value: number, maxDecimals?: number): string | null {
   const match = sample.match(/\d[\d.,\s\u00a0\u202f']*\d|\d/)
   if (!match || match.index === undefined) return null
   const num = match[0]
@@ -108,8 +108,9 @@ export function formatLike(sample: string, value: number): string | null {
   // A last "." or "," with one or two digits after it is the decimal mark;
   // three digits after it ("6,000") is grouping.
   const decimalMark = tail ? tail[1] : null
-  const decimals = tail ? tail[2].length : 0
-  const intPart = decimalMark ? num.slice(0, num.length - decimals - 1) : num
+  const sampleDecimals = tail ? tail[2].length : 0
+  const decimals = Math.min(sampleDecimals, maxDecimals ?? Infinity)
+  const intPart = decimalMark ? num.slice(0, num.length - sampleDecimals - 1) : num
   const group = intPart.match(/[^\d]/)?.[0] ?? null
   const fixed = value.toFixed(decimals)
   const [whole, frac] = fixed.split('.')

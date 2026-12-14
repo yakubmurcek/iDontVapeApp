@@ -175,6 +175,11 @@ describe('formatLike', () => {
     expect(formatLike('¥6,000', 5000)).toBe('¥5,000')
   })
 
+  it('can drop the decimals', () => {
+    expect(formatLike('1 290,00 Kč', 229, 0)).toBe('229 Kč')
+    expect(formatLike('1 290,00 Kč', 26000, 0)).toBe('26 000 Kč')
+  })
+
   it('gives up on a string with no number', () => {
     expect(formatLike('Free', 1)).toBeNull()
   })
