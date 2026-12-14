@@ -246,29 +246,41 @@ const CHECK_IN_TEMPLATES: readonly ((day: number) => { title: string; body: stri
  * comment) or a trial; days without a theme get the plain heads-up with
  * the day's tip. Approved by Jakub 2026-12-14 (research page, #wording).
  */
-export const DAY_THEMES: Readonly<Record<number, { title: string; body: string }>> = {
+export interface DayTheme {
+  title: string
+  body: string
+  /** Where a tap opens: the craving screen for coping themes, else Today or Progress. */
+  screen: 'sos' | 'index' | 'progress'
+}
+
+export const DAY_THEMES: Readonly<Record<number, DayTheme>> = {
   // First tests came within hours; if-then plans OR 1.70 (McWilliams 2019).
-  1: { title: 'Your first day', body: 'Pick one thing to do when a craving hits.' },
+  1: { title: 'Your first day', body: 'Pick one thing to do when a craving hits.', screen: 'sos' },
   // 14 removed every vape; 8 went back to a binned one.
-  2: { title: 'Clear out your vapes', body: 'Check your bag, car and drawers.' },
+  2: { title: 'Clear out your vapes', body: 'Check your bag, car and drawers.', screen: 'index' },
   // 20 had a witness or a stake.
-  3: { title: 'Tell one person', body: "Text someone you trust how it's going." },
+  3: { title: 'Tell one person', body: "Text someone you trust how it's going.", screen: 'index' },
   // 16 used a hand or mouth substitute; Smokefree.
-  4: { title: 'Busy hands', body: 'Gum, ice water, or something to hold.' },
+  4: { title: 'Busy hands', body: 'Gum, ice water, or something to hold.', screen: 'sos' },
   // 15 tested by other people vaping, 11 by drinks; Smokefree's line.
-  5: { title: 'Have your line ready', body: 'Offered one? "No thanks, I don\'t vape."' },
+  5: {
+    title: 'Have your line ready',
+    body: 'Offered one? "No thanks, I don\'t vape."',
+    screen: 'index',
+  },
   // 16 felt an empty slot in the day.
-  6: { title: 'Plan a replacement', body: 'When do you miss vaping most?' },
-  // 14 had hard moments after week 1: no "hardest week" claim.
-  7: { title: 'One week in', body: 'Seven days since you started.' },
+  6: { title: 'Plan a replacement', body: 'When do you miss vaping most?', screen: 'index' },
+  // 14 had hard moments after week 1: no "hardest week" claim. Programme
+  // day 7 is six days after setup, so no day count in the body.
+  7: { title: 'One week in', body: "Day 7. Look how far you've come.", screen: 'index' },
   // 62% of self-quitting smokers back by day 14; 14 hard after week 1.
-  8: { title: 'Week two', body: "Some days are harder. That's normal." },
+  8: { title: 'Week two', body: "Some days are harder. That's normal.", screen: 'index' },
   // Reaching for an empty pocket, several stories.
-  10: { title: 'Empty hand?', body: 'Grab a pen, a stress ball, anything.' },
+  10: { title: 'Empty hand?', body: 'Grab a pen, a stress ball, anything.', screen: 'sos' },
   // 15 tested by someone else's vape.
-  12: { title: 'Vapes around you', body: 'Ask friends not to offer you one.' },
+  12: { title: 'Vapes around you', body: 'Ask friends not to offer you one.', screen: 'index' },
   // 8 kept a visible number.
-  14: { title: 'Two weeks in', body: "See how much money you've saved." },
+  14: { title: 'Two weeks in', body: "See how much money you've saved.", screen: 'progress' },
 }
 
 /** A question, so it stays true when the window has already begun (Morning). */
@@ -301,8 +313,9 @@ function dayNumber(onboardedAt: string | null, at: Date): number {
 const ANNIVERSARIES = [
   {
     days: 7,
-    title: DAY_THEMES[7].title,
-    body: DAY_THEMES[7].body,
+    // Counts from the run (last slip), so it may claim the vape-free days.
+    title: 'One week',
+    body: 'Seven days without a vape.',
   },
   {
     days: 30,
@@ -360,7 +373,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
         body: theme ? theme.body : riskWindowBody(shortTipForDay(dayNo)),
         data: {
           type: 'riskWindow',
-          screen: 'sos',
+          screen: theme ? theme.screen : 'sos',
           windowLabel: riskWindow.label,
           template: theme ? `day.${dayNo}` : 'risk.0',
         },
@@ -381,7 +394,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
     away.body = "It's been 2 days. Tap to check in."
     away.data = { type: 'inactivity', screen: 'checkin' }
   }
-  // Seven days away: "Still here", moved into waking hours.
+  // Seven days away: "Your days still count", moved into waking hours.
   out.push({
     type: 'reactivation',
     fireAt: intoWakingHours(new Date(now.getTime() + 7 * MS_PER_DAY)),
@@ -394,14 +407,17 @@ function candidates(input: PlanInput): PlannedNotification[] {
     const start = new Date(input.onboardedAt)
     if (Number.isFinite(start.getTime())) {
       // The morning after onboarding, for users with no craving time: day 2's
-      // theme (with one, the heads-up carries it and this gives way).
-      out.push({
-        type: 'dayTwo',
-        fireAt: atLocal(start, 1, DAY_TWO_HOUR, DAY_TWO_MINUTE),
-        title: DAY_THEMES[2].title,
-        body: DAY_THEMES[2].body,
-        data: { type: 'dayTwo', screen: 'index' },
-      })
+      // theme. With one, the heads-up carries it, so none here (a closed
+      // evening could otherwise leave room for the same push twice).
+      if (!riskWindow) {
+        out.push({
+          type: 'dayTwo',
+          fireAt: atLocal(start, 1, DAY_TWO_HOUR, DAY_TWO_MINUTE),
+          title: DAY_THEMES[2].title,
+          body: DAY_THEMES[2].body,
+          data: { type: 'dayTwo', screen: 'index' },
+        })
+      }
       // Hour 48 of the free window, moved into waking hours (F25: no surprise).
       if (input.until) {
         out.push({

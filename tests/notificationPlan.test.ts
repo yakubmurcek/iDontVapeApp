@@ -391,7 +391,7 @@ describe('heads-up wording', () => {
   it('the one-week push makes no hardest-week claim', () => {
     const plan = planNotifications(input({ now: new Date(2026, 11, 7, 12), riskWindow: null }))
     const [week] = ofType(plan, 'anniversary')
-    expect(week.body).toBe('Seven days since you started.')
+    expect(week.body).toBe('Seven days without a vape.')
     expect(week.body).not.toMatch(/hardest/i)
   })
 })
@@ -416,6 +416,7 @@ describe('approved 14-day wording', () => {
         expect(n!.title).toBe(theme.title)
         expect(n!.body).toBe(theme.body)
         expect(n!.data.template).toBe(`day.${day}`)
+        expect(n!.data.screen).toBe(theme.screen)
       } else {
         expect(n!.title).toBe('Evening cravings ahead?')
         expect(n!.body).toBe(STEPS[(day - 1) % STEPS.length].short)
@@ -439,6 +440,14 @@ describe('approved 14-day wording', () => {
       expect(t.body.length).toBeLessThanOrEqual(PUSH_BODY_MAX)
     }
     for (const s of STEPS) expect(s.short.length).toBeLessThanOrEqual(PUSH_BODY_MAX)
+  })
+
+  it('never sends the day-2 theme twice when the day is closed early', () => {
+    const plan = planNotifications(
+      input({ now: new Date(2026, 11, 2, 7), closedToday: true, sentAt: [] }),
+    )
+    const day2 = plan.filter((n) => localDateKey(n.fireAt) === '2026-12-02')
+    expect(day2.filter((n) => n.title === DAY_THEMES[2].title)).toHaveLength(1)
   })
 
   it('sends day 2’s theme in the morning to users with no craving time', () => {
