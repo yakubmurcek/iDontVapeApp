@@ -12,7 +12,7 @@
  * storefront's currency; if they can't load, the wall says so and offers
  * Try again instead of showing empty boxes.
  */
-import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
+import { CloudHero } from '@/components/today/CloudHero'
 import { Button } from '@/components/ui/Button'
 import { PressableScale } from '@/components/ui/PressableScale'
 import { Sky } from '@/components/ui/Sky'
@@ -35,7 +35,7 @@ import {
 } from '@/utils/purchases'
 import { formatMoney } from '@/utils/quit'
 import * as WebBrowser from 'expo-web-browser'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   ScrollView,
@@ -49,8 +49,9 @@ import {
   type ViewStyle,
 } from 'react-native'
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { requireOptionalNativeModule } from 'expo'
+import { LinearGradient } from 'expo-linear-gradient'
 import { Bell, Footprints, Wind, X } from 'lucide-react-native'
 
 // Headline and button are the copy Jakub approved on 2026-12-05 for the
@@ -61,17 +62,17 @@ import { Bell, Footprints, Wind, X } from 'lucide-react-native'
 // "Not now" button (like Opal and Endel), and real iOS Liquid Glass only on
 // the two plans.
 const BULLETS = [
-  { text: 'A 15-minute plan for every craving', Icon: Wind },
-  { text: 'A new step every day', Icon: Footprints },
-  { text: 'Reminders before cravings hit', Icon: Bell },
+  { text: 'Ride out any craving in 15 minutes', Icon: Wind },
+  { text: 'A research-backed step each day', Icon: Footprints },
+  { text: 'A nudge before your hardest hours', Icon: Bell },
 ] as const
 
-const RENEWAL = 'Auto-renews. Cancel anytime.'
+const RENEWAL = 'Renews automatically, cancel anytime.'
 
 const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => {})
 
 export function Paywall() {
-  const { height } = useWindowDimensions()
+  const { width, height } = useWindowDimensions()
   // Short phones (SE, mini): the plans must still sit above the button
   // without scrolling, so the cloud and spacing shrink.
   const compact = height < 760
@@ -83,7 +84,6 @@ export function Paywall() {
   const wallTrigger = usePaywallGateStore((s) => s.wallTrigger)
   const markDeclined = usePaywallGateStore((s) => s.markDeclined)
   const { restore, restoring } = useRestorePurchases('paywall')
-  const cloud = useRef<CloudBuddyHandle>(null)
 
   const [selected, setSelected] = useState<string>(PRODUCT_IDS.yearly)
   const saving = yearlySavingPercent(plans)
@@ -103,9 +103,15 @@ export function Paywall() {
 
   const context = { placement: WALL_PLACEMENT, trigger: wallTrigger ?? null }
 
+  // What "I'm in" charges, right under it (Apple 3.1.2: the billed amount).
+  const chosenPlan = plans.find((p) => p.id === chosen)
+  const billing = chosenPlan
+    ? `${wholePrice(chosenPlan)} a ${chosenPlan.period === 'year' ? 'year' : 'month'}. ${RENEWAL}`
+    : RENEWAL
+
   const subscribe = () => {
     if (plansState !== 'ready') return
-    cloud.current?.nod('excited')
+    setCheerKey((k) => k + 1)
     void purchase(chosen, context)
   }
 
@@ -135,7 +141,10 @@ export function Paywall() {
       : null
 
   // The cloud scene, sized so everything fits without scrolling.
-  const cloudSize = compact ? 96 : 128
+  const heroWidth = compact ? width * 0.8 : width
+  const insets = useSafeAreaInsets()
+  // Bumped to make the hero cloud cheer (plan picked, Subscribe tapped).
+  const [cheerKey, setCheerKey] = useState(0)
 
   return (
     <Animated.View
@@ -146,9 +155,28 @@ export function Paywall() {
       <Sky />
       <SafeAreaView
         style={styles.safe}
-        edges={['top', 'bottom']}
+        edges={['bottom']}
       >
-        <View style={styles.topBar}>
+        {/* The cloud on its scene, full width (no box edges), starting just
+            under the status bar so the cloud itself clears the notch. */}
+        <Animated.View
+          entering={FadeIn.duration(600)}
+          style={{ paddingTop: Math.max(insets.top - 10, 0) }}
+        >
+          <CloudHero
+            width={heroWidth}
+            mood={busy ? 'excited' : 'calm'}
+            cheerKey={cheerKey}
+          />
+          {/* Melts the scene's top edge into the sky behind the status bar. */}
+          <LinearGradient
+            colors={[SKY_UNDER_STATUS_BAR, 'rgba(18, 33, 80, 0)']}
+            style={[styles.heroFade, { top: Math.max(insets.top - 10, 0) }]}
+            pointerEvents="none"
+          />
+        </Animated.View>
+
+        <View style={[styles.topBar, { top: insets.top }]}>
           <Text
             style={styles.topLink}
             onPress={() => void restore()}
@@ -179,18 +207,6 @@ export function Paywall() {
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          {/* Just the cloud, no scene: a scene cut to fit showed hard edges. */}
-          <Animated.View
-            entering={FadeInDown.duration(600)}
-            style={styles.cloudWrap}
-          >
-            <CloudBuddy
-              ref={cloud}
-              size={cloudSize}
-              mood={busy ? 'excited' : 'soft'}
-            />
-          </Animated.View>
-
           <Animated.View entering={FadeInDown.duration(500).delay(120)}>
             <Text
               style={[styles.title, compact && styles.titleCompact]}
@@ -200,7 +216,8 @@ export function Paywall() {
             </Text>
             {kept ? (
               <Text style={styles.valueLine}>
-                You&apos;ve already kept <Text style={styles.valueBig}>{kept.sofar}</Text>.
+                <Text style={styles.valueBig}>{kept.sofar}</Text> kept already,{'\n'}on pace for{' '}
+                <Text style={styles.valueBig}>{kept.year}</Text> a year.
               </Text>
             ) : null}
           </Animated.View>
@@ -239,7 +256,7 @@ export function Paywall() {
                   disabled={busy}
                   onPress={() => {
                     setSelected(plan.id)
-                    cloud.current?.feel('happy', 900)
+                    setCheerKey((k) => k + 1)
                   }}
                 />
               ))
@@ -292,9 +309,8 @@ export function Paywall() {
               accessibilityHint={RENEWAL}
             />
           </View>
+          <Text style={styles.renewal}>{billing}</Text>
           <View style={styles.links}>
-            <Text style={styles.renewal}>{RENEWAL}</Text>
-            <Dot />
             <Link
               label="Terms"
               onPress={() => open(TERMS_OF_USE_URL)}
@@ -327,11 +343,7 @@ function PlanRow({
   const name = plan.period === 'year' ? 'Yearly' : 'Monthly'
   const per = plan.period === 'year' ? 'year' : 'month'
   const monthly = plan.period === 'year' ? perMonthPrice(plan) : null
-  // "1 290 Kč", not "1 290,00 Kč": the ",00" is noise on a whole price.
-  const shownPrice =
-    plan.price !== null && Number.isInteger(plan.price)
-      ? (formatLike(plan.displayPrice, plan.price, 0) ?? plan.displayPrice)
-      : plan.displayPrice
+  const shownPrice = wholePrice(plan)
   return (
     <PressableScale
       onPress={onPress}
@@ -364,6 +376,16 @@ function PlanRow({
     </PressableScale>
   )
 }
+
+/** "1 290 Kč", not "1 290,00 Kč": the ",00" is noise on a whole price. */
+function wholePrice(plan: Plan): string {
+  return plan.price !== null && Number.isInteger(plan.price)
+    ? (formatLike(plan.displayPrice, plan.price, 0) ?? plan.displayPrice)
+    : plan.displayPrice
+}
+
+/** The Sky gradient's color just under the status bar (sampled on an iPhone 13). */
+const SKY_UNDER_STATUS_BAR = '#122150'
 
 /** The cloudy white of every icon on the wall: one color, no pastels. */
 const CLOUD_WHITE = 'rgba(236, 238, 255, 0.92)'
@@ -453,7 +475,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     height: 44,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 2,
   },
+  heroFade: { position: 'absolute', left: 0, right: 0, height: 40, zIndex: 1 },
   topLink: { color: Colors.textFaint, fontSize: 13, fontWeight: '500', paddingVertical: 8 },
   close: {
     width: 32,
@@ -470,7 +497,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     paddingBottom: 8,
   },
-  cloudWrap: { alignItems: 'center' },
   title: {
     ...Rounded,
     textAlign: 'center',
