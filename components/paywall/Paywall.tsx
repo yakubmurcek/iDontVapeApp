@@ -234,7 +234,8 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
   }))
   const footerLeave = useAnimatedStyle(() => ({
     opacity: 1 - leave.value,
-    transform: [{ translateY: leave.value * 160 }],
+    // Same distance as the plans, so the two fall as one block and never cross.
+    transform: [{ translateY: leave.value * height * 0.55 }],
   }))
 
   return (
