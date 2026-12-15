@@ -140,8 +140,15 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
   const chosen = plans.some((p) => p.id === selected) ? selected : (plans[0]?.id ?? selected)
 
   // Plans that failed at launch (offline then) get another try when the wall opens.
+  // Until that try ends the wall shows it loading, so an old failure never
+  // flashes "Try again" on open.
+  const [retryingOnOpen, setRetryingOnOpen] = useState(
+    plansState === 'error' || plansState === 'idle',
+  )
   useEffect(() => {
-    if (plansState === 'error' || plansState === 'idle') void loadPlans()
+    if (plansState === 'error' || plansState === 'idle') {
+      void loadPlans().finally(() => setRetryingOnOpen(false))
+    }
     useSubscriptionStore.getState().clearFailure()
     // Only on open: the Try again button covers later failures.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,6 +157,7 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
   const context = { placement: WALL_PLACEMENT, trigger: wallTrigger ?? null }
 
   // What "I'm in" charges, right under it (Apple 3.1.2: the billed amount).
+  const shownPlans = plansState === 'error' && retryingOnOpen ? 'loading' : plansState
   const chosenPlan = plans.find((p) => p.id === chosen)
   const billing = chosenPlan
     ? `${wholePrice(chosenPlan)} a ${chosenPlan.period === 'year' ? 'year' : 'month'}. ${RENEWAL}`
@@ -401,14 +409,20 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
           </Animated.View>
 
           {/* The plans rise in and drop away by movement alone: native glass
-              doesn't render while a parent's opacity is below 1. */}
-          <Animated.View entering={reduceMotion ? undefined : PLANS_RISE}>
-            <Animated.View
-              style={[styles.plans, plansLeave]}
-              {...goneForA11y}
-            >
-              {plansState === 'ready' ? (
-                plans.map((plan) => (
+              doesn't render while a parent's opacity is below 1. The loading
+              and error boxes have no glass, so they fade, and keep the plans'
+              height so nothing below them jumps when the plans arrive. */}
+          <Animated.View
+            style={[styles.plans, plansLeave]}
+            {...goneForA11y}
+          >
+            {shownPlans === 'ready' ? (
+              <Animated.View
+                key="plans"
+                entering={reduceMotion ? undefined : PLANS_RISE}
+                style={styles.plans}
+              >
+                {plans.map((plan) => (
                   <PlanRow
                     key={plan.id}
                     plan={plan}
@@ -420,24 +434,33 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
                       setCheerKey((k) => k + 1)
                     }}
                   />
-                ))
-              ) : plansState === 'error' ? (
-                <View style={styles.plansMessage}>
-                  <Text style={styles.plansMessageText}>
-                    We couldn&apos;t load the plans. Check your connection and try again.
-                  </Text>
-                  <Button
-                    title="Try again"
-                    variant="secondary"
-                    onPress={() => void loadPlans()}
-                  />
-                </View>
-              ) : (
-                <View style={[styles.plansMessage, styles.plansLoading]}>
-                  <ActivityIndicator color={Colors.accent} />
-                </View>
-              )}
-            </Animated.View>
+                ))}
+              </Animated.View>
+            ) : shownPlans === 'error' ? (
+              <Animated.View
+                key="error"
+                entering={FadeIn.duration(250)}
+                style={[styles.plansMessage, styles.plansBox]}
+              >
+                <Text style={styles.plansMessageText}>
+                  We couldn&apos;t load the plans. Check your connection and try again.
+                </Text>
+                <Button
+                  title="Try again"
+                  variant="secondary"
+                  onPress={() => void loadPlans()}
+                />
+              </Animated.View>
+            ) : (
+              <Animated.View
+                key="loading"
+                entering={FadeIn.duration(250).delay(150)}
+                exiting={FadeOut.duration(150)}
+                style={[styles.plansMessage, styles.plansBox]}
+              >
+                <ActivityIndicator color={Colors.accent} />
+              </Animated.View>
+            )}
           </Animated.View>
         </ScrollView>
 
@@ -839,7 +862,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  plansLoading: { alignItems: 'center', paddingVertical: 40 },
+  // The two plan rows' height (2 × 58 + the 10 gap), so a box swapping for
+  // the plans moves nothing below it.
+  plansBox: { minHeight: 126, justifyContent: 'center' },
   plansMessageText: { color: Colors.textMuted, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   footer: { paddingHorizontal: 32, paddingTop: 4, paddingBottom: 12 },
   footerInner: { gap: 12 },
