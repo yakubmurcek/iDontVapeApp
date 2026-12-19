@@ -45,7 +45,7 @@
     "expo-router": "~6.0.22",
     "expo-secure-store": "~15.0.8",
     "expo-sharing": "~14.0.8",
-    "expo-splash-screen": "~31.0.13",
+    "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~3.0.9",
     "expo-superwall": "^1.0.2",
     "expo-web-browser": "~15.0.10",
