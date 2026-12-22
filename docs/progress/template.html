@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I Don't Vape: progress report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f2fb;--card:#fff;--ink:#1d1838;--mute:#6b6688;--line:#e3dff3;--done:#2fbf8f;--todo:#f2a43a;--you:#7b5cff;--night:#1f1a4a;--soft:#efeaff}
+@media (prefers-color-scheme:dark){:root{--bg:#120f2b;--card:#1d1940;--ink:#f1eeff;--mute:#a9a3cc;--line:#2e2960;--soft:#262056}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Baloo 2",Inter,sans-serif;line-height:1.1;margin:0}
+.top{position:sticky;top:0;z-index:9;background:linear-gradient(120deg,#2a2370,#5a45c8);color:#fff;box-shadow:0 4px 18px rgba(30,20,80,.25)}
+.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top img{width:38px;height:38px;border-radius:10px}
+.top .name{font:800 20px "Baloo 2";line-height:1}.top .name small{display:block;font:600 12px Inter;opacity:.75}
+.top nav{display:flex;gap:6px;margin-left:auto}
+.top nav a{color:#fff;text-decoration:none;font:700 14px Inter;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.14);white-space:nowrap}
+.top nav a.on{background:#fff;color:var(--night)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px 40px}
+section{padding-top:26px}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sh .n{background:var(--you);color:#fff;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 16px "Baloo 2"}
+.sh h2{font-size:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.tiny{font-size:12px;color:var(--mute);margin:8px 0 0}
+.verdict{font:800 22px "Baloo 2";margin:0 0 12px}.verdict em{font-style:normal;color:var(--done)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:var(--soft);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font:800 26px "Baloo 2"}.stat span{font-size:13px;color:var(--mute)}
+.meter{display:flex;height:14px;border-radius:9px;overflow:hidden;margin:16px 0 8px}
+.meter i{display:block}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend b{color:var(--ink)}.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:0}
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end;height:150px}
+.mcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;text-decoration:none;color:inherit}
+.mcol .blob{width:100%;max-width:52px;border-radius:10px 10px 5px 5px;background:linear-gradient(#a592ff,#7b5cff)}
+.mcol.zero .blob{background:var(--line);height:5px!important}
+.mcol .h{font:700 12px Inter;margin-bottom:3px}.mcol .lbl{font:700 12px Inter;margin-top:5px;color:var(--mute)}
+.feed{margin-top:12px;display:grid;gap:8px}
+.mon{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:baseline;padding:10px 12px}
+.mon .when{font:800 18px "Baloo 2"}.mon .when small{display:block;font:600 11px Inter;color:var(--mute)}
+.wins{display:flex;flex-wrap:wrap;gap:5px}
+.win{background:var(--soft);border-radius:10px;padding:3px 9px;font-size:14px}
+.win.bad{background:color-mix(in srgb,#ff5d6c 18%,transparent)}
+.win.big{background:color-mix(in srgb,var(--done) 22%,transparent);font-weight:700}
+.pause{font-size:13px;color:var(--mute);padding:0 12px}
+.road{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;position:relative}
+.gate{text-align:center;position:relative}
+.gate .dot{width:46px;height:46px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:21px;background:var(--line);position:relative;z-index:1}
+.gate:not(:last-child)::after{content:"";position:absolute;top:21px;left:50%;width:100%;height:4px;background:var(--line)}
+.gate.ok .dot{background:var(--done)}.gate.ok::after{background:var(--done)!important}
+.gate.now .dot{background:var(--you);box-shadow:0 0 0 5px color-mix(in srgb,var(--you) 30%,transparent)}
+.gate h3{font:700 13px Inter;margin-top:8px}.gate p{font-size:12px;color:var(--mute);margin:2px 0 0}
+.here{display:inline-block;background:var(--you);color:#fff;font:700 11px Inter;padding:1px 7px;border-radius:999px;margin-top:4px}
+.do{background:var(--night);color:#fff;border-radius:18px;padding:18px;margin-top:14px}
+.do h3{font-size:20px;margin-bottom:4px}.do p{margin:2px 0}.do .say{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;margin-top:10px;font-weight:700}
+.idea-top{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.idea-top .ring{flex:none}
+.idea-top b{font:800 20px "Baloo 2"}.idea-top span{display:block;font-size:13px;color:var(--mute)}
+.groups{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.grp h3{font-size:17px;margin-bottom:8px}
+.ideas{display:flex;flex-wrap:wrap;gap:6px}
+.idea{font-size:14px;padding:4px 10px;border-radius:10px;background:var(--soft)}
+.idea.b{background:color-mix(in srgb,var(--done) 20%,transparent)}.idea.b::after{content:" ✓";color:var(--done);font-weight:800}
+.idea.p{background:color-mix(in srgb,var(--todo) 20%,transparent)}
+.idea.n{background:transparent;border:1.5px dashed var(--line)}
+.slot{border:2px dashed var(--you);border-radius:14px;padding:12px;text-align:center;font-weight:700;margin-top:10px}
+.slot small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+@media (max-width:640px){.groups{grid-template-columns:1fr}}
+.rs{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.rs h3{font-size:18px}.rs .sub{font-size:13px;color:var(--mute);margin:2px 0 10px}
+.rgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.ri{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;background:var(--soft);border-radius:12px;padding:8px 10px}
+.ri .e{font-size:22px;text-align:center}.ri b{display:block;font-size:14px}.ri span{font-size:12px;color:var(--mute)}
+.ri .src{font-size:16px;white-space:nowrap}
+.ri.must{background:color-mix(in srgb,var(--todo) 22%,transparent)}
+@media (max-width:640px){.rgrid{grid-template-columns:1fr}}
+@media (max-width:640px){.top nav{margin-left:0;width:100%}.top nav a{flex:1;text-align:center;font-size:13px;padding:6px 4px}
+.stats{grid-template-columns:repeat(2,1fr)}.months{gap:3px;height:130px}.mcol .lbl,.mcol .h{font-size:10px}
+.mon{grid-template-columns:1fr;gap:4px}.mon .when{display:flex;gap:8px;align-items:baseline}.mon .when small{display:inline}
+.road{grid-template-columns:1fr;gap:0}.gate{display:grid;grid-template-columns:46px 1fr;gap:10px;text-align:left;padding-bottom:12px}
+.gate .dot{margin:0}.gate:not(:last-child)::after{top:46px;left:21px;width:4px;height:100%}.gate h3{margin-top:4px}}
+</style></head><body>
+<header class="top"><div class="in"><img src="{{icon}}" alt=""><div class="name">I Don't Vape<small>Progress report · Jan 28 → Dec 4, 2026</small></div>
+<nav><a href="#summary">1 Where you are</a><a href="#months">2 What you built</a><a href="#ideas">3 Brainstorm</a></nav></div></header>
+<div class="wrap">
+
+<section id="summary"><div class="sh"><span class="n">1</span><h2>Where you are</h2></div>
+<div class="card">
+<p class="verdict">You built a whole app. <em>4 steps</em> to the App Store.</p>
+<div class="stats">
+<div class="stat"><b>38</b><span>📅 days worked</span></div>
+<div class="stat"><b>218</b><span>🧱 commits</span></div>
+<div class="stat"><b>~68 h</b><span>⏱️ estimated time</span></div>
+<div class="stat"><b>20</b><span>📱 TestFlight builds</span></div>
+</div>
+<div class="meter"><i style="flex:34;background:var(--done)"></i><i style="flex:4;background:var(--you)"></i><i style="flex:7;background:var(--todo)"></i></div>
+<div class="legend"><span><span class="sw" style="background:var(--done)"></span><b>34</b> features done</span><span><span class="sw" style="background:var(--you)"></span><b>4</b> waiting on you</span><span><span class="sw" style="background:var(--todo)"></span><b>7</b> left, mostly release</span></div>
+</div>
+<div class="card" style="margin-top:10px"><div class="road">
+<div class="gate ok"><div class="dot">🧱</div><div><h3>Core app</h3><p>Tracker, SOS, slips, money, reminders</p></div></div>
+<div class="gate ok"><div class="dot">☁️</div><div><h3>New look</h3><p>Night sky, cloud with a face</p></div></div>
+<div class="gate now"><div class="dot">👆</div><div><h3>Your OK on sign-up</h3><p>Build 20 on your phone</p><span class="here">you are here</span></div></div>
+<div class="gate"><div class="dot">🧪</div><div><h3>10 vapers test</h3><p>Link ready, needs beta review</p></div></div>
+<div class="gate"><div class="dot">🏪</div><div><h3>Submit</h3><p>Screenshots, video, you tap submit</p></div></div>
+<div class="gate"><div class="dot">🎯</div><div><h3>30 days live</h3><p>Goal: 100 downloads, first payer</p></div></div>
+</div></div>
+<div class="do"><h3>👉 Do now</h3>
+<p>Open TestFlight, update to build 20, go through sign-up with the cloud (2 min).</p>
+<div class="say">Then tell me: "cloud sign-up OK, let's do beta"</div></div>
+</section>
+
+<section id="months"><div class="sh"><span class="n">2</span><h2>What you built, month by month</h2></div>
+<div class="card"><div class="months" id="mbars"></div>
+<p class="tiny">Bar = commits that month. Hours are estimated from commit times.</p></div>
+<div class="feed" id="feed"></div>
+</section>
+<section id="ideas"><div class="sh"><span class="n">3</span><h2>Brainstorm</h2></div>
+<div class="card">
+<div class="idea-top"><svg class="ring" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--done)" stroke-width="8" stroke-linecap="round" stroke-dasharray="125.7 163.4" transform="rotate(-90 32 32)"/><text x="32" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">8/13</text></svg>
+<div><b>8 of your 13 June ideas are already in the app.</b><span>2 more are started. Below: the rest, plus 8 ideas from the research.</span></div></div>
+<div class="groups">
+<div class="grp"><h3>🆘 Get through a craving</h3><div class="ideas"><span class="idea b">Craving trigger log</span><span class="idea b">Craving first aid</span><span class="idea b">Coping plans</span><span class="idea b">Your "why" card</span><span class="idea p">Predict cravings 🟡</span></div></div>
+<div class="grp"><h3>🔁 Keep going after a slip</h3><div class="ideas"><span class="idea b">Slip repair</span><span class="idea b">Streak freeze</span><span class="idea b">Cravings beaten count</span><span class="idea b">Day 1 "I'm in"</span><span class="idea n">Cut-down mode 🗣️</span></div></div>
+<div class="grp"><h3>📣 Grow and share</h3><div class="ideas"><span class="idea n">"Your year" recap</span><span class="idea n">Home screen widget</span><span class="idea n">SOS on the lock screen</span><span class="idea n">A buddy sees your days</span></div></div>
+<div class="grp"><h3>✨ Look and body</h3><div class="ideas"><span class="idea n">Breath bubble look</span><span class="idea n">"Taste and smell are back"</span><span class="idea p">Quit medicine 🟡</span><span class="idea n">Steps for days 8–21</span></div></div>
+</div>
+<div class="legend" style="margin-top:12px"><span><span class="sw" style="background:var(--done)"></span>in the app</span><span><span class="sw" style="background:var(--todo)"></span>started</span><span><span class="sw" style="border:1.5px dashed var(--mute)"></span>idea</span></div>
+<div class="rs"><h3>🔎 From the research: 8 ideas not in the app yet</h3>
+<p class="sub">Strongest evidence first. Orange = needed before release.</p>
+<div class="rgrid"><div class="ri must"><span class="e">🆓</span><div><b>Keep SOS and the day count free</b><span>Paying at all is the #1 one-star reason; Apple rejects timed free windows</span></div><span class="src">🏆📋</span></div><div class="ri "><span class="e">⭐</span><div><b>Ask for a rating after a win</b><span>Ratings move you up in search</span></div><span class="src">🎥🏆</span></div><div class="ri "><span class="e">🌊</span><div><b>Urge surfing in “I'm craving”</b><span>An app teaching it beat a standard app: 28% vs 21% still quit</span></div><span class="src">🔬</span></div><div class="ri "><span class="e">🍺</span><div><b>A “just one” warning</b><span>Vapers slip on “just one”, a drink, a stressful day</span></div><span class="src">🗣️</span></div><div class="ri "><span class="e">📆</span><div><b>Support for 8–12 weeks, not 1</b><span>Half of those still off at week 2 slip by month 6</span></div><span class="src">🔬</span></div><div class="ri "><span class="e">🎉</span><div><b>New Year quit challenge</b><span>Quit-vaping searches peak the first week of January</span></div><span class="src">📈</span></div><div class="ri "><span class="e">🤝</span><div><b>A friend sees your day count</b><span>Friends bring people back; open forums need moderators</span></div><span class="src">🎥🏆</span></div><div class="ri "><span class="e">♾️</span><div><b>Lifetime plan next to yearly</b><span>Makes the yearly price look small</span></div><span class="src">💰</span></div></div>
+<p class="tiny">🏆 competitors and their reviews · 🗣️ vapers on Reddit and TikTok · 🎥 YouTube talks by app founders · 🔬 studies · 📈 search data · 📋 App Review cases · 💰 subscription data</p></div>
+<div class="slot">📸 Your paper mind map goes here<small>Send me a photo or just talk. I sort every idea into these groups.</small></div>
+</div></section>
+
+<p class="tiny">Source: the app's code history, the remake plan and its log, App Store Connect as of Dec 4, 2026, and the iOS app research playbook (rounds 1-3, Dec 2026).</p>
+
+
+</div>
+<script>
+const M=[["Jan",18,6.6,2,["🫁 Start: lungs and heart on the home screen","✍️ Typewriter welcome","🎚️ Smart sliders"]],
+["Feb",43,16.7,7,["💳 First paywall","📱 First TestFlight","🫀 Organ details and milestones","❌ Apple rejected it (Feb 11)|bad"]],
+["Mar",1,0.5,1,[]],["Apr",0,0,0,[]],
+["May",7,1.6,1,["🔧 Fixes: money saved, reminders, paywall"]],
+["Jun",38,12.3,12,["📊 Analytics and crash reports","🔍 12 competitors researched","☁️ Builds in the cloud"]],
+["Jul",9,3,5,["🔒 Privacy and medical disclaimer","🚪 Paywall in sign-up"]],
+["Aug",20,3,2,["♿ Accessibility","🔔 Reminders in plain words","🧊 Free streak freezes"]],
+["Sep",0,0,0,[]],["Oct",0,0,0,[]],
+["Nov",46,15.6,4,["🔁 Remake: an honest quit tracker|big","⚖️ Legal links fixed","🌙 Night sky with the cloud|big","🎨 You picked the look"]],
+["Dec",36,9,4,["😊 The cloud got a face|big","⭐ Daily loop and stars|big","🆘 If-then plans and Extra help","🗣️ \"I don't vape\" voice","👋 Cloud in sign-up"]]];
+const full={Jan:"January",Feb:"February",Mar:"March",Apr:"April",May:"May",Jun:"June",Jul:"July",Aug:"August",Sep:"September",Oct:"October",Nov:"November",Dec:"December"};
+const mx=Math.max(...M.map(m=>m[1]));
+document.getElementById('mbars').innerHTML=M.map((m,i)=>`<a class="mcol ${m[1]<2?'zero':''}" href="#m${i}"><span class="h">${m[1]>1?m[1]:''}</span><span class="blob" style="height:${m[1]/mx*105}px"></span><span class="lbl">${m[0]}</span></a>`).join('');
+let f="",gap=[];
+M.forEach((m,i)=>{if(!m[4].length){gap.push(full[m[0]]);return}
+if(gap.length){f+=`<div class="pause">💤 Paused: ${gap.join(', ')}</div>`;gap=[]}
+f+=`<div class="mon card" id="m${i}"><div class="when">${full[m[0]]}<small>${m[3]} day${m[3]>1?'s':''} · ~${Math.round(m[2])} h</small></div><div class="wins">${m[4].map(w=>{const [a,c]=w.split('|');return `<span class="win ${c||''}">${a}</span>`}).join('')}</div></div>`});
+document.getElementById('feed').innerHTML=f;
+const links=[...document.querySelectorAll('.top nav a')],secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+function mark(){let k=0;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<160)k=i});if(innerHeight+scrollY>=document.body.scrollHeight-4)k=secs.length-1;links.forEach((a,i)=>a.classList.toggle('on',i==k))}
+addEventListener('scroll',mark,{passive:true});mark();
+</script></body></html>
