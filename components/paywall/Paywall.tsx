@@ -116,7 +116,17 @@ const COUNT_MS = 1100
  * the cloud cheers in a burst of sparks, the headline turns to "You're in.",
  * the plans and button drop away, then the wall fades into the app.
  */
-export function Paywall({ celebrating = false }: { celebrating?: boolean } = {}) {
+export function Paywall({
+  celebrating = false,
+  preview,
+}: {
+  celebrating?: boolean
+  /**
+   * Opened from Settings during the free days (app/(main)/plans.tsx): the same
+   * plans, but nothing is locked, so the cross goes back instead of declining.
+   */
+  preview?: { trigger: string; onClose: () => void }
+} = {}) {
   const reduceMotion = useReducedMotion()
   const { width, height } = useWindowDimensions()
   // Short phones (SE, mini): the plans must still sit above the button
@@ -154,7 +164,7 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const context = { placement: WALL_PLACEMENT, trigger: wallTrigger ?? null }
+  const context = { placement: WALL_PLACEMENT, trigger: preview?.trigger ?? wallTrigger ?? null }
 
   // What "I'm in" charges, right under it (Apple 3.1.2: the billed amount).
   const shownPlans = plansState === 'error' && retryingOnOpen ? 'loading' : plansState
@@ -171,7 +181,8 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
 
   const notNow = () => {
     track(ANALYTICS_EVENTS.paywallDismissed, { ...context, paywall_name: PAYWALL_NAME })
-    markDeclined()
+    if (preview) preview.onClose()
+    else markDeclined()
   }
 
   // Both plans and the button must be visible without scrolling. Measured on
@@ -306,8 +317,10 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
             onPress={notNow}
             disabled={busy}
             accessibilityRole="button"
-            accessibilityLabel="Not now"
-            accessibilityHint="Closes the plans. The app stays locked."
+            accessibilityLabel={preview ? 'Close' : 'Not now'}
+            accessibilityHint={
+              preview ? 'Closes the plans.' : 'Closes the plans. The app stays locked.'
+            }
             style={styles.close}
             hitSlop={12}
           >
@@ -335,7 +348,7 @@ export function Paywall({ celebrating = false }: { celebrating?: boolean } = {})
               accessibilityRole="header"
               {...goneForA11y}
             >
-              3 days in. Keep going?
+              {preview ? 'After your 3 free days' : '3 days in. Keep going?'}
             </Text>
             {celebrating ? (
               <Animated.View

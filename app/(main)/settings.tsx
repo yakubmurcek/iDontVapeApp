@@ -10,6 +10,7 @@ import { Colors, Radius, TABULAR, Rounded } from '@/constants/Colors'
 import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants/links'
 import { useRestorePurchases } from '@/hooks/useRestorePurchases'
 import { RISK_WINDOWS, ONBOARDING_MOTIVATION_MAX_LENGTH } from '@/store/onboardingStore'
+import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
@@ -57,6 +58,7 @@ export default function SettingsScreen() {
   const analyticsConsent = useSettingsStore((s) => s.analyticsConsent)
   const setAnalyticsConsent = useSettingsStore((s) => s.setAnalyticsConsent)
   const { restore, restoring } = useRestorePurchases()
+  const inFreeDays = usePaywallGateStore((s) => s.unlockedBy === 'freeWindow')
 
   const [spendText, setSpendText] = useState(user.weeklySpend ? String(user.weeklySpend) : '')
   const [why, setWhy] = useState(user.motivation)
@@ -288,6 +290,14 @@ export default function SettingsScreen() {
         label="Subscription"
         style={styles.card}
       >
+        {/* The price is never a surprise on day 4, and App Review can reach it
+            without waiting out the free days (Guideline 3.1.2). */}
+        {inFreeDays ? (
+          <LinkRow
+            title="See plans"
+            onPress={() => router.push('/(main)/plans')}
+          />
+        ) : null}
         <LinkRow
           title={restoring ? 'Restoring…' : 'Restore Purchases'}
           onPress={() => void restore()}

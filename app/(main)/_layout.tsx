@@ -82,6 +82,10 @@ export default function MainLayout() {
       <Stack.Screen name="settings" />
       <Stack.Screen name="help" />
       <Stack.Screen
+        name="plans"
+        options={{ presentation: 'fullScreenModal' }}
+      />
+      <Stack.Screen
         name="stage"
         options={{
           presentation: 'formSheet',
