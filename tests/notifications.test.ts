@@ -85,13 +85,27 @@ describe('scheduleAll', () => {
 
   it('heads up 22-41 minutes before the craving window, routed to SOS', async () => {
     const { scheduleAll } = await import('../utils/notifications')
-    const evening: RiskWindow = { label: 'Evening', start: 18, end: 22 }
-    await scheduleAll({ ...base, runStart: new Date(), riskWindow: evening })
-    const [nudge] = ofType('riskWindow')
-    expect(nudge.trigger.date!.getHours()).toBe(17)
-    expect(nudge.trigger.date!.getMinutes()).toBeGreaterThanOrEqual(19)
-    expect(nudge.trigger.date!.getMinutes()).toBeLessThanOrEqual(38)
-    expect(nudge.content.data?.screen).toBe('sos')
+    // Pinned before the window: run after 17:38, the first nudge left is day
+    // 2's, whose theme opens the home screen instead of SOS.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const start = new Date(2026, 11, 1, 14, 0)
+      vi.setSystemTime(start)
+      const evening: RiskWindow = { label: 'Evening', start: 18, end: 22 }
+      await scheduleAll({
+        ...base,
+        runStart: start,
+        onboardedAt: start.toISOString(),
+        riskWindow: evening,
+      })
+      const [nudge] = ofType('riskWindow')
+      expect(nudge.trigger.date!.getHours()).toBe(17)
+      expect(nudge.trigger.date!.getMinutes()).toBeGreaterThanOrEqual(19)
+      expect(nudge.trigger.date!.getMinutes()).toBeLessThanOrEqual(38)
+      expect(nudge.content.data?.screen).toBe('sos')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('remembers what went out today, so a later open keeps the daily cap', async () => {

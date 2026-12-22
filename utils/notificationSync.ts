@@ -16,12 +16,12 @@
  */
 import { useLogsStore } from '@/store/logsStore'
 import { useSettingsStore } from '@/store/settingsStore'
+import { useSubscriptionStore } from '@/store/subscriptionStore'
 import { getRunStartDate, getSlipDates, useUserStore } from '@/store/userStore'
 import { checkInForDay } from '@/utils/checkins'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
 import { calmStreak, pushDeadline } from '@/utils/notificationPlan'
 import { cancelAllNotifications } from '@/utils/notifications'
-import { useSuperwallStore } from 'expo-superwall'
 
 async function runSync(): Promise<void> {
   const settings = useSettingsStore.getState()
@@ -32,7 +32,7 @@ async function runSync(): Promise<void> {
   }
   const now = new Date()
   const logs = useLogsStore.getState().logs
-  const entitled = useSuperwallStore.getState().subscriptionStatus?.status === 'ACTIVE'
+  const entitled = useSubscriptionStore.getState().status === 'ACTIVE'
   await initializeNotificationBootstrap({
     notificationsEnabled: settings.notificationsEnabled,
     reminderTime: settings.dailyReminderTime,

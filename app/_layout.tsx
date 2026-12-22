@@ -4,9 +4,9 @@
 
 import { AnalyticsConsentPrompt } from '@/components/AnalyticsConsentPrompt'
 import { SubscriptionTracker } from '@/components/SubscriptionTracker'
-import { SuperwallEventTracker } from '@/components/SuperwallEventTracker'
 import { Colors } from '@/constants/Colors'
 import { useSettingsStore } from '@/store/settingsStore'
+import { useSubscriptionStore } from '@/store/subscriptionStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { initAnalytics } from '@/utils/analyticsBootstrap'
@@ -22,20 +22,12 @@ import {
 import * as Notifications from 'expo-notifications'
 import { Href, Stack, useRouter, usePathname, useNavigationContainerRef } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { SuperwallProvider, useSuperwallStore } from 'expo-superwall'
 import { useEffect, useRef } from 'react'
 import { AppState, AppStateStatus, StyleSheet, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import 'react-native-reanimated'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import * as Sentry from '@sentry/react-native'
-
-const IOS_SUPERWALL_KEY = process.env.EXPO_PUBLIC_SUPERWALL_IOS_KEY ?? ''
-const ANDROID_SUPERWALL_KEY = process.env.EXPO_PUBLIC_SUPERWALL_ANDROID_KEY ?? ''
-
-if (!IOS_SUPERWALL_KEY && __DEV__) {
-  console.warn('[superwall] EXPO_PUBLIC_SUPERWALL_IOS_KEY is not set — paywalls will not display')
-}
 
 function RootLayout() {
   const router = useRouter()
@@ -59,12 +51,20 @@ function RootLayout() {
     })
   }, [])
 
+  // StoreKit: connect, read the entitlement, load the plans, and listen for
+  // purchases from the first second (renewals and interrupted purchases are
+  // replayed at launch). See store/subscriptionStore.ts.
+  useEffect(() => useSubscriptionStore.getState().start(), [])
+
   // Foreground/background lifecycle → session length + return visits.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
       if (state === 'active') {
         sessionStartRef.current = Date.now()
         track(ANALYTICS_EVENTS.appOpened, { source: 'foreground' })
+        // Catch a subscription that ran out (or was bought elsewhere) while
+        // the app was in the background.
+        void useSubscriptionStore.getState().refresh()
         // Rebuild the plan on every foreground, not just cold start: the
         // daily pushes are a rolling week from the last open, and the "we
         // miss you" pushes count from now (utils/notificationPlan.ts).
@@ -125,9 +125,9 @@ function RootLayout() {
 
     // A purchase re-arms the full schedule; an expiry trims it to nothing
     // past the free window, so no push lands on the paywall.
-    const unsubSubscription = useSuperwallStore.subscribe((state, prev) => {
+    const unsubSubscription = useSubscriptionStore.subscribe((state, prev) => {
       if (!bootstrapRan) return
-      if (state.subscriptionStatus?.status !== prev.subscriptionStatus?.status) {
+      if (state.status !== prev.status) {
         void syncNotifications()
       }
     })
@@ -173,29 +173,26 @@ function RootLayout() {
   }, [router])
 
   return (
-    <SuperwallProvider apiKeys={{ ios: IOS_SUPERWALL_KEY, android: ANDROID_SUPERWALL_KEY }}>
-      <SafeAreaProvider>
-        <GestureHandlerRootView style={styles.container}>
-          <View style={styles.container}>
-            <StatusBar style="light" />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: Colors.bg },
-                animation: 'fade',
-              }}
-            >
-              <Stack.Screen name="index" />
-              <Stack.Screen name="onboarding" />
-              <Stack.Screen name="(main)" />
-            </Stack>
-            <AnalyticsConsentPrompt />
-            <SubscriptionTracker />
-            <SuperwallEventTracker />
-          </View>
-        </GestureHandlerRootView>
-      </SafeAreaProvider>
-    </SuperwallProvider>
+    <SafeAreaProvider>
+      <GestureHandlerRootView style={styles.container}>
+        <View style={styles.container}>
+          <StatusBar style="light" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: Colors.bg },
+              animation: 'fade',
+            }}
+          >
+            <Stack.Screen name="index" />
+            <Stack.Screen name="onboarding" />
+            <Stack.Screen name="(main)" />
+          </Stack>
+          <AnalyticsConsentPrompt />
+          <SubscriptionTracker />
+        </View>
+      </GestureHandlerRootView>
+    </SafeAreaProvider>
   )
 }
 
