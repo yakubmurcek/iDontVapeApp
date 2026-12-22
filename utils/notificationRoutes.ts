@@ -15,7 +15,8 @@ export function routeForNotification(
   const screen = typeof data?.screen === 'string' ? data.screen : undefined
   const type = typeof data?.type === 'string' ? data.type : undefined
 
-  if (screen === 'sos' || type === 'riskWindow') return '/(main)/sos'
+  // A day-theme heads-up names its own screen; a bare riskWindow means SOS.
+  if (screen === 'sos' || (type === 'riskWindow' && screen === undefined)) return '/(main)/sos'
   if (screen === 'checkin' || screen === 'scan') return '/(main)/checkin'
   if (screen === 'progress' || type === 'stage' || type === 'milestone') return '/(main)/progress'
   if (screen === 'index' || type === 'anniversary' || type === 'reactivation') return '/(main)'

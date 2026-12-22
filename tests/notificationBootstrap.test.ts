@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const clearLegacyScheduleOnce = vi.fn()
 const getPermissionGranted = vi.fn()
 const scheduleAll = vi.fn()
+const forgetPendingPlan = vi.fn()
 
 vi.mock('@/utils/notifications', () => ({
   clearLegacyScheduleOnce,
+  forgetPendingPlan,
   getPermissionGranted,
   scheduleAll,
 }))
@@ -54,5 +56,13 @@ describe('initializeNotificationBootstrap', () => {
     await expect(
       initializeNotificationBootstrap({ ...base, notificationsEnabled: true }),
     ).resolves.toBeUndefined()
+  })
+
+  it('forgets the pending plan when iOS permission is off, so it is never reported as sent', async () => {
+    getPermissionGranted.mockResolvedValue(false)
+    const { initializeNotificationBootstrap } = await import('../utils/notificationBootstrap')
+    await initializeNotificationBootstrap({ ...base, notificationsEnabled: true })
+    expect(forgetPendingPlan).toHaveBeenCalledWith(true)
+    expect(scheduleAll).not.toHaveBeenCalled()
   })
 })

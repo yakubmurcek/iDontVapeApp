@@ -23,6 +23,12 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }))
 
+const tracked: { event: string; props?: Record<string, unknown> }[] = []
+vi.mock('@/utils/analytics', () => ({
+  ANALYTICS_EVENTS: { notificationSent: 'notification_sent' },
+  track: (event: string, props?: Record<string, unknown>) => void tracked.push({ event, props }),
+}))
+
 const Notifications = await import('expo-notifications')
 
 type Scheduled = {
@@ -47,6 +53,7 @@ describe('scheduleAll', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     storage.clear()
+    tracked.length = 0
   })
 
   it('replaces the whole schedule with dated pushes from the plan', async () => {
@@ -66,20 +73,24 @@ describe('scheduleAll', () => {
     const closes = ofType('checkInReminder')
     expect(closes.length).toBeGreaterThan(0)
     for (const c of closes) {
-      expect(c.trigger.date!.getHours()).toBe(21)
-      expect(c.trigger.date!.getMinutes()).toBe(30)
+      // 21:30 plus a per-day offset of 4-23 minutes.
+      const mins = c.trigger.date!.getHours() * 60 + c.trigger.date!.getMinutes()
+      expect(mins).toBeGreaterThanOrEqual(21 * 60 + 34)
+      expect(mins).toBeLessThanOrEqual(21 * 60 + 53)
       expect(c.content.data?.screen).toBe('checkin')
+      expect(String(c.content.data?.template)).toMatch(/^checkIn\.\d$/)
     }
     expect(ofType('riskWindow')).toHaveLength(0)
   })
 
-  it('heads up 30 minutes before the craving window, routed to SOS', async () => {
+  it('heads up 22-41 minutes before the craving window, routed to SOS', async () => {
     const { scheduleAll } = await import('../utils/notifications')
     const evening: RiskWindow = { label: 'Evening', start: 18, end: 22 }
     await scheduleAll({ ...base, runStart: new Date(), riskWindow: evening })
     const [nudge] = ofType('riskWindow')
     expect(nudge.trigger.date!.getHours()).toBe(17)
-    expect(nudge.trigger.date!.getMinutes()).toBe(30)
+    expect(nudge.trigger.date!.getMinutes()).toBeGreaterThanOrEqual(19)
+    expect(nudge.trigger.date!.getMinutes()).toBeLessThanOrEqual(38)
     expect(nudge.content.data?.screen).toBe('sos')
   })
 
@@ -110,6 +121,57 @@ describe('scheduleAll', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('reports each push once as sent after its time passes, never a cancelled one', async () => {
+    const { scheduleAll, cancelAllNotifications } = await import('../utils/notifications')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const start = new Date(2026, 11, 1, 14, 0)
+      vi.setSystemTime(start)
+      const input = { ...base, runStart: start, onboardedAt: start.toISOString() }
+      await scheduleAll(input)
+      expect(tracked).toHaveLength(0)
+      const first = scheduled()[0]
+
+      vi.setSystemTime(new Date(first.trigger.date!.getTime() + 60 * 1000))
+      await scheduleAll(input)
+      const sent = tracked.filter((t) => t.event === 'notification_sent')
+      expect(sent).toHaveLength(1)
+      expect(sent[0].props?.type).toBe(first.content.data?.type)
+      expect(sent[0].props?.fire_hour).toBe(first.trigger.date!.getHours())
+
+      // A second open reports nothing new.
+      await scheduleAll(input)
+      expect(tracked.filter((t) => t.event === 'notification_sent')).toHaveLength(1)
+
+      // Turned off: the rest is cancelled and never reported, even days later.
+      await cancelAllNotifications()
+      vi.setSystemTime(new Date(start.getTime() + 5 * 24 * 3600 * 1000))
+      await scheduleAll(input)
+      expect(tracked.filter((t) => t.event === 'notification_sent')).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('with permission off, due pushes are never reported later', async () => {
+    const { forgetPendingPlan, scheduleAll } = await import('../utils/notifications')
+    const due = Date.now() - 3600 * 1000
+    storage.set(
+      'notificationPlannedTimes',
+      JSON.stringify([{ t: due, type: 'checkInReminder', reported: false }]),
+    )
+    await forgetPendingPlan(true)
+    await scheduleAll({ ...base, runStart: new Date() })
+    expect(tracked).toHaveLength(0)
+  })
+
+  it('reads the old bare-number log without reporting it', async () => {
+    const { scheduleAll } = await import('../utils/notifications')
+    storage.set('notificationPlannedTimes', JSON.stringify([Date.now() - 3600 * 1000]))
+    await scheduleAll({ ...base, runStart: new Date() })
+    expect(tracked).toHaveLength(0)
   })
 
   it('schedules nothing without a run', async () => {

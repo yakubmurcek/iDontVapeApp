@@ -16,6 +16,10 @@ describe('routeForNotification', () => {
     expect(routeForNotification({ type: 'streakAtRisk', screen: 'scan' })).toBe('/(main)/checkin')
     expect(routeForNotification({ type: 'milestone' })).toBe('/(main)/progress')
     expect(routeForNotification({ type: 'riskWindow' })).toBe('/(main)/sos')
+    expect(routeForNotification({ type: 'riskWindow', screen: 'progress' })).toBe(
+      '/(main)/progress',
+    )
+    expect(routeForNotification({ type: 'riskWindow', screen: 'index' })).toBe('/(main)')
   })
 
   it('ignores unknown payloads', () => {
