@@ -166,6 +166,18 @@ export function statusFromEntitlements(
   return entitlements.some((e) => ALL_PRODUCT_IDS.includes(e.productId)) ? 'ACTIVE' : 'INACTIVE'
 }
 
+/**
+ * What Restore may claim. If Apple never answered (password prompt cancelled,
+ * offline), an empty entitlement list doesn't prove there is nothing to restore,
+ * so the answer is null: couldn't check.
+ */
+export function restoreOutcome(
+  status: 'ACTIVE' | 'INACTIVE' | null,
+  synced: boolean,
+): 'ACTIVE' | 'INACTIVE' | null {
+  return status === 'INACTIVE' && !synced ? null : status
+}
+
 /** Longest delay a JS timer takes (about 24.8 days). */
 const MAX_TIMER_MS = 2 ** 31 - 1
 

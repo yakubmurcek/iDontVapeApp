@@ -6,6 +6,7 @@ import {
   isDeferred,
   isOurProduct,
   isUserCancel,
+  restoreOutcome,
   msUntilExpiryCheck,
   nextStatus,
   statusFromEntitlements,
@@ -182,5 +183,16 @@ describe('formatLike', () => {
 
   it('gives up on a string with no number', () => {
     expect(formatLike('Free', 1)).toBeNull()
+  })
+})
+
+describe('restoreOutcome', () => {
+  it('says there is nothing to restore only when Apple answered', () => {
+    expect(restoreOutcome('INACTIVE', true)).toBe('INACTIVE')
+    expect(restoreOutcome('INACTIVE', false)).toBeNull()
+  })
+
+  it('still unlocks a subscriber when the sync was refused (Screen Time)', () => {
+    expect(restoreOutcome('ACTIVE', false)).toBe('ACTIVE')
   })
 })

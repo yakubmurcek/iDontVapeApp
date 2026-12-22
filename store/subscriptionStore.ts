@@ -7,6 +7,7 @@ import {
   isDeferred,
   isOurProduct,
   isUserCancel,
+  restoreOutcome,
   msUntilExpiryCheck,
   nextStatus,
   statusFromActive,
@@ -291,15 +292,17 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => {
     },
 
     restore: async () => {
+      let synced = true
       try {
         await connect()
         await restorePurchases()
       } catch (err) {
         // Under Screen Time limits the sync is refused, but the entitlement
         // read below still sees a family-shared subscription.
+        synced = false
         if (__DEV__) console.warn('[purchases] restore sync failed:', err)
       }
-      return get().refresh()
+      return restoreOutcome(await get().refresh(), synced)
     },
 
     clearFailure: () => {
