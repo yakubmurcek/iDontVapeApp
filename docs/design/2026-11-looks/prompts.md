@@ -92,3 +92,18 @@ iOS app icon, 1024x1024, square artwork with no rounded corners and no transpare
 
 Keep the generated files here as `cloud-smooth.png` and `icon-1024.png`; the app swaps them in
 (`assets/images/cloud/scene-interim.png`, `assets/images/icon.png`, splash) in one PR.
+
+## 5. Stage renders now come faceless (2026-12-04)
+
+Since PR #71 (2026-12-02) the cloud's face is drawn live over a faceless body
+(`components/cloud/CloudFace.tsx`, 11 moods), on Today, in every sheet, in onboarding and on
+the share card. A render with a painted face would show two faces. So every stage prompt in
+section 3 ends with this, and the moods in it ("tired worried eyes", "big happy smile") become
+colour, light and weather only:
+
+```text
+The cloud has no face: no eyes, no mouth, no blush, a smooth blank front where the face would be.
+```
+
+Then cut the render with `scripts/cut-cloud-layers.py`, so the live face sits on its body layer.
+A render that came back with a face anyway: `scripts/erase-cloud-face.py` takes it off first.
