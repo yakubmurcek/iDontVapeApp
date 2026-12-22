@@ -10,6 +10,7 @@ import {
   revealDelayMs,
   shouldArmRecovery,
   shouldRedirectToGate,
+  shouldReplayRoute,
   unlockedFromWall,
 } from '../utils/paywallGate'
 
@@ -95,6 +96,18 @@ describe('route guard', () => {
   it('leaves an unlocked user alone everywhere', () => {
     expect(shouldRedirectToGate('/scan', false)).toBe(false)
     expect(shouldRedirectToGate('/', false)).toBe(false)
+  })
+})
+
+describe('shouldReplayRoute', () => {
+  it('reopens the screen a locked user was headed to', () => {
+    expect(shouldReplayRoute('/checkin')).toBe(true)
+    expect(shouldReplayRoute('/settings')).toBe(true)
+  })
+
+  it('never reopens the plans after a purchase on the wall', () => {
+    expect(shouldRedirectToGate('/plans', true)).toBe(true)
+    expect(shouldReplayRoute('/plans')).toBe(false)
   })
 })
 

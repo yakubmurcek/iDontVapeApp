@@ -7,8 +7,8 @@
  * closes the wall and leaves the app locked.
  *
  * App Review 3.1.2 on this screen: plan name and length, the billed price as
- * the biggest price (the per-month line is smaller), the renewal terms next to
- * the button, Restore, Terms and Privacy. Prices come from StoreKit in the
+ * the only price shown (VoiceOver also reads yearly per month), the renewal
+ * terms next to the button, Restore, Terms and Privacy. Prices come from StoreKit in the
  * storefront's currency; if they can't load, the wall says so and offers
  * Try again instead of showing empty boxes.
  */
@@ -85,6 +85,12 @@ const BULLETS = [
 ] as const
 
 const RENEWAL = 'Renews automatically, cancel anytime.'
+
+/**
+ * In the free days a plan is optional and StoreKit charges at once (no trial is
+ * passed to it), so the screen says both before anyone taps "I'm in".
+ */
+const PREVIEW_CHARGE = 'You pay today. Your free days need no plan.'
 
 const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => {})
 
@@ -348,7 +354,7 @@ export function Paywall({
               accessibilityRole="header"
               {...goneForA11y}
             >
-              {preview ? 'After your 3 free days' : '3 days in. Keep going?'}
+              {preview ? 'Choose your plan' : '3 days in. Keep going?'}
             </Text>
             {celebrating ? (
               <Animated.View
@@ -492,7 +498,9 @@ export function Paywall({
                 style={styles.status}
                 accessibilityLiveRegion="polite"
               >
-                Waiting for approval. The app opens as soon as it goes through.
+                {preview
+                  ? 'Waiting for approval. You can keep using the app.'
+                  : 'Waiting for approval. The app opens as soon as it goes through.'}
               </Text>
             ) : flow === 'failed' ? (
               <Text
@@ -510,10 +518,11 @@ export function Paywall({
                 onPress={subscribe}
                 loading={busy}
                 disabled={plansState !== 'ready'}
-                accessibilityHint={RENEWAL}
+                accessibilityHint={preview ? `${PREVIEW_CHARGE} ${RENEWAL}` : RENEWAL}
               />
             </View>
             <Text style={styles.renewal}>{billing}</Text>
+            {preview ? <Text style={styles.renewal}>{PREVIEW_CHARGE}</Text> : null}
             <View style={styles.links}>
               <Link
                 label="Terms"

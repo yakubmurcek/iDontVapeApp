@@ -11,7 +11,7 @@ import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { CELEBRATION_MS } from '@/utils/paywallGate'
 import { PAYWALL_NAME } from '@/utils/purchases'
 import { useRouter } from 'expo-router'
-import React, { useCallback, useEffect } from 'react'
+import React, { useCallback, useEffect, useRef } from 'react'
 
 const TRIGGER = 'settings'
 
@@ -19,7 +19,12 @@ export default function Plans() {
   const router = useRouter()
   const subscribed = useSubscriptionStore((s) => s.status === 'ACTIVE')
 
+  // The cross and the celebration timer can both ask; a second back() would
+  // close Settings too.
+  const closed = useRef(false)
   const close = useCallback(() => {
+    if (closed.current) return
+    closed.current = true
     if (router.canGoBack()) router.back()
     else router.replace('/(main)')
   }, [router])

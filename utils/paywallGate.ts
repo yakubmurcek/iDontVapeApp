@@ -106,6 +106,15 @@ export function shouldRedirectToGate(pathname: string, isLocked: boolean): boole
 }
 
 /**
+ * Whether to reopen the route a locked user was bounced off once they unlock.
+ * Not the plans: the free days ended while they were open, the wall took over,
+ * and whoever unlocks has just bought there.
+ */
+export function shouldReplayRoute(pathname: string): boolean {
+  return pathname !== '/plans'
+}
+
+/**
  * How long the wall stays on screen after the app unlocks from it: the cloud
  * cheers, the plans drop away, then the wall fades into the app.
  */
