@@ -1,9 +1,12 @@
 import type { CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Chip } from '@/components/ui/Chip'
+import { MonthCalendar } from '@/components/ui/MonthCalendar'
 import { useOnboardingStore } from '@/store/onboardingStore'
+import { calendarDaysAgo } from '@/utils/calendar'
+import { daysBefore } from '@/utils/checkins'
 import { useRouter } from 'expo-router'
-import React, { useRef } from 'react'
+import React, { useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Colors } from '@/constants/Colors'
 
@@ -17,10 +20,15 @@ const OPTIONS: { days: number; label: string }[] = [
   { days: 30, label: 'A month ago' },
 ]
 
+const DATE = { day: 'numeric', month: 'short', year: 'numeric' } as const
+
 export default function LastVape() {
   const router = useRouter()
   const days = useOnboardingStore((s) => s.lastVapeDaysAgo)
   const setDays = useOnboardingStore((s) => s.setLastVapeDaysAgo)
+  const [picking, setPicking] = useState(false)
+  const custom = !OPTIONS.some((o) => o.days === days)
+  const pickedDay = daysBefore(new Date(), days)
   const cloud = useRef<CloudBuddyHandle>(null)
 
   return (
@@ -40,12 +48,29 @@ export default function LastVape() {
             selected={days === opt.days}
             onPress={() => {
               setDays(opt.days)
+              setPicking(false)
               cloud.current?.nod('happy')
             }}
           />
         ))}
+        <Chip
+          kind="radio"
+          label={custom ? pickedDay.toLocaleDateString(undefined, DATE) : 'Another day'}
+          selected={custom}
+          onPress={() => setPicking((open) => !open)}
+        />
       </View>
-      <Text style={styles.hint}>You can set the exact date later in Settings.</Text>
+      {picking ? (
+        <MonthCalendar
+          value={custom ? pickedDay : null}
+          onChange={(day) => {
+            setDays(calendarDaysAgo(day, new Date()))
+            setPicking(false)
+            cloud.current?.nod('happy')
+          }}
+        />
+      ) : null}
+      <Text style={styles.hint}>You can change this later in Settings.</Text>
     </StepScreen>
   )
 }

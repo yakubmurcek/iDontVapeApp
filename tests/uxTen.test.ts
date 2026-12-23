@@ -1,0 +1,68 @@
+import type { VapingLog } from '../store/logsStore'
+import { calendarDaysAgo, monthWeeks, withTimeOf } from '../utils/calendar'
+import { logsByDay } from '../utils/checkins'
+import { SOS_MS, formatCountdown, sosRemainingMs, sosStart } from '../utils/sos'
+import { describe, expect, it } from 'vitest'
+
+describe('craving countdown', () => {
+  const t0 = 1_000_000
+  it('resumes while it is running', () => {
+    expect(sosStart(t0, t0 + 60_000)).toBe(t0)
+    expect(sosRemainingMs(t0, t0 + 60_000)).toBe(SOS_MS - 60_000)
+  })
+  it('starts over when there is none, it ran out, or the clock went back', () => {
+    expect(sosStart(null, t0)).toBe(t0)
+    expect(sosStart(t0, t0 + SOS_MS)).toBe(t0 + SOS_MS)
+    expect(sosStart(t0, t0 - 5000)).toBe(t0 - 5000)
+  })
+  it('formats minutes and seconds', () => {
+    expect(formatCountdown(760_000)).toBe('12:40')
+    expect(formatCountdown(5_900)).toBe('0:05')
+    expect(formatCountdown(-1)).toBe('0:00')
+  })
+})
+
+describe('month calendar', () => {
+  it('lays out whole weeks from the first weekday', () => {
+    // December 2026 starts on a Tuesday.
+    const monday = monthWeeks(2026, 11, 1)
+    expect(monday[0].findIndex(Boolean)).toBe(1)
+    expect(monthWeeks(2026, 11, 0)[0].findIndex(Boolean)).toBe(2)
+    expect(monday.every((w) => w.length === 7)).toBe(true)
+    expect(monday.flat().filter(Boolean)).toHaveLength(31)
+  })
+  it('handles a leap February', () => {
+    expect(monthWeeks(2028, 1).flat().filter(Boolean)).toHaveLength(29)
+  })
+  it('counts calendar days, not 24 hour blocks', () => {
+    expect(calendarDaysAgo(new Date(2026, 11, 22, 23, 59), new Date(2026, 11, 23, 0, 1))).toBe(1)
+    expect(calendarDaysAgo(new Date(2026, 2, 1), new Date(2026, 10, 1))).toBe(245)
+  })
+  it('keeps the time of day', () => {
+    const d = withTimeOf(new Date(2026, 5, 3, 12), new Date(2026, 11, 6, 9, 12))
+    expect([d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([5, 3, 9, 12])
+  })
+})
+
+describe('logsByDay', () => {
+  const log = (d: Date): VapingLog => ({
+    id: String(d.getTime()),
+    timestamp: d.toISOString(),
+    entryType: 'checkIn',
+  })
+  it('groups by local day, newest first', () => {
+    const now = new Date(2026, 11, 23, 10)
+    const sections = logsByDay(
+      [
+        log(new Date(2026, 11, 23, 9)),
+        log(new Date(2026, 11, 22, 21)),
+        log(new Date(2026, 11, 22, 8)),
+        log(new Date(2025, 11, 1, 8)),
+      ],
+      now,
+    )
+    expect(sections.map((s) => s.data.length)).toEqual([1, 2, 1])
+    expect(sections.slice(0, 2).map((s) => s.title)).toEqual(['Today', 'Yesterday'])
+    expect(sections[2].title).toContain('2025')
+  })
+})

@@ -17,7 +17,7 @@ interface StageCardProps {
   /** Two lines of text and "Read more"; the full text opens in a sheet. */
   compact?: boolean
   /** Compact only: the stage after this one, as "Next in 8 days: …". */
-  next?: { stage: TimelineStage; in: string }
+  next?: { stage: TimelineStage; in: string; /** 0..1 of the way there. */ progress: number }
 }
 
 /**
@@ -70,14 +70,24 @@ export function StageCard({ stage, reached, style, compact = false, next }: Stag
           {stage.body}
         </Text>
         {next ? (
-          <View style={styles.next}>
-            <Text style={[styles.nextWhen, Rounded]}>Next in {next.in}</Text>
-            <Text
-              style={[styles.nextTitle, Rounded]}
-              numberOfLines={1}
-            >
-              {next.stage.title}
-            </Text>
+          <View style={styles.nextBlock}>
+            <View style={styles.track}>
+              <View
+                style={[
+                  styles.fill,
+                  { width: `${Math.min(100, Math.max(4, next.progress * 100))}%` },
+                ]}
+              />
+            </View>
+            <View style={styles.next}>
+              <Text style={[styles.nextWhen, Rounded]}>Next in {next.in}</Text>
+              <Text
+                style={[styles.nextTitle, Rounded]}
+                numberOfLines={1}
+              >
+                {next.stage.title}
+              </Text>
+            </View>
           </View>
         ) : (
           <Text style={[styles.more, Rounded]}>Read more</Text>
@@ -130,15 +140,15 @@ const styles = StyleSheet.create({
   source: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
   sourceText: { color: Colors.textFaint, fontSize: 13, flexShrink: 1 },
   more: { color: Colors.accent, fontSize: 15, fontWeight: '800', marginTop: 10 },
-  next: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
+  nextBlock: { marginTop: 14, gap: 12 },
+  track: {
+    height: 8,
+    borderRadius: Radius.pill,
+    backgroundColor: Night.track,
+    overflow: 'hidden',
   },
+  fill: { height: '100%', borderRadius: Radius.pill, backgroundColor: Night.pink },
+  next: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   nextWhen: {
     color: Night.pink,
     fontSize: 13,

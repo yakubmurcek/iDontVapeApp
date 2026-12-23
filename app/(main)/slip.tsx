@@ -32,6 +32,7 @@ import {
   useLogsStore,
 } from '@/store/logsStore'
 import { planPrompt } from '@/utils/plans'
+import { useSosStore } from '@/store/sosStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { lastWorkingTactic } from '@/utils/checkins'
@@ -89,6 +90,7 @@ export default function Slip() {
 
   const save = () => {
     recordSlip({ trigger: trigger ?? undefined, note })
+    useSosStore.getState().end()
     void syncNotifications()
     setSaved(true)
   }

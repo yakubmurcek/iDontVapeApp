@@ -1,6 +1,8 @@
 /**
- * "I'm craving": the user's own reason first, paced breathing, a real 15
- * minute countdown, what worked last time, then "I made it" or "I slipped".
+ * "I'm craving": paced breathing over a real 15 minute countdown, the user's
+ * own reason, what set it off (which brings up their plan for it), something
+ * to try, then "I made it" or "I slipped". Closing the sheet keeps the
+ * countdown running (store/sosStore.ts); Today leads back to it.
  *
  * Why 15 minutes: a single craving usually passes in 3 to 5 (HSE, see
  * constants/timeline.ts `cravingsComeAndGo`); 15 gives a margin and a goal.
@@ -26,11 +28,13 @@ import {
   type Tactic,
   useLogsStore,
 } from '@/store/logsStore'
+import { useSosStore } from '@/store/sosStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { lastWorkingTactic } from '@/utils/checkins'
 import { syncNotifications } from '@/utils/notificationSync'
 import { planSentence, tacticForTrigger } from '@/utils/plans'
+import { SOS_MS, formatCountdown, sosRemainingMs, sosStart } from '@/utils/sos'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import React, { useEffect, useRef, useState } from 'react'
@@ -40,7 +44,6 @@ import { Burst } from '@/components/ui/Burst'
 import { SourceLink } from '@/components/today/StageCard'
 import { TIMELINE } from '@/constants/timeline'
 
-const SOS_MS = 15 * 60 * 1000
 /** HSE, "Individual cravings usually pass in 3 to 5 minutes" (constants/timeline.ts). */
 const CRAVING_SOURCE = TIMELINE.find((s) => s.id === 'cravingsComeAndGo')
 
@@ -51,7 +54,13 @@ export default function Sos() {
   const plans = useUserStore((s) => s.plans)
   const logs = useLogsStore((s) => s.logs)
   const addLog = useLogsStore((s) => s.addLog)
-  const startedAt = useRef(Date.now())
+  // Resumes a countdown that is still running; fixed while this sheet is open.
+  const [{ startedAt, resumed }] = useState(() => {
+    const running = useSosStore.getState().startedAt
+    const start = running === null ? Date.now() : sosStart(running, Date.now())
+    return { startedAt: start, resumed: start === running }
+  })
+  const endSos = useSosStore((s) => s.end)
   const now = useNow(1000)
   const [tactic, setTactic] = useState<Tactic | null>(null)
   // True while the selected tactic came from a plan, not from a tap: it follows the trigger.
@@ -67,7 +76,7 @@ export default function Sos() {
     return () => clearTimeout(t)
   }, [madeIt])
 
-  const remaining = Math.max(0, SOS_MS - (now.getTime() - startedAt.current))
+  const remaining = sosRemainingMs(startedAt, Math.max(now.getTime(), startedAt))
   const mm = Math.floor(remaining / 60000)
   const ss = Math.floor((remaining % 60000) / 1000)
   const finished = remaining === 0
@@ -81,8 +90,9 @@ export default function Sos() {
   ]
 
   useEffect(() => {
-    track(ANALYTICS_EVENTS.sosOpened, {})
-  }, [])
+    useSosStore.getState().begin()
+    track(ANALYTICS_EVENTS.sosOpened, { resumed })
+  }, [resumed])
 
   useEffect(() => {
     if (finished)
@@ -92,11 +102,12 @@ export default function Sos() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(main)'))
 
   const handleMadeIt = () => {
+    endSos()
     addLog('cravingResisted', { tactic: tactic ?? undefined, trigger: trigger ?? undefined })
     // A craving ends a calm streak: bring the daily heads-up back now.
     void syncNotifications()
     track(ANALYTICS_EVENTS.cravingResisted, {
-      seconds: Math.round((Date.now() - startedAt.current) / 1000),
+      seconds: Math.round((Date.now() - startedAt) / 1000),
       // What helped and what set it off stay on the device (privacy policy, section 1).
       used_tactic: tactic !== null,
       has_trigger: trigger !== null,
@@ -176,7 +187,7 @@ export default function Sos() {
             finished ? 'Fifteen minutes done' : `${mm} minutes ${ss} seconds left`
           }
         >
-          {finished ? 'Done' : `${mm}:${String(ss).padStart(2, '0')}`}
+          {finished ? 'Done' : formatCountdown(remaining)}
         </Text>
         <Text style={styles.timerText}>
           {finished
@@ -195,34 +206,6 @@ export default function Sos() {
           <Text style={styles.why}>&ldquo;{motivation.trim()}&rdquo;</Text>
         </Card>
       ) : null}
-
-      <Card
-        label="Ride the urge"
-        style={motivation ? styles.gap : undefined}
-      >
-        <Text style={styles.ride}>
-          Notice where you feel it. Let it rise and fall, like a wave. You don&apos;t have to act on
-          it.
-        </Text>
-      </Card>
-
-      <Text style={styles.q}>
-        {worked ? `Last time "${worked}" worked. Try something:` : 'Try something:'}
-      </Text>
-      <View style={styles.row}>
-        {(worked ? [worked, ...TACTICS.filter((t) => t !== worked)] : TACTICS).map((t) => (
-          <Chip
-            key={t}
-            kind="radio"
-            label={t}
-            selected={tactic === t}
-            onPress={() => {
-              tacticFromPlan.current = false
-              setTactic(tactic === t ? null : t)
-            }}
-          />
-        ))}
-      </View>
 
       <Text style={styles.q}>What set it off?</Text>
       <View style={styles.row}>
@@ -260,6 +243,34 @@ export default function Sos() {
         </Animated.View>
       ) : null}
 
+      <Text style={styles.q}>
+        {worked ? `Last time "${worked}" worked. Try something:` : 'Try something:'}
+      </Text>
+      <View style={styles.row}>
+        {(worked ? [worked, ...TACTICS.filter((t) => t !== worked)] : TACTICS).map((t) => (
+          <Chip
+            key={t}
+            kind="radio"
+            label={t}
+            selected={tactic === t}
+            onPress={() => {
+              tacticFromPlan.current = false
+              setTactic(tactic === t ? null : t)
+            }}
+          />
+        ))}
+      </View>
+
+      <Card
+        label="Ride the urge"
+        style={styles.rideCard}
+      >
+        <Text style={styles.ride}>
+          Notice where you feel it. Let it rise and fall, like a wave. You don&apos;t have to act on
+          it.
+        </Text>
+      </Card>
+
       <Pressable
         onPress={() => router.push('/(main)/help')}
         accessibilityRole="button"
@@ -277,6 +288,7 @@ const styles = StyleSheet.create({
   why: { ...Rounded, color: Colors.text, fontSize: 19, lineHeight: 27, fontWeight: '700' },
   center: { alignItems: 'center', marginTop: 4, marginBottom: 24 },
   gap: { marginTop: 12 },
+  rideCard: { marginTop: 28 },
   timer: { ...Rounded, color: Night.pink, fontSize: 32, fontWeight: '900', marginTop: 6 },
   timerText: {
     color: Colors.textMuted,

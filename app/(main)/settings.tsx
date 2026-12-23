@@ -6,6 +6,7 @@ import { CloudPeek } from '@/components/cloud/CloudPeek'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Card } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
+import { MonthCalendar } from '@/components/ui/MonthCalendar'
 import { Colors, Radius, TABULAR, Rounded } from '@/constants/Colors'
 import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants/links'
 import { useRestorePurchases } from '@/hooks/useRestorePurchases'
@@ -15,6 +16,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { resetAppData } from '@/utils/appReset'
+import { withTimeOf } from '@/utils/calendar'
 import { formatHourRange, parseAmount } from '@/utils/format'
 import { requestPermissions } from '@/utils/notifications'
 import { syncNotifications } from '@/utils/notificationSync'
@@ -22,7 +24,7 @@ import { MS_PER_DAY } from '@/utils/quit'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { Minus, Plus } from 'lucide-react-native'
+import { CalendarDays, Minus, Plus } from 'lucide-react-native'
 import React, { useState } from 'react'
 import {
   ActionSheetIOS,
@@ -61,6 +63,7 @@ export default function SettingsScreen() {
   const inFreeDays = usePaywallGateStore((s) => s.unlockedBy === 'freeWindow')
 
   const [spendText, setSpendText] = useState(user.weeklySpend ? String(user.weeklySpend) : '')
+  const [pickingDate, setPickingDate] = useState(false)
   const [why, setWhy] = useState(user.motivation)
 
   const quitDate = user.quitDate ? new Date(user.quitDate) : new Date()
@@ -135,13 +138,25 @@ export default function SettingsScreen() {
               color={Colors.text}
             />
           </StepButton>
-          <Text style={[styles.date, TABULAR]}>
-            {quitDate.toLocaleDateString(undefined, {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            })}
-          </Text>
+          <Pressable
+            onPress={() => setPickingDate((open) => !open)}
+            accessibilityRole="button"
+            accessibilityHint="Pick the day in a calendar"
+            accessibilityState={{ expanded: pickingDate }}
+            style={({ pressed }) => [styles.dateButton, pressed && { opacity: 0.6 }]}
+          >
+            <CalendarDays
+              size={18}
+              color={Colors.accent}
+            />
+            <Text style={[styles.date, TABULAR]}>
+              {quitDate.toLocaleDateString(undefined, {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
+            </Text>
+          </Pressable>
           <StepButton
             label="One day later"
             onPress={() => moveQuitDate(1)}
@@ -153,6 +168,16 @@ export default function SettingsScreen() {
             />
           </StepButton>
         </View>
+        {pickingDate ? (
+          <MonthCalendar
+            value={quitDate}
+            onChange={(day) => {
+              user.setQuitDate(withTimeOf(day, quitDate))
+              void syncNotifications()
+              setPickingDate(false)
+            }}
+          />
+        ) : null}
 
         <Text style={styles.label}>Spent on vapes per week</Text>
         <View style={styles.inputRow}>
@@ -478,6 +503,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  dateButton: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   disabled: { opacity: 0.35 },
   date: { ...Rounded, color: Colors.text, fontSize: 18, fontWeight: '800' },
   inputRow: {

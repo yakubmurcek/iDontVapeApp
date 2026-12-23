@@ -63,18 +63,3 @@ export function formatClock(hour: number, minute: number): string {
     ? `${display}:${String(minute).padStart(2, '0')}${period}`
     : `${display}${period}`
 }
-
-/** "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", or a date. */
-export function relativeTime(iso: string, now: Date = new Date()): string {
-  const then = new Date(iso)
-  const diff = now.getTime() - then.getTime()
-  if (!Number.isFinite(diff) || diff < 60_000) return 'just now'
-  const min = Math.floor(diff / 60_000)
-  if (min < 60) return `${min} min ago`
-  const h = Math.floor(min / 60)
-  if (h < 24) return `${h} h ago`
-  const days = Math.floor(h / 24)
-  if (days === 1) return 'yesterday'
-  if (days < 7) return `${days} days ago`
-  return then.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-}

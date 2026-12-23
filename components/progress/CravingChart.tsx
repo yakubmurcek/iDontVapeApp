@@ -1,14 +1,19 @@
 /**
- * Cravings per day from the daily check-ins: one bar per day, height by
- * bucket (none, 1-2, 3-5, 6+). Days without a check-in show a faint dot.
+ * Cravings per day from the daily check-ins: one bar per day on a labelled
+ * scale (none, 1-2, 3-5, 6+), today's letter lit. A day without a check-in
+ * shows a faint dot, explained under the chart when there is one.
  */
-import { Colors } from '@/constants/Colors'
+import { Colors, Rounded } from '@/constants/Colors'
 import { CRAVING_BUCKETS } from '@/store/logsStore'
 import type { CravingDay } from '@/utils/checkins'
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
 const HEIGHT = 96
+/** Room above the top line for half of its label. */
+const TOP = 8
+const AXIS_WIDTH = 38
+const STEP = HEIGHT / (CRAVING_BUCKETS.length - 1)
 
 export function CravingChart({ days }: { days: CravingDay[] }) {
   const summary = days
@@ -17,19 +22,34 @@ export function CravingChart({ days }: { days: CravingDay[] }) {
     )
     .filter(Boolean)
     .join(', ')
+  const hasGap = days.some((d, i) => d.bucket === null && i < days.length - 1)
 
   return (
     <View
       accessible
       accessibilityLabel={summary ? `Cravings per day. ${summary}` : 'No check-ins yet'}
     >
-      <View style={styles.chart}>
-        {days.map((d) => (
+      <View style={styles.plot}>
+        {CRAVING_BUCKETS.map((b) => (
           <View
-            key={d.dateKey}
-            style={styles.col}
+            key={b.id}
+            style={[styles.line, { bottom: b.id * STEP }]}
           >
-            <View style={styles.barArea}>
+            <Text
+              style={styles.axis}
+              maxFontSizeMultiplier={1.2}
+            >
+              {b.label}
+            </Text>
+            <View style={styles.rule} />
+          </View>
+        ))}
+        <View style={styles.bars}>
+          {days.map((d) => (
+            <View
+              key={d.dateKey}
+              style={styles.col}
+            >
               {d.bucket === null ? (
                 <View style={styles.dot} />
               ) : (
@@ -37,32 +57,73 @@ export function CravingChart({ days }: { days: CravingDay[] }) {
                   style={[
                     styles.bar,
                     {
-                      height: Math.max(6, ((d.bucket + 0.4) / 3.4) * HEIGHT),
+                      height: Math.max(6, d.bucket * STEP),
                       backgroundColor: d.bucket >= 2 ? Colors.warm : Colors.success,
                     },
                   ]}
                 />
               )}
             </View>
-            <Text style={styles.day}>{d.weekday}</Text>
-          </View>
+          ))}
+        </View>
+      </View>
+      <View style={styles.days}>
+        {days.map((d, i) => (
+          <Text
+            key={d.dateKey}
+            style={[styles.day, i === days.length - 1 && styles.today]}
+            maxFontSizeMultiplier={1.2}
+          >
+            {d.weekday}
+          </Text>
         ))}
       </View>
-      <View style={styles.legend}>
-        <Text style={styles.legendText}>none</Text>
-        <Text style={styles.legendText}>6+ a day</Text>
-      </View>
+      {hasGap ? (
+        <View style={styles.legend}>
+          <View style={styles.legendDot} />
+          <Text style={styles.legendText}>No check-in that day</Text>
+        </View>
+      ) : null}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  plot: { height: HEIGHT + TOP },
+  line: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 16,
+    marginBottom: -8,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  axis: { ...Rounded, width: AXIS_WIDTH, color: Colors.textFaint, fontSize: 12, fontWeight: '600' },
+  rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: Colors.border },
+  bars: {
+    position: 'absolute',
+    left: AXIS_WIDTH,
+    right: 0,
+    bottom: 0,
+    height: HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 4,
+  },
   col: { flex: 1, alignItems: 'center' },
-  barArea: { height: HEIGHT, justifyContent: 'flex-end', alignItems: 'center', width: '100%' },
   bar: { width: '70%', borderRadius: 8 },
-  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: Colors.borderStrong },
-  day: { color: Colors.textFaint, fontSize: 11, marginTop: 6 },
-  legend: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  legendText: { color: Colors.textFaint, fontSize: 11 },
+  dot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: Colors.textFaint,
+    marginBottom: 6,
+  },
+  days: { flexDirection: 'row', gap: 4, marginLeft: AXIS_WIDTH, marginTop: 10 },
+  day: { flex: 1, color: Colors.textFaint, fontSize: 12, textAlign: 'center' },
+  today: { color: Colors.accent, fontWeight: '800' },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
+  legendDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: Colors.textFaint },
+  legendText: { color: Colors.textFaint, fontSize: 13 },
 })

@@ -26,6 +26,7 @@ import {
   Check,
   ChevronRight,
   CloudRain,
+  Pencil,
   ShieldCheck,
   Sparkles,
   Trophy,
@@ -53,8 +54,11 @@ export default function Progress() {
   const runHours = quit.currentRunMs / MS_PER_HOUR
   const nextId = nextStage(runHours)?.id
   /** Whole days, or hours while still under a day, so day one isn't a row of zeros. */
-  const days = (ms: number) =>
-    ms >= MS_PER_DAY ? String(Math.floor(ms / MS_PER_DAY)) : `${Math.floor(ms / MS_PER_HOUR)}h`
+  const days = (ms: number) => {
+    const inDays = ms >= MS_PER_DAY
+    const n = Math.floor(ms / (inDays ? MS_PER_DAY : MS_PER_HOUR))
+    return { value: String(n), unit: `${inDays ? 'day' : 'hour'}${n === 1 ? '' : 's'}` }
+  }
 
   const shareRef = useRef<View>(null)
   const [sharing, setSharing] = useState(false)
@@ -69,9 +73,15 @@ export default function Progress() {
   }
 
   const [editingGoal, setEditingGoal] = useState(false)
-  const [goalLabel, setGoalLabel] = useState(moneyGoal?.label ?? '')
-  const [goalAmount, setGoalAmount] = useState(moneyGoal ? String(moneyGoal.amount) : '')
+  const [goalLabel, setGoalLabel] = useState('')
+  const [goalAmount, setGoalAmount] = useState('')
   const parsedGoal = parseAmount(goalAmount)
+
+  const editGoal = () => {
+    setGoalLabel(moneyGoal?.label ?? '')
+    setGoalAmount(moneyGoal ? String(moneyGoal.amount) : '')
+    setEditingGoal(true)
+  }
 
   const saveGoal = () => {
     if (!parsedGoal || !goalLabel.trim()) return
@@ -82,14 +92,17 @@ export default function Progress() {
   }
 
   const goalProgress = moneyGoal ? Math.min(1, quit.saved / moneyGoal.amount) : 0
+  const goalPercent = Math.floor(goalProgress * 100)
   const daysToGoal =
     moneyGoal && quit.weeklySpend > 0 && quit.saved < moneyGoal.amount
       ? Math.ceil((moneyGoal.amount - quit.saved) / (quit.weeklySpend / 7))
       : null
 
+  const label = (ms: number) => Object.values(days(ms)).join(' ')
   const sameRun =
-    days(quit.currentRunMs) === days(quit.longestRunMs) &&
-    days(quit.longestRunMs) === days(quit.totalVapeFreeMs)
+    label(quit.currentRunMs) === label(quit.longestRunMs) &&
+    label(quit.longestRunMs) === label(quit.totalVapeFreeMs)
+  const noPatterns = beaten === 0 && !top && !worked && quit.slipDays === 0
 
   return (
     <SheetScreen title="Progress">
@@ -101,7 +114,7 @@ export default function Progress() {
         {sameRun ? (
           // Early on (no slip yet) all three are the same number: show it once.
           <Tile
-            value={days(quit.totalVapeFreeMs)}
+            {...days(quit.totalVapeFreeMs)}
             label="vape-free, your longest run yet"
             color={Colors.success}
             icon={CalendarHeart}
@@ -109,20 +122,20 @@ export default function Progress() {
         ) : (
           <>
             <Tile
-              value={days(quit.currentRunMs)}
+              {...days(quit.currentRunMs)}
               label="current run"
               color={Colors.accent}
               icon={Sparkles}
             />
             <Tile
-              value={days(quit.longestRunMs)}
+              {...days(quit.longestRunMs)}
               label="longest run"
               color={Colors.warm}
               icon={Trophy}
             />
             <Tile
-              value={days(quit.totalVapeFreeMs)}
-              label="vape-free in total"
+              {...days(quit.totalVapeFreeMs)}
+              label="total vape-free"
               color={Colors.success}
               icon={CalendarHeart}
             />
@@ -194,13 +207,17 @@ export default function Progress() {
 
         {moneyGoal && !editingGoal ? (
           <Pressable
-            onPress={() => setEditingGoal(true)}
+            onPress={editGoal}
             accessibilityRole="button"
-            accessibilityLabel={`Goal ${moneyGoal.label}. Edit`}
+            accessibilityLabel={`Goal: ${moneyGoal.label}. ${goalPercent}% saved. Edit`}
             style={styles.goal}
           >
             <View style={styles.goalHead}>
-              <Text style={styles.goalLabel}>{moneyGoal.label}</Text>
+              <Text style={[styles.goalLabel, styles.flex]}>{moneyGoal.label}</Text>
+              <Pencil
+                size={14}
+                color={Colors.textFaint}
+              />
               <Text style={[styles.goalAmount, TABULAR]}>
                 {formatMoney(moneyGoal.amount, quit.currency, locale)}
               </Text>
@@ -217,8 +234,8 @@ export default function Progress() {
               {goalProgress >= 1
                 ? 'You have it. Go get it.'
                 : daysToGoal
-                  ? `About ${daysToGoal} more vape-free days`
-                  : ''}
+                  ? `${goalPercent}% there. About ${daysToGoal} more vape-free ${daysToGoal === 1 ? 'day' : 'days'}.`
+                  : `${goalPercent}% there.`}
             </Text>
           </Pressable>
         ) : null}
@@ -251,17 +268,23 @@ export default function Progress() {
                 disabled={!parsedGoal || !goalLabel.trim()}
                 style={styles.flex}
               />
-              {moneyGoal ? (
-                <Button
-                  title="Remove"
-                  variant="ghost"
-                  onPress={() => {
-                    setMoneyGoal(null)
-                    setEditingGoal(false)
-                  }}
-                />
-              ) : null}
+              <Button
+                title="Cancel"
+                variant="secondary"
+                onPress={() => setEditingGoal(false)}
+                style={styles.flex}
+              />
             </View>
+            {moneyGoal ? (
+              <Button
+                title="Remove goal"
+                variant="ghost"
+                onPress={() => {
+                  setMoneyGoal(null)
+                  setEditingGoal(false)
+                }}
+              />
+            ) : null}
           </View>
         ) : null}
 
@@ -269,7 +292,7 @@ export default function Progress() {
           <Button
             title="Save toward something"
             variant="secondary"
-            onPress={() => setEditingGoal(true)}
+            onPress={editGoal}
             style={styles.goalButton}
           />
         ) : null}
@@ -279,31 +302,44 @@ export default function Progress() {
         label="Patterns"
         style={styles.card}
       >
-        <Row
-          label="Cravings beaten"
-          value={String(beaten)}
-          color={Night.pink}
-          icon={ShieldCheck}
-        />
-        <Row
-          label="Most common trigger (30 days)"
-          color={Colors.warm}
-          icon={Zap}
-          value={top ? (CRAVING_TRIGGERS.find((t) => t.id === top.trigger)?.label ?? '—') : '—'}
-        />
-        <Row
-          label="What worked last"
-          value={worked ?? '—'}
-          color={Colors.accent}
-          icon={Sparkles}
-        />
-        <Row
-          label="Slip days"
-          value={String(quit.slipDays)}
-          color={Night.cloudGrey}
-          icon={CloudRain}
-          last
-        />
+        {noPatterns ? (
+          <Text style={styles.muted}>
+            Beat a craving with &ldquo;I&apos;m craving&rdquo; and what sets it off, and what helps,
+            shows up here.
+          </Text>
+        ) : (
+          <>
+            <Row
+              label="Cravings beaten"
+              value={String(beaten)}
+              color={Night.pink}
+              icon={ShieldCheck}
+            />
+            <Row
+              label="Most common trigger (30 days)"
+              color={Colors.warm}
+              icon={Zap}
+              value={
+                top
+                  ? (CRAVING_TRIGGERS.find((t) => t.id === top.trigger)?.label ?? 'Other')
+                  : 'Not yet'
+              }
+            />
+            <Row
+              label="What worked last"
+              value={worked ?? 'Not yet'}
+              color={Colors.accent}
+              icon={Sparkles}
+            />
+            <Row
+              label="Slip days"
+              value={quit.slipDays === 0 ? 'None' : String(quit.slipDays)}
+              color={Night.cloudGrey}
+              icon={CloudRain}
+              last
+            />
+          </>
+        )}
       </Card>
 
       <Pressable
@@ -379,17 +415,23 @@ export default function Progress() {
 
 function Tile({
   value,
+  unit,
   label,
   color,
   icon: Icon,
 }: {
   value: string
+  unit: string
   label: string
   color: string
   icon: LucideIcon
 }) {
   return (
-    <View style={styles.tile}>
+    <View
+      style={styles.tile}
+      accessible
+      accessibilityLabel={`${value} ${unit}, ${label}`}
+    >
       <View style={[styles.tileIcon, { backgroundColor: `${color}26` }]}>
         <Icon
           size={18}
@@ -397,7 +439,10 @@ function Tile({
           strokeWidth={2.4}
         />
       </View>
-      <Text style={[styles.tileValue, TABULAR, { color }]}>{value}</Text>
+      <Text style={[styles.tileValue, TABULAR, { color }]}>
+        {value}
+        <Text style={styles.tileUnit}> {unit}</Text>
+      </Text>
       <Text style={styles.tileLabel}>{label}</Text>
     </View>
   )
@@ -443,6 +488,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
     paddingVertical: 16,
+    paddingHorizontal: 6,
     alignItems: 'center',
   },
   tileIcon: {
@@ -454,14 +500,15 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   tileValue: { ...Rounded, color: Colors.text, fontSize: 30, fontWeight: '900' },
-  tileLabel: { ...Rounded, color: Colors.textMuted, fontSize: 12, fontWeight: '600', marginTop: 2 },
+  tileLabel: { ...Rounded, color: Colors.textMuted, fontSize: 13, fontWeight: '600', marginTop: 2 },
+  tileUnit: { fontSize: 14, fontWeight: '700' },
   fine: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 8 },
   card: { marginTop: 16 },
   muted: { color: Colors.textMuted, fontSize: 15, lineHeight: 21 },
   trend: { color: Colors.text, fontSize: 15, marginTop: 14 },
   big: { ...Rounded, color: Colors.text, fontSize: 36, fontWeight: '900' },
   goal: { marginTop: 18 },
-  goalHead: { flexDirection: 'row', justifyContent: 'space-between' },
+  goalHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   goalLabel: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
   goalAmount: { color: Colors.textMuted, fontSize: 16 },
   track: {
