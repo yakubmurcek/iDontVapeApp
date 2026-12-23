@@ -14,8 +14,8 @@ The short version: **almost everything stays on your device.** We run no account
 system and no server that stores your personal information. The only data that
 leaves your device is (1) anonymous usage analytics (opt-in if you're in the
 EEA/UK, opt-out everywhere else), (2) anonymous crash diagnostics (same opt-in/
-opt-out model), and (3) the information needed to process subscriptions. Each is
-described in detail below. One timestamp (when this iPhone first set up the
+opt-out model), (3) the information needed to process subscriptions, and (4) an
+email, if you choose to write to us (section 13). Each is described in detail below. One timestamp (when this iPhone first set up the
 app) is kept in the iPhone's Keychain so the free days are not restarted by
 reinstalling; it stays after the app is deleted (section 1).
 
@@ -149,6 +149,10 @@ improving a free app — you can **opt out at any time** in Settings → Privacy
 
 - **Subscription processing (all regions):** performance of a **contract** and
   our **legitimate interest** in operating and improving the app.
+- **Emails you send us (all regions):** our **legitimate interest** in answering
+  you. You decide what to write. If you tell us about your health, we use it only
+  to answer you, with your **consent**, which you can withdraw by asking us to
+  delete the conversation.
 
 ## 7. Your rights
 
@@ -180,6 +184,8 @@ information.
   deleted in bulk; they contain no information identifying you.
 - **Crash diagnostics** are retained by Sentry for a limited period for
   debugging and then deleted; they contain no information identifying you.
+- **Emails you send us** are kept for up to 12 months after the last message, or
+  until you ask us to delete them.
 
 ## 9. Data security
 

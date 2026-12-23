@@ -21,21 +21,21 @@ const plans: Plan[] = [
 ]
 
 describe('welcomeFinePrint', () => {
-  it('says what is free, then the local price, and that nothing starts by itself', () => {
+  it('says what is free, and what it costs to keep using it after that', () => {
     expect(welcomeFinePrint({ hoursLeft: null, plans, status: 'INACTIVE' })).toBe(
-      'Free for 3 days, no card needed. Then 199,00 Kč a month or 1 290,00 Kč a year, only if you subscribe.',
+      'Free for 3 days, no card needed. To keep using it after that: 199,00 Kč a month or 1 290,00 Kč a year.',
     )
   })
 
   it('names no number when StoreKit gave none', () => {
     const text = welcomeFinePrint({ hoursLeft: null, plans: [], status: 'UNKNOWN' })
-    expect(text).toContain('Then paid, only if you subscribe.')
+    expect(text).toContain('After that it needs a subscription.')
     expect(text).not.toMatch(/undefined|null|\$/)
   })
 
   it('shows the one plan StoreKit returned', () => {
     const text = welcomeFinePrint({ hoursLeft: null, plans: [plans[1]], status: 'INACTIVE' })
-    expect(text).toContain('Then 199,00 Kč a month, only')
+    expect(text).toContain('after that: 199,00 Kč a month.')
   })
 
   it('never overstates the free time left', () => {
@@ -48,8 +48,14 @@ describe('welcomeFinePrint', () => {
   it('does not promise free days that are used up', () => {
     const text = welcomeFinePrint({ hoursLeft: 0, plans, status: 'INACTIVE' })
     expect(text).toContain("You've used the 3 free days")
-    expect(text).toContain("To go on, it's 199,00 Kč a month or 1 290,00 Kč a year.")
+    expect(text).toContain('To keep using it: 199,00 Kč a month or 1 290,00 Kč a year.')
     expect(text).not.toContain('no card needed')
+  })
+
+  it('reassures a possible subscriber while StoreKit has not answered', () => {
+    const at = (status: 'UNKNOWN' | 'INACTIVE') => welcomeFinePrint({ hoursLeft: 0, plans, status })
+    expect(at('UNKNOWN')).toContain("Already subscribed? You won't pay again.")
+    expect(at('INACTIVE')).not.toContain('Already subscribed')
   })
 
   it('shows neither price nor free days to someone who already pays', () => {

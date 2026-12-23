@@ -2,8 +2,8 @@
  * The small print under Start on the welcome screen: what is free, and what it
  * costs after that (Jakub, 2026-12-23: the price is never a surprise on day 4).
  *
- * The free days are not an Apple trial, so nothing is ever charged on its own:
- * the line says so, because rival apps' reviews complain about exactly that.
+ * The free days are not an Apple trial, so no card is needed and nothing is
+ * charged on its own when they end. The app does lock then, and the line says it.
  * Prices are StoreKit's own strings. If they are missing the line says it is
  * paid without a number: better no price than a wrong one.
  */
@@ -26,16 +26,21 @@ export function welcomeFinePrint({
   if (status === 'ACTIVE') return '5 short questions.'
 
   const price = priceText(plans)
+  // "Keep using it": without a plan the app locks, so never word it as optional.
   if (hoursLeft !== null && hoursLeft <= 0) {
-    return `You've used the ${FREE_DAYS} free days on this iPhone. To go on, ${
-      price ? `it's ${price}` : 'you need a subscription'
-    }.`
+    const used = `You've used the ${FREE_DAYS} free days on this iPhone.`
+    const next = price ? `To keep using it: ${price}.` : 'To keep using it you need a subscription.'
+    // StoreKit has not answered: this may be a subscriber who reinstalled.
+    const paid = status === 'UNKNOWN' ? " Already subscribed? You won't pay again." : ''
+    return `${used} ${next}${paid}`
   }
   const free =
     hoursLeft === null
       ? `Free for ${FREE_DAYS} days, no card needed.`
       : `You still have ${formatFreeLeft(hoursLeft)} free on this iPhone.`
-  return `${free} ${price ? `Then ${price}` : 'Then paid'}, only if you subscribe.`
+  return `${free} ${
+    price ? `To keep using it after that: ${price}.` : 'After that it needs a subscription.'
+  }`
 }
 
 /** "$7.99 a month or $49.99 a year", or null when StoreKit has given no price. */

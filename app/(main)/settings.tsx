@@ -7,7 +7,12 @@ import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Card } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
 import { Colors, Radius, TABULAR, Rounded } from '@/constants/Colors'
-import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants/links'
+import {
+  MANAGE_SUBSCRIPTIONS_URL,
+  PRIVACY_POLICY_URL,
+  SUPPORT_EMAIL,
+  TERMS_OF_USE_URL,
+} from '@/constants/links'
 import { useRestorePurchases } from '@/hooks/useRestorePurchases'
 import { RISK_WINDOWS, ONBOARDING_MOTIVATION_MAX_LENGTH } from '@/store/onboardingStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
@@ -290,7 +295,15 @@ export default function SettingsScreen() {
           last
         />
         <Text style={styles.hint}>
-          I make this app on my own and read every email. A bug, a question or a hard day.
+          I make this app on my own and read these myself, but I can&apos;t always answer fast. For
+          support right now, use Extra help.
+        </Text>
+        {/* Mail without an account opens its own setup, so the address is here too. */}
+        <Text
+          selectable
+          style={styles.hint}
+        >
+          {SUPPORT_EMAIL}
         </Text>
       </Card>
 

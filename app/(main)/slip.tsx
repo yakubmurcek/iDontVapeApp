@@ -183,6 +183,7 @@ export default function Slip() {
         {/* Below the plan and quiet: the next step stays "Commit to tomorrow". */}
         <Pressable
           onPress={() => void writeToJakub('slip')}
+          disabled={committing}
           accessibilityRole="link"
           style={({ pressed }) => [styles.write, pressed && styles.pressed]}
         >
@@ -312,7 +313,7 @@ const styles = StyleSheet.create({
   hint: { color: Colors.textFaint, fontSize: 14, lineHeight: 20, marginTop: 18 },
   write: { minHeight: 44, justifyContent: 'center', marginTop: 10 },
   pressed: { opacity: 0.6 },
-  writeText: { color: Colors.accent, fontSize: 15, fontWeight: '600' },
+  writeText: { color: Colors.textMuted, fontSize: 15, textDecorationLine: 'underline' },
   doneTitle: { ...Rounded, color: Colors.text, fontSize: 24, fontWeight: '900' },
   doneText: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
 })

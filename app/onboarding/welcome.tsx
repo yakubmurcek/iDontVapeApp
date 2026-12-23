@@ -146,5 +146,5 @@ const styles = StyleSheet.create({
   noteText: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
   signature: { ...Rounded, color: Colors.text, fontSize: 17, fontWeight: '800' },
   footer: { paddingHorizontal: 24, paddingBottom: 8, gap: 12 },
-  fine: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  fine: { color: Colors.textMuted, fontSize: 13, lineHeight: 18, textAlign: 'center' },
 })
