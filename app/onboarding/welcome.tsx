@@ -11,14 +11,15 @@ import { Button } from '@/components/ui/Button'
 import { Sky } from '@/components/ui/Sky'
 import { Colors, Radius, Rounded } from '@/constants/Colors'
 import { useSettingsStore } from '@/store/settingsStore'
-import { FREE_WINDOW_HOURS, freeHoursLeft } from '@/utils/quit'
+import { useSubscriptionStore } from '@/store/subscriptionStore'
+import { freeHoursLeft } from '@/utils/quit'
+import { welcomeFinePrint } from '@/utils/welcomeCopy'
 import { useRouter } from 'expo-router'
 import React, { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-const FREE_DAYS = FREE_WINDOW_HOURS / 24
 /** The cloud never shrinks below this share of its full height. */
 const MIN_HERO_SHARE = 0.55
 /** body paddingTop + paddingBottom + bleed marginBottom. */
@@ -45,12 +46,9 @@ export default function Welcome() {
   // after them at the wall.
   const firstOnboardedAt = useSettingsStore((s) => s.firstOnboardedAt)
   const hoursLeft = firstOnboardedAt ? freeHoursLeft(firstOnboardedAt) : null
-  const fine =
-    hoursLeft === null
-      ? `5 short questions. The app is free for your first ${FREE_DAYS} days.`
-      : hoursLeft > 0
-        ? `5 short questions. You still have ${formatFreeLeft(hoursLeft)} free on this iPhone.`
-        : `5 short questions. You've used the ${FREE_DAYS} free days on this iPhone, so the app will ask you to subscribe.`
+  const plans = useSubscriptionStore((s) => s.plans)
+  const status = useSubscriptionStore((s) => s.status)
+  const fine = welcomeFinePrint({ hoursLeft, plans, status })
 
   return (
     <SafeAreaView
@@ -148,14 +146,5 @@ const styles = StyleSheet.create({
   noteText: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
   signature: { ...Rounded, color: Colors.text, fontSize: 17, fontWeight: '800' },
   footer: { paddingHorizontal: 24, paddingBottom: 8, gap: 12 },
-  fine: { color: Colors.textFaint, fontSize: 13, textAlign: 'center' },
+  fine: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, textAlign: 'center' },
 })
-
-/** Never overstates: 25 hours is "1 day", 47 is "1 day", 1 is "1 hour". */
-function formatFreeLeft(hours: number): string {
-  if (hours >= 24) {
-    const days = Math.floor(hours / 24)
-    return days === 1 ? 'about 1 day' : `about ${days} days`
-  }
-  return hours === 1 ? '1 hour' : `${hours} hours`
-}

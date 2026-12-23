@@ -19,6 +19,7 @@ import { formatHourRange, parseAmount } from '@/utils/format'
 import { requestPermissions } from '@/utils/notifications'
 import { syncNotifications } from '@/utils/notificationSync'
 import { MS_PER_DAY } from '@/utils/quit'
+import { writeToJakub } from '@/utils/support'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
@@ -282,8 +283,15 @@ export default function SettingsScreen() {
         <LinkRow
           title="Extra help: free support and medicine"
           onPress={() => router.push('/(main)/help')}
+        />
+        <LinkRow
+          title="Write to Jakub"
+          onPress={() => void writeToJakub('settings')}
           last
         />
+        <Text style={styles.hint}>
+          I make this app on my own and read every email. A bug, a question or a hard day.
+        </Text>
       </Card>
 
       <Card

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 14, 2026**
+**Last updated: December 23, 2026**
 
 ## Introduction
 
@@ -214,6 +214,12 @@ updating the "Last updated" date above and, where appropriate, through an in-app
 notice.
 
 ## 13. Contact
+
+"Write to Jakub" in the app opens your own email app. If you send the email, we
+receive your email address and whatever you choose to write, and use it only to
+answer you. The app adds its version and your iOS version to the message, which
+you can delete before sending, and nothing else. Ask us at any time to delete the
+conversation.
 
 Questions about this policy or your privacy?
 
