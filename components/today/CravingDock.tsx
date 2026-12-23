@@ -10,8 +10,11 @@ import { useSosStore } from '@/store/sosStore'
 import { formatCountdown, sosRemainingMs } from '@/utils/sos'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Wind } from 'lucide-react-native'
-import React from 'react'
+import React, { useEffect } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+
+/** The dock covers the list, so it stops growing before it hides half the screen. */
+const MAX_TEXT_SCALE = 1.5
 
 interface CravingDockProps {
   onPress: () => void
@@ -22,6 +25,13 @@ interface CravingDockProps {
 
 export function CravingDock({ onPress, bottomInset, onHeight }: CravingDockProps) {
   const startedAt = useSosStore((s) => s.startedAt)
+  const end = useSosStore((s) => s.end)
+  // A countdown nobody answered ends by itself, so the button goes back to normal.
+  useEffect(() => {
+    if (startedAt === null) return
+    const timer = setTimeout(end, sosRemainingMs(startedAt, Date.now()))
+    return () => clearTimeout(timer)
+  }, [startedAt, end])
   return (
     <View
       style={[styles.dock, { paddingBottom: Math.max(12, bottomInset) }]}
@@ -39,11 +49,11 @@ export function CravingDock({ onPress, bottomInset, onHeight }: CravingDockProps
         haptic="medium"
         scaleTo={0.95}
         accessibilityRole="button"
-        accessibilityLabel="I'm craving"
+        accessibilityLabel={startedAt === null ? "I'm craving" : 'Keep riding it out'}
         accessibilityHint={
           startedAt === null
             ? 'Opens a 15 minute plan to ride out the craving'
-            : 'Goes back to your craving countdown while it is running'
+            : 'Goes back to your craving countdown'
         }
         style={styles.shadow}
       >
@@ -59,7 +69,12 @@ export function CravingDock({ onPress, bottomInset, onHeight }: CravingDockProps
             strokeWidth={2.4}
           />
           {startedAt === null ? (
-            <Text style={styles.text}>I&apos;m craving</Text>
+            <Text
+              style={styles.text}
+              maxFontSizeMultiplier={MAX_TEXT_SCALE}
+            >
+              I&apos;m craving
+            </Text>
           ) : (
             <RunningLabel startedAt={startedAt} />
           )}
@@ -73,8 +88,11 @@ export function CravingDock({ onPress, bottomInset, onHeight }: CravingDockProps
 function RunningLabel({ startedAt }: { startedAt: number }) {
   const left = sosRemainingMs(startedAt, useNow(1000).getTime())
   return (
-    <Text style={[styles.text, TABULAR]}>
-      {left > 0 ? `Keep riding it out · ${formatCountdown(left)}` : "I'm craving"}
+    <Text
+      style={[styles.text, TABULAR]}
+      maxFontSizeMultiplier={MAX_TEXT_SCALE}
+    >
+      Keep riding it out · {formatCountdown(left)}
     </Text>
   )
 }

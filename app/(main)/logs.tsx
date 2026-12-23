@@ -1,5 +1,5 @@
 /**
- * The log: every check-in, craving beaten and slip, newest first. grouped by
+ * The log: every check-in, craving beaten and slip, newest first, grouped by
  * day. Tap an entry to delete it. "I slipped" is always at the bottom.
  */
 import { SheetScreen } from '@/components/sheet/SheetScreen'

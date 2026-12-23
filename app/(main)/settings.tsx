@@ -170,6 +170,8 @@ export default function SettingsScreen() {
         </View>
         {pickingDate ? (
           <MonthCalendar
+            // Follows the day arrows into another month.
+            key={`${quitDate.getFullYear()}-${quitDate.getMonth()}`}
             value={quitDate}
             onChange={(day) => {
               user.setQuitDate(withTimeOf(day, quitDate))

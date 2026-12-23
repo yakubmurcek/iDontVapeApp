@@ -3,8 +3,6 @@ import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Chip } from '@/components/ui/Chip'
 import { MonthCalendar } from '@/components/ui/MonthCalendar'
 import { useOnboardingStore } from '@/store/onboardingStore'
-import { calendarDaysAgo } from '@/utils/calendar'
-import { daysBefore } from '@/utils/checkins'
 import { useRouter } from 'expo-router'
 import React, { useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -27,8 +25,8 @@ export default function LastVape() {
   const days = useOnboardingStore((s) => s.lastVapeDaysAgo)
   const setDays = useOnboardingStore((s) => s.setLastVapeDaysAgo)
   const [picking, setPicking] = useState(false)
-  const custom = !OPTIONS.some((o) => o.days === days)
-  const pickedDay = daysBefore(new Date(), days)
+  const pickedDay = useOnboardingStore((s) => s.lastVapeOn)
+  const setPickedDay = useOnboardingStore((s) => s.setLastVapeOn)
   const cloud = useRef<CloudBuddyHandle>(null)
 
   return (
@@ -45,7 +43,7 @@ export default function LastVape() {
             key={opt.days}
             kind="radio"
             label={opt.label}
-            selected={days === opt.days}
+            selected={pickedDay === null && days === opt.days}
             onPress={() => {
               setDays(opt.days)
               setPicking(false)
@@ -55,16 +53,18 @@ export default function LastVape() {
         ))}
         <Chip
           kind="radio"
-          label={custom ? pickedDay.toLocaleDateString(undefined, DATE) : 'Another day'}
-          selected={custom}
+          label={
+            pickedDay ? new Date(pickedDay).toLocaleDateString(undefined, DATE) : 'Another day'
+          }
+          selected={pickedDay !== null}
           onPress={() => setPicking((open) => !open)}
         />
       </View>
       {picking ? (
         <MonthCalendar
-          value={custom ? pickedDay : null}
+          value={pickedDay ? new Date(pickedDay) : null}
           onChange={(day) => {
-            setDays(calendarDaysAgo(day, new Date()))
+            setPickedDay(day)
             setPicking(false)
             cloud.current?.nod('happy')
           }}

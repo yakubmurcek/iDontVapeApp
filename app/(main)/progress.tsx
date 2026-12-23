@@ -439,7 +439,11 @@ function Tile({
           strokeWidth={2.4}
         />
       </View>
-      <Text style={[styles.tileValue, TABULAR, { color }]}>
+      <Text
+        style={[styles.tileValue, TABULAR, { color }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {value}
         <Text style={styles.tileUnit}> {unit}</Text>
       </Text>
@@ -499,8 +503,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 8,
   },
-  tileValue: { ...Rounded, color: Colors.text, fontSize: 30, fontWeight: '900' },
-  tileLabel: { ...Rounded, color: Colors.textMuted, fontSize: 13, fontWeight: '600', marginTop: 2 },
+  tileValue: {
+    ...Rounded,
+    color: Colors.text,
+    fontSize: 30,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  tileLabel: {
+    ...Rounded,
+    color: Colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 2,
+    textAlign: 'center',
+  },
   tileUnit: { fontSize: 14, fontWeight: '700' },
   fine: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 8 },
   card: { marginTop: 16 },

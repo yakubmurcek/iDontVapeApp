@@ -1,6 +1,5 @@
 /** Pure month-grid math for the date picker. All dates are local, at noon (safe across DST). */
 import { daysBefore } from '@/utils/checkins'
-import { MS_PER_DAY } from '@/utils/quit'
 
 /** The weeks of a month, each 7 cells; null = a day of another month. */
 export function monthWeeks(year: number, month: number, firstWeekday = 0): (Date | null)[][] {
@@ -10,11 +9,6 @@ export function monthWeeks(year: number, month: number, firstWeekday = 0): (Date
   for (let d = 1; d <= count; d++) cells.push(new Date(year, month, d, 12))
   while (cells.length % 7) cells.push(null)
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7))
-}
-
-/** Whole local calendar days from `date` to `now` (0 = today). */
-export function calendarDaysAgo(date: Date, now: Date): number {
-  return Math.round((daysBefore(now, 0).getTime() - daysBefore(date, 0).getTime()) / MS_PER_DAY)
 }
 
 /** `day`'s date with `time`'s time of day, so moving the start date keeps the hour. */
@@ -27,4 +21,18 @@ export function withTimeOf(day: Date, time: Date): Date {
     time.getMinutes(),
     time.getSeconds(),
   )
+}
+
+/**
+ * The moment of the last vape from the onboarding answer: that calendar day at
+ * the current time of day (24 h blocks would land a day off across DST).
+ */
+export function lastVapeAt(
+  answer: { lastVapeDaysAgo: number; lastVapeOn: string | null },
+  now: Date,
+): Date {
+  const day = answer.lastVapeOn
+    ? new Date(answer.lastVapeOn)
+    : daysBefore(now, answer.lastVapeDaysAgo)
+  return withTimeOf(day, now)
 }

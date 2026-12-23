@@ -1,5 +1,5 @@
 import type { VapingLog } from '../store/logsStore'
-import { calendarDaysAgo, monthWeeks, withTimeOf } from '../utils/calendar'
+import { lastVapeAt, monthWeeks, withTimeOf } from '../utils/calendar'
 import { logsByDay } from '../utils/checkins'
 import { SOS_MS, formatCountdown, sosRemainingMs, sosStart } from '../utils/sos'
 import { describe, expect, it } from 'vitest'
@@ -34,9 +34,15 @@ describe('month calendar', () => {
   it('handles a leap February', () => {
     expect(monthWeeks(2028, 1).flat().filter(Boolean)).toHaveLength(29)
   })
-  it('counts calendar days, not 24 hour blocks', () => {
-    expect(calendarDaysAgo(new Date(2026, 11, 22, 23, 59), new Date(2026, 11, 23, 0, 1))).toBe(1)
-    expect(calendarDaysAgo(new Date(2026, 2, 1), new Date(2026, 10, 1))).toBe(245)
+  it('turns the onboarding answer into the right calendar day', () => {
+    const late = new Date(2026, 11, 23, 23, 30)
+    // 175 calendar days back, across the autumn clock change.
+    const july = lastVapeAt({ lastVapeDaysAgo: 175, lastVapeOn: null }, late)
+    expect([july.getMonth(), july.getDate(), july.getHours()]).toEqual([6, 1, 23])
+    // A picked day stays that day, whatever the count or the day it is finished.
+    const on = new Date(2026, 11, 1, 12).toISOString()
+    expect(lastVapeAt({ lastVapeDaysAgo: 0, lastVapeOn: on }, late).getDate()).toBe(1)
+    expect(lastVapeAt({ lastVapeDaysAgo: 0, lastVapeOn: null }, late)).toEqual(late)
   })
   it('keeps the time of day', () => {
     const d = withTimeOf(new Date(2026, 5, 3, 12), new Date(2026, 11, 6, 9, 12))
