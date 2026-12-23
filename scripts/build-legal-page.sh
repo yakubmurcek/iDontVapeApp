@@ -3,7 +3,7 @@
 # worker `idontvape-legal` (static assets, https://idontvape.jakubmurcek.com):
 #   /          support page (docs/legal-site/support.html), the ASC support URL
 #   /privacy   PRIVACY_POLICY.md rendered to HTML, the ASC privacy URL and the
-#              link in Settings, the consent prompt and the Superwall paywalls
+#              link in Settings, the consent prompt and the paywall
 # PRIVACY_POLICY.md is the single source of truth for the policy.
 # Publish: scripts/deploy-legal-site.sh. No web fonts or third-party requests.
 set -euo pipefail

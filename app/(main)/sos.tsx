@@ -29,6 +29,7 @@ import {
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { lastWorkingTactic } from '@/utils/checkins'
+import { syncNotifications } from '@/utils/notificationSync'
 import { planSentence, tacticForTrigger } from '@/utils/plans'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
@@ -92,6 +93,8 @@ export default function Sos() {
 
   const handleMadeIt = () => {
     addLog('cravingResisted', { tactic: tactic ?? undefined, trigger: trigger ?? undefined })
+    // A craving ends a calm streak: bring the daily heads-up back now.
+    void syncNotifications()
     track(ANALYTICS_EVENTS.cravingResisted, {
       seconds: Math.round((Date.now() - startedAt.current) / 1000),
       // What helped and what set it off stay on the device (privacy policy, section 1).

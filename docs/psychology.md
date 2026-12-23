@@ -37,12 +37,12 @@ Relapse is front-loaded: in a patch trial, 86% of the placebo group still smokin
 
 - Identity voice and slip copy (this file's Voice and Slips rules).
 - "Extra help": free lines and medicine to ask about, by region (`constants/help.ts`).
+- Urge surfing: "Ride the urge" in "I'm craving" (`app/(main)/sos.tsx`), basic version.
 - If-then plans per trigger (`utils/plans.ts`): made in onboarding for the first three triggers, shown in "I'm craving" when that trigger is picked, refreshed after a slip, editable in Settings. Trigger chips use vapers' own words (drinking, friends who vape, a break or the drive, waking up, hands want something).
 
 ## Not yet applied (open)
 
-- Acceptance / urge-surfing script in "I'm craving".
-- Extra support in days 1-14 (Timing above).
+- Extra support in days 1-14 (Timing above). Proposed 14-day push calendar and build order: research page section 7, https://claude.ai/artifact/F4FmdJnAp3RDDdNyppLQij (awaiting owner OK on wording).
 - "Extra help" exists (Settings, "I'm craving"), but after the free hours the hard paywall covers every screen, it included. Freeing the craving, slip and help screens is part of the pricing decision.
 - Pricing: 72 free hours end before the hardest week (owner's call, money).
 - Superwall paywall headline "Keep your quit going" (dashboard copy, not in this repo).

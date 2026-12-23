@@ -1,3 +1,4 @@
+import type { CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Chip } from '@/components/ui/Chip'
 import { Colors, Radius, Rounded, TABULAR } from '@/constants/Colors'
@@ -5,7 +6,7 @@ import { useOnboardingStore } from '@/store/onboardingStore'
 import { parseAmount } from '@/utils/format'
 import { deviceCurrency } from '@/utils/locale'
 import { useRouter } from 'expo-router'
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, Text, TextInput, View } from 'react-native'
 
 const COMMON_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'CZK', 'PLN']
@@ -20,6 +21,14 @@ export default function Spend() {
   const currency = storedCurrency ?? deviceCurrency()
   const [text, setText] = useState(storedSpend ? String(storedSpend) : '')
   const amount = parseAmount(text)
+  const cloud = useRef<CloudBuddyHandle>(null)
+  // A nod once an amount is there, not on every digit.
+  const hasAmount = amount !== null
+  const hadAmount = useRef(hasAmount)
+  useEffect(() => {
+    if (hasAmount && !hadAmount.current) cloud.current?.nod('happy')
+    hadAmount.current = hasAmount
+  }, [hasAmount])
 
   useEffect(() => {
     if (!storedCurrency) setCurrency(currency)
@@ -47,6 +56,7 @@ export default function Spend() {
         setWeeklySpend(0)
         next()
       }}
+      cloudRef={cloud}
     >
       <View style={styles.inputRow}>
         <TextInput
@@ -72,7 +82,10 @@ export default function Spend() {
             kind="radio"
             label={code}
             selected={code === currency}
-            onPress={() => setCurrency(code)}
+            onPress={() => {
+              setCurrency(code)
+              cloud.current?.nod()
+            }}
           />
         ))}
       </View>

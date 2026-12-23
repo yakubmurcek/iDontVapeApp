@@ -39,11 +39,12 @@ import { commitToTomorrowKey } from '@/utils/dailyLoop'
 import { deviceLocale } from '@/utils/locale'
 import { syncNotifications } from '@/utils/notificationSync'
 import { MS_PER_DAY, computeQuitStats, formatMoney, moneySaved } from '@/utils/quit'
+import { writeToJakub } from '@/utils/support'
 import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import React, { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'react-native-reanimated'
-import { StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 
 export default function Slip() {
   const router = useRouter()
@@ -179,6 +180,15 @@ export default function Slip() {
             ? 'It will be on Today tomorrow, and in "I\'m craving" whenever this comes up again.'
             : 'It will be on Today tomorrow. When a craving hits, tap "I\'m craving" first.'}
         </Text>
+        {/* Below the plan and quiet: the next step stays "Commit to tomorrow". */}
+        <Pressable
+          onPress={() => void writeToJakub('slip')}
+          disabled={committing}
+          accessibilityRole="link"
+          style={({ pressed }) => [styles.write, pressed && styles.pressed]}
+        >
+          <Text style={styles.writeText}>Want to tell someone? Write to Jakub</Text>
+        </Pressable>
       </SheetScreen>
     )
   }
@@ -301,6 +311,9 @@ const styles = StyleSheet.create({
   input: { color: Colors.text, fontSize: 16, paddingVertical: 4 },
   done: { paddingTop: 24, gap: 8 },
   hint: { color: Colors.textFaint, fontSize: 14, lineHeight: 20, marginTop: 18 },
+  write: { minHeight: 44, justifyContent: 'center', marginTop: 10 },
+  pressed: { opacity: 0.6 },
+  writeText: { color: Colors.textMuted, fontSize: 15, textDecorationLine: 'underline' },
   doneTitle: { ...Rounded, color: Colors.text, fontSize: 24, fontWeight: '900' },
   doneText: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
 })

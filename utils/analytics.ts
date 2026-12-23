@@ -59,6 +59,8 @@ export const ANALYTICS_EVENTS = {
   helpActionTapped: 'help_action_tapped',
   /** A source link there; props: item id. */
   helpSourceOpened: 'help_source_opened',
+  /** "Write to Jakub" tapped; props: source (settings / slip). Never the message. */
+  supportEmailTapped: 'support_email_tapped',
   breathingStarted: 'breathing_started',
   breathingCompleted: 'breathing_completed',
   cravingResisted: 'craving_resisted',
@@ -90,6 +92,8 @@ export const ANALYTICS_EVENTS = {
   notificationsEnabled: 'notifications_enabled',
   notificationsDisabled: 'notifications_disabled',
   notificationOpened: 'notification_opened',
+  /** A scheduled local push whose time has passed (reported on the next app open). */
+  notificationSent: 'notification_sent',
   appDataReset: 'app_data_reset',
 } as const
 

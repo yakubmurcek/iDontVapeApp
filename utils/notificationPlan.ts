@@ -8,20 +8,38 @@
  *   risk-window heads-up) are written for the next `HORIZON_DAYS` days only,
  *   and the plan is rebuilt on every app open. Someone who stops opening the
  *   app stops getting daily reminders after a week, the way Duolingo stops
- *   practice reminders (F13); the 7-day "Still here" push is the last word.
- * - At most `DAILY_CAP` pushes per local day. When more compete, the higher
- *   priority wins (see `PRIORITY`).
+ *   practice reminders (F13). The 48 h "quick check-in" takes the place of
+ *   the evening close on the first evening 48 h after the last open. Later
+ *   milestones (stages, anniversaries) still fire; they are not daily.
+ * - At most `DAILY_CAP` pushes per local day, as two slots: an evening slot
+ *   (free-days notice, else the 48 h "quick check-in", else the evening
+ *   close) and a moment slot (everything else). Each slot keeps its highest
+ *   priority push (see `PRIORITY`); in the first `ALWAYS_RISK_FIRST_DAYS`
+ *   programme days the craving heads-up leads the moment slot, because those
+ *   are the days most people relapse (Garvey 1992: 62% by day 14). A slot
+ *   left empty can go to the other slot's runner-up.
  * - `until`: nothing fires at or after it. Set to the end of the 72 hour free
  *   window for anyone without an active subscription, so no reminder ever
  *   lands on the paywall (REMAKE_PLAN §2 item 8). null = no end (subscriber).
  * - No new health or withdrawal-timing claims in copy. Stage pushes reuse the
  *   sourced timeline text.
+ * - Daily pushes never repeat word for word on back-to-back days and never
+ *   land on the hour or half hour (docs/research: Duolingo found unseen
+ *   templates convert best; HeartSteps saw a repeated prompt's effect fade).
+ *   The wording rotates by local day and the minute shifts by a per-day
+ *   offset. Both are derived from the date, not random, so a re-plan on the
+ *   next app open lands on the same choice.
+ * - The craving heads-up thins out once the user is calm: after the first
+ *   two weeks, three calm check-ins in a row (no cravings, no SOS) drop it to
+ *   every third day. Quit-app reviewers named a daily reminder on non-craving
+ *   days as a trigger in itself.
  * - Nothing personal on the lock screen: the user's reason (which can be
  *   private, like a pregnancy) is never in a push. It is not even an input
  *   here; the SOS screen the risk-window push opens shows it in the app.
  */
 import { shortTipForDay } from '@/constants/steps'
 import { TIMELINE } from '@/constants/timeline'
+import type { VapingLog } from '@/store/logsStore'
 import type { RiskWindow } from '@/store/onboardingStore'
 import { MS_PER_DAY, MS_PER_HOUR, freeWindowEndsAt, localDateKey } from '@/utils/quit'
 
@@ -39,8 +57,12 @@ export type NotificationType =
 export const HORIZON_DAYS = 7
 /** Most pushes on one local day. */
 export const DAILY_CAP = 2
-/** Stages earlier than this fire while the user is still in onboarding mood; no push for them. */
-export const STAGE_ALERT_MIN_HOURS = 24
+/**
+ * No push for earlier stages. Their text is withdrawal timing ("usually
+ * peaks", "clearing") on days 2-3, when a push should help with the craving
+ * itself, not predict one. They still show on the Progress screen.
+ */
+export const STAGE_ALERT_MIN_HOURS = 96
 /** Earliest hour for a risk-window nudge; before 6am a push is hostile, not helpful. */
 const RISK_WINDOW_NUDGE_FLOOR_HOUR = 6
 /** Most words in a risk-window body (playbook: their reason plus one step, at most 20). */
@@ -48,35 +70,61 @@ export const RISK_BODY_MAX_WORDS = 20
 /** Day 2 morning push time. */
 const DAY_TWO_HOUR = 8
 const DAY_TWO_MINUTE = 30
+/** Minutes after the chosen time the evening close may fire; none lands on :00, :15, :30 or :45. */
+export const CHECK_IN_OFFSETS_MIN = [4, 7, 11, 13, 17, 19, 23] as const
+/** Minutes before the craving window the heads-up may fire. */
+export const RISK_LEAD_MIN = [22, 26, 28, 34, 37, 41] as const
+/** Calm check-ins in a row that thin the craving heads-up out. */
+export const CALM_STREAK_DAYS = 3
+/** In calm mode the heads-up fires on one day in this many. */
+export const CALM_RISK_EVERY_DAYS = 3
+/** The first days always get the heads-up, calm or not (highest relapse risk). */
+export const ALWAYS_RISK_FIRST_DAYS = 14
 /** The "one free day left" push is kept inside waking hours. */
 const QUIET_BEFORE_HOUR = 9
 const QUIET_AFTER_HOUR = 21
 
 /**
- * Lower number wins a day's slot. The free-window notice and the evening
- * close are the loop; the day-2 morning push is the first-week hook (F07);
- * milestones come before the daily risk-window heads-up because they are
- * rare (a few days in the first week); the 48 h inactivity push is the most
- * redundant with the daily close, so it yields to everything.
+ * Lower number wins within a slot. Evening slot: the free-window notice (no
+ * surprise paywall), then the 48 h quick check-in (it replaces that evening's
+ * close), then the close. Moment slot after the first two weeks: milestones
+ * before the daily heads-up because they are rare. In the first two weeks
+ * the heads-up goes first instead (`EARLY_RISK_PRIORITY`).
  */
 export const PRIORITY: Record<NotificationType, number> = {
   freeWindowEnding: 0,
-  checkInReminder: 1,
-  dayTwo: 2,
-  reactivation: 3,
-  anniversary: 4,
-  stage: 5,
-  riskWindow: 6,
-  inactivity: 7,
+  inactivity: 1,
+  checkInReminder: 2,
+  dayTwo: 3,
+  reactivation: 4,
+  anniversary: 5,
+  stage: 6,
+  riskWindow: 7,
 }
+/** The heads-up's priority on programme days 1 to ALWAYS_RISK_FIRST_DAYS: ahead of the whole moment slot. */
+const EARLY_RISK_PRIORITY = -1
+const EVENING_SLOT: ReadonlySet<NotificationType> = new Set([
+  'freeWindowEnding',
+  'inactivity',
+  'checkInReminder',
+])
 
 export interface PlannedNotification {
   type: NotificationType
   fireAt: Date
   title: string
   body: string
-  /** `type` and `screen` (utils/notificationRoutes.ts) plus extras. */
+  /**
+   * `type` and `screen` (utils/notificationRoutes.ts) plus extras. Rotating
+   * pushes carry `template` (e.g. "checkIn.2") so opens can be compared.
+   */
   data: Record<string, string | number>
+}
+
+/** A push from an earlier plan that is due. `type` tells which slot it used; unknown for old logs. */
+export interface SentPush {
+  at: Date
+  type?: string
 }
 
 export interface PlanInput {
@@ -97,7 +145,9 @@ export interface PlanInput {
    * used up a slot on its local day, so a re-plan later that day (the app is
    * opened on every tap of a push) cannot add a third.
    */
-  sentAt?: readonly Date[]
+  sentAt?: readonly (Date | SentPush)[]
+  /** Most recent calm check-in days in a row (see `calmStreak`). 0 when unknown. */
+  calmStreak?: number
 }
 
 /** "HH:MM" to hour and minute; malformed input falls back to 20:00. */
@@ -111,6 +161,131 @@ export function parseTimeString(time: string): { hour: number; minute: number } 
 /** Local time `hour:minute` on the day `offset` days after `base`'s day. */
 function atLocal(base: Date, offset: number, hour: number, minute: number): Date {
   return new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset, hour, minute)
+}
+
+/** Days since the epoch for `d`'s local calendar day; the seed for daily choices. */
+export function localDayIndex(d: Date): number {
+  // Date.UTC on the local calendar date: no DST or zone offset can make two
+  // local days share an index (Math.round of local noon did in UTC+0 zones).
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / MS_PER_DAY)
+}
+
+/** Small integer hash, so per-day offsets look unordered but stay stable. */
+function hash(n: number): number {
+  let x = Math.imul(n ^ (n >>> 16), 0x45d9f3b)
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b)
+  return (x ^ (x >>> 16)) >>> 0
+}
+
+function pickForDay<T>(options: readonly T[], day: number, salt: number): T {
+  return options[hash(day * 31 + salt) % options.length]
+}
+
+/**
+ * Calm check-in days in a row, counting back from the latest check-in: a day
+ * is calm when its check-in says no cravings and the user did not ride one
+ * out in SOS that day. Stops at the first day that is not calm or has no
+ * check-in.
+ */
+export function calmStreak(logs: readonly VapingLog[], now: Date): number {
+  const resisted = new Set(
+    logs
+      .filter((l) => l.entryType === 'cravingResisted')
+      .map((l) => localDateKey(new Date(l.timestamp))),
+  )
+  const checkIns = new Map<string, VapingLog>()
+  for (const l of logs) {
+    if (l.entryType !== 'checkIn') continue
+    const key = localDateKey(new Date(l.timestamp))
+    const prev = checkIns.get(key)
+    if (!prev || prev.timestamp < l.timestamp) checkIns.set(key, l)
+  }
+  let streak = 0
+  // Today may not be closed yet: start from today if it is, else yesterday.
+  // A craving ridden out today ends the streak at once, check-in or not.
+  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
+  if (resisted.has(localDateKey(cursor))) return 0
+  if (!checkIns.has(localDateKey(cursor))) cursor.setDate(cursor.getDate() - 1)
+  for (;;) {
+    const key = localDateKey(cursor)
+    const c = checkIns.get(key)
+    if (!c || c.cravings !== 0 || resisted.has(key)) return streak
+    streak++
+    cursor.setDate(cursor.getDate() - 1)
+  }
+}
+
+/**
+ * Minute of the evening close: the chosen time plus the day's offset, moved
+ * before the chosen time instead when adding would cross midnight (so the
+ * push stays on its own day and in that day's cap).
+ */
+function checkInMinute(hour: number, minute: number, day: number): number {
+  const off = pickForDay(CHECK_IN_OFFSETS_MIN, day, 1)
+  return hour * 60 + minute + off < 24 * 60 ? minute + off : minute - off
+}
+
+/**
+ * Push copy limits (Jakub, 2026-12-13: nobody reads long notifications).
+ * Every fixed title and body below stays inside them; tests check it.
+ */
+export const PUSH_TITLE_MAX = 26
+export const PUSH_BODY_MAX = 43
+
+const CHECK_IN_TEMPLATES: readonly ((day: number) => { title: string; body: string })[] = [
+  () => ({ title: 'Close the day', body: 'Vape-free today? Add your star.' }),
+  (day) => ({ title: `Day ${day} is almost done`, body: 'One tap to check in.' }),
+  () => ({ title: 'How did today go?', body: 'Check in, whatever happened today.' }),
+  () => ({ title: 'Your star for today', body: 'Check in to add it.' }),
+  () => ({ title: 'Before you wind down', body: 'Check in and see your progress.' }),
+]
+
+/**
+ * The first two weeks: one theme per programme day, sent in the heads-up's
+ * slot and time. Each is one pattern from the 36 quit stories (n of 36 in the
+ * comment) or a trial; days without a theme get the plain heads-up with
+ * the day's tip. Approved by Jakub 2026-12-14 (research page, #wording).
+ */
+export interface DayTheme {
+  title: string
+  body: string
+  /** Where a tap opens: the craving screen for coping themes, else Today or Progress. */
+  screen: 'sos' | 'index' | 'progress'
+}
+
+export const DAY_THEMES: Readonly<Record<number, DayTheme>> = {
+  // First tests came within hours; if-then plans OR 1.70 (McWilliams 2019).
+  1: { title: 'Your first day', body: 'Pick one thing to do when a craving hits.', screen: 'sos' },
+  // 14 removed every vape; 8 went back to a binned one.
+  2: { title: 'Clear out your vapes', body: 'Check your bag, car and drawers.', screen: 'index' },
+  // 20 had a witness or a stake.
+  3: { title: 'Tell one person', body: "Text someone you trust how it's going.", screen: 'index' },
+  // 16 used a hand or mouth substitute; Smokefree.
+  4: { title: 'Busy hands', body: 'Gum, ice water, or something to hold.', screen: 'sos' },
+  // 15 tested by other people vaping, 11 by drinks; Smokefree's line.
+  5: {
+    title: 'Have your line ready',
+    body: 'Offered one? "No thanks, I don\'t vape."',
+    screen: 'index',
+  },
+  // 16 felt an empty slot in the day.
+  6: { title: 'Plan a replacement', body: 'When do you miss vaping most?', screen: 'index' },
+  // 14 had hard moments after week 1: no "hardest week" claim. Programme
+  // day 7 is six days after setup, so no day count in the body.
+  7: { title: 'One week in', body: "Day 7. Look how far you've come.", screen: 'index' },
+  // 62% of self-quitting smokers back by day 14; 14 hard after week 1.
+  8: { title: 'Week two', body: "Some days are harder. That's normal.", screen: 'index' },
+  // Reaching for an empty pocket, several stories.
+  10: { title: 'Empty hand?', body: 'Grab a pen, a stress ball, anything.', screen: 'sos' },
+  // 15 tested by someone else's vape.
+  12: { title: 'Vapes around you', body: 'Ask friends not to offer you one.', screen: 'index' },
+  // 8 kept a visible number.
+  14: { title: 'Two weeks in', body: "See how much money you've saved.", screen: 'progress' },
+}
+
+/** A question, so it stays true when the window has already begun (Morning). */
+export function riskTitle(label: string): string {
+  return `${label} cravings ahead?`
 }
 
 function words(text: string): string[] {
@@ -138,8 +313,9 @@ function dayNumber(onboardedAt: string | null, at: Date): number {
 const ANNIVERSARIES = [
   {
     days: 7,
+    // Counts from the run (last slip), so it may claim the vape-free days.
     title: 'One week',
-    body: 'Seven days without a vape. The first week is the hardest one.',
+    body: 'Seven days without a vape.',
   },
   {
     days: 30,
@@ -150,6 +326,13 @@ const ANNIVERSARIES = [
   { days: 365, title: 'One year', body: 'A full year without vaping.' },
 ] as const
 
+/** `at`, moved to QUIET_BEFORE_HOUR or QUIET_AFTER_HOUR on its day when outside them. */
+function intoWakingHours(at: Date): Date {
+  if (at.getHours() < QUIET_BEFORE_HOUR) return atLocal(at, 0, QUIET_BEFORE_HOUR, 0)
+  if (at.getHours() >= QUIET_AFTER_HOUR) return atLocal(at, 0, QUIET_AFTER_HOUR, 0)
+  return at
+}
+
 /** Every candidate push before the cap and the `until` cut. */
 function candidates(input: PlanInput): PlannedNotification[] {
   const { now, runStart, riskWindow } = input
@@ -157,66 +340,91 @@ function candidates(input: PlanInput): PlannedNotification[] {
 
   // Daily: close the day, and the risk-window heads-up, for the horizon.
   const { hour, minute } = parseTimeString(input.reminderTime)
+  const calm = (input.calmStreak ?? 0) >= CALM_STREAK_DAYS
   for (let offset = 0; offset < HORIZON_DAYS; offset++) {
+    const dayAt = atLocal(now, offset, 12, 0)
+    const day = localDayIndex(dayAt)
+    const dayNo = dayNumber(input.onboardedAt, dayAt)
     if (!(offset === 0 && input.closedToday)) {
+      const t = day % CHECK_IN_TEMPLATES.length
+      const { title, body } = CHECK_IN_TEMPLATES[t](dayNo)
       out.push({
         type: 'checkInReminder',
-        fireAt: atLocal(now, offset, hour, minute),
-        title: 'Close the day',
-        body: 'Vape-free today? Close the day and add your star.',
-        data: { type: 'checkInReminder', screen: 'checkin' },
+        fireAt: atLocal(now, offset, hour, checkInMinute(hour, minute, day)),
+        title,
+        body,
+        data: { type: 'checkInReminder', screen: 'checkin', template: `checkIn.${t}` },
       })
     }
-    if (riskWindow) {
-      const total = Math.max(riskWindow.start * 60 - 30, RISK_WINDOW_NUDGE_FLOOR_HOUR * 60)
-      const fireAt = atLocal(now, offset, Math.floor(total / 60), total % 60)
+    const thinned = calm && dayNo > ALWAYS_RISK_FIRST_DAYS && day % CALM_RISK_EVERY_DAYS !== 0
+    if (riskWindow && !thinned) {
+      let total = riskWindow.start * 60 - pickForDay(RISK_LEAD_MIN, day, 2)
+      // A window that starts before the floor (Morning, 05:00) cannot be
+      // warned ahead of: send at the floor, worded for a window already open.
+      const early = total < RISK_WINDOW_NUDGE_FLOOR_HOUR * 60
+      if (early) {
+        total = RISK_WINDOW_NUDGE_FLOOR_HOUR * 60 + pickForDay(CHECK_IN_OFFSETS_MIN, day, 3)
+      }
+      const theme = DAY_THEMES[dayNo]
       out.push({
         type: 'riskWindow',
-        fireAt,
-        title: `Your ${riskWindow.label.toLowerCase()} is coming up`,
-        body: riskWindowBody(shortTipForDay(dayNumber(input.onboardedAt, fireAt))),
-        data: { type: 'riskWindow', screen: 'sos', windowLabel: riskWindow.label },
+        fireAt: atLocal(now, offset, 0, total),
+        title: theme ? theme.title : riskTitle(riskWindow.label),
+        body: theme ? theme.body : riskWindowBody(shortTipForDay(dayNo)),
+        data: {
+          type: 'riskWindow',
+          screen: theme ? theme.screen : 'sos',
+          windowLabel: riskWindow.label,
+          template: theme ? `day.${dayNo}` : 'risk.0',
+        },
       })
     }
   }
 
-  // Away from the app: 48 hours and 7 days after this open.
-  out.push({
-    type: 'inactivity',
-    fireAt: new Date(now.getTime() + 48 * MS_PER_HOUR),
-    title: 'Quick check-in?',
-    body: 'Two days since you opened the app. How are the cravings?',
-    data: { type: 'inactivity', screen: 'checkin' },
-  })
+  // Away from the app for 48 hours: the first evening close after that
+  // becomes the quick check-in, at the close's time (no extra push, and
+  // never at night the way "now + 48 h" could land).
+  const awayMs = now.getTime() + 48 * MS_PER_HOUR
+  const away = out
+    .filter((n) => n.type === 'checkInReminder' && n.fireAt.getTime() >= awayMs)
+    .sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime())[0]
+  if (away) {
+    away.type = 'inactivity'
+    away.title = 'How are the cravings?'
+    away.body = "It's been 2 days. Tap to check in."
+    away.data = { type: 'inactivity', screen: 'checkin' }
+  }
+  // Seven days away: "Your days still count", moved into waking hours.
   out.push({
     type: 'reactivation',
-    fireAt: new Date(now.getTime() + 7 * MS_PER_DAY),
-    title: 'Still here',
-    body: 'Whatever last week looked like, your total vape-free days are still counted.',
+    fireAt: intoWakingHours(new Date(now.getTime() + 7 * MS_PER_DAY)),
+    title: 'Your days still count',
+    body: "Open the app whenever you're ready.",
     data: { type: 'reactivation', screen: 'index' },
   })
 
   if (input.onboardedAt) {
     const start = new Date(input.onboardedAt)
     if (Number.isFinite(start.getTime())) {
-      // The morning after onboarding: a new step is waiting (F07, F12).
-      out.push({
-        type: 'dayTwo',
-        fireAt: atLocal(start, 1, DAY_TWO_HOUR, DAY_TWO_MINUTE),
-        title: 'Day 2',
-        body: "A new step is waiting. Commit to today, and tap I'm craving if one hits.",
-        data: { type: 'dayTwo', screen: 'index' },
-      })
+      // The morning after onboarding, for users with no craving time: day 2's
+      // theme. With one, the heads-up carries it, so none here (a closed
+      // evening could otherwise leave room for the same push twice).
+      if (!riskWindow) {
+        out.push({
+          type: 'dayTwo',
+          fireAt: atLocal(start, 1, DAY_TWO_HOUR, DAY_TWO_MINUTE),
+          title: DAY_THEMES[2].title,
+          body: DAY_THEMES[2].body,
+          data: { type: 'dayTwo', screen: 'index' },
+        })
+      }
       // Hour 48 of the free window, moved into waking hours (F25: no surprise).
       if (input.until) {
-        let at = new Date(start.getTime() + 48 * MS_PER_HOUR)
-        if (at.getHours() < QUIET_BEFORE_HOUR) at = atLocal(at, 0, QUIET_BEFORE_HOUR, 0)
-        else if (at.getHours() >= QUIET_AFTER_HOUR) at = atLocal(at, 0, QUIET_AFTER_HOUR, 0)
         out.push({
           type: 'freeWindowEnding',
-          fireAt: at,
-          title: 'About one free day left',
-          body: 'Your days, stars and log stay either way.',
+          fireAt: intoWakingHours(new Date(start.getTime() + 48 * MS_PER_HOUR)),
+          title: 'Free days end tomorrow',
+          body: 'Your progress stays saved.',
           data: { type: 'freeWindowEnding', screen: 'index' },
         })
       }
@@ -229,8 +437,8 @@ function candidates(input: PlanInput): PlannedNotification[] {
       out.push({
         type: 'stage',
         fireAt: new Date(runStart.getTime() + stage.hours * MS_PER_HOUR),
-        title: stage.title,
-        body: stage.body,
+        title: stage.push?.title ?? stage.title,
+        body: stage.push?.body ?? stage.body,
         data: { type: 'stage', stageId: stage.id, screen: 'progress' },
       })
     }
@@ -248,9 +456,18 @@ function candidates(input: PlanInput): PlannedNotification[] {
   return out
 }
 
+/** Slot priority of `n`; the heads-up leads in the first programme days. */
+function rank(n: PlannedNotification, onboardedAt: string | null): number {
+  if (n.type === 'riskWindow' && dayNumber(onboardedAt, n.fireAt) <= ALWAYS_RISK_FIRST_DAYS) {
+    return EARLY_RISK_PRIORITY
+  }
+  return PRIORITY[n.type]
+}
+
 /**
- * The plan: future pushes before `until`, at most DAILY_CAP per local day by
- * priority, in time order. Pushes already sent that day (`sentAt`) count
+ * The plan: future pushes before `until`, at most DAILY_CAP per local day
+ * (one evening slot, one moment slot, see the module doc), in time order.
+ * Pushes already sent that day (`sentAt`) count
  * toward the cap. Without a run (not onboarded) there is nothing to remind
  * anyone of, so the plan is empty.
  */
@@ -268,18 +485,34 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
     const key = localDateKey(n.fireAt)
     byDay.set(key, [...(byDay.get(key) ?? []), n])
   }
-  const sentPerDay = new Map<string, number>()
-  for (const at of input.sentAt ?? []) {
+  // Per day: how many were sent, and which slots they are known to have used.
+  const sentPerDay = new Map<string, { total: number; evening: boolean; moment: boolean }>()
+  for (const entry of input.sentAt ?? []) {
+    const { at, type } = entry instanceof Date ? { at: entry, type: undefined } : entry
     if (!(at.getTime() <= nowMs)) continue
     const key = localDateKey(at)
-    sentPerDay.set(key, (sentPerDay.get(key) ?? 0) + 1)
+    const day = sentPerDay.get(key) ?? { total: 0, evening: false, moment: false }
+    day.total++
+    if (type !== undefined && type in PRIORITY) {
+      if (EVENING_SLOT.has(type as NotificationType)) day.evening = true
+      else day.moment = true
+    }
+    sentPerDay.set(key, day)
   }
   const kept: PlannedNotification[] = []
+  const byRank = (a: PlannedNotification, b: PlannedNotification) =>
+    rank(a, input.onboardedAt) - rank(b, input.onboardedAt) ||
+    a.fireAt.getTime() - b.fireAt.getTime()
   for (const [key, day] of byDay) {
-    day.sort(
-      (a, b) => PRIORITY[a.type] - PRIORITY[b.type] || a.fireAt.getTime() - b.fireAt.getTime(),
-    )
-    kept.push(...day.slice(0, Math.max(0, DAILY_CAP - (sentPerDay.get(key) ?? 0))))
+    day.sort(byRank)
+    const sent = sentPerDay.get(key) ?? { total: 0, evening: false, moment: false }
+    // A slot already used by a push sent today is not filled again first.
+    const evening = sent.evening ? undefined : day.find((n) => EVENING_SLOT.has(n.type))
+    const moment = sent.moment ? undefined : day.find((n) => !EVENING_SLOT.has(n.type))
+    // Slot winners first (evening, then moment), then runners-up in rank order.
+    const winners = [evening, moment].filter((n): n is PlannedNotification => !!n)
+    const order = [...winners, ...day.filter((n) => !winners.includes(n))]
+    kept.push(...order.slice(0, Math.max(0, DAILY_CAP - sent.total)))
   }
   return kept.sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime())
 }
@@ -287,7 +520,7 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
 /**
  * Nothing may fire at or after this. A subscriber has no deadline; anyone
  * else gets the end of the free window, or "now" (nothing at all) when the
- * window start is unknown. Before Superwall has reported a status the user is
+ * window start is unknown. Before StoreKit has reported a status the user is
  * treated as not subscribed, and the status-change re-sync restores the rest.
  */
 export function pushDeadline(

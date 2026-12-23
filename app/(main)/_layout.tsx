@@ -14,7 +14,7 @@ import { usePaywallGate } from '@/hooks/usePaywallGate'
 import { useUserHydrated } from '@/hooks/useUserHydrated'
 import { useUserStore } from '@/store/userStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
-import { shouldRedirectToGate } from '@/utils/paywallGate'
+import { shouldRedirectToGate, shouldReplayRoute } from '@/utils/paywallGate'
 import { Redirect, Stack, usePathname } from 'expo-router'
 import { useEffect, useRef } from 'react'
 
@@ -48,7 +48,7 @@ export default function MainLayout() {
     // Stash where they were headed so the gate can replay it after unlock —
     // a subscriber who cold-started from a notification tap still lands on the
     // right screen, they just pass through the entitlement check first.
-    setPendingRoute(pathname)
+    if (shouldReplayRoute(pathname)) setPendingRoute(pathname)
   }, [blocked, pathname, setPendingRoute])
 
   // Nobody without a profile belongs here: a data reset, or a deep link on a
@@ -81,6 +81,10 @@ export default function MainLayout() {
       <Stack.Screen name="logs" />
       <Stack.Screen name="settings" />
       <Stack.Screen name="help" />
+      <Stack.Screen
+        name="plans"
+        options={{ presentation: 'fullScreenModal' }}
+      />
       <Stack.Screen
         name="stage"
         options={{

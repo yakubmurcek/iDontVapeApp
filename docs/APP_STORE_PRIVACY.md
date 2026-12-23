@@ -22,7 +22,7 @@ data is NOT declared.**
 
 What actually leaves the device is limited to: anonymous analytics (PostHog),
 anonymous crash diagnostics (Sentry), and purchase/subscription handling
-(Superwall + Apple).
+(Apple's StoreKit; the paywall is native since 2026-12-14, Superwall is gone).
 
 ## Answers to the questionnaire
 
@@ -34,8 +34,7 @@ anonymous crash diagnostics (Sentry), and purchase/subscription handling
 | Apple data type                      | Declare? | Linked to identity? | Used for tracking? | Purposes                     | Source                                                               |
 | ------------------------------------ | -------- | ------------------- | ------------------ | ---------------------------- | -------------------------------------------------------------------- |
 | **Usage Data → Product Interaction** | **Yes**  | **Not Linked**      | **No**             | Analytics, App Functionality | PostHog (screens viewed, features used, paywall/subscription events) |
-| **Purchases → Purchase History**     | **Yes**  | **Not Linked**      | **No**             | App Functionality, Analytics | Superwall / Apple (subscription status)                              |
-| **Identifiers → Device ID**          | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Superwall (device identifier for managing entitlements)              |
+| **Purchases → Purchase History**     | **Yes**  | **Not Linked**      | **No**             | Analytics                    | PostHog (which plan was bought, as a paywall funnel event)           |
 | **Diagnostics → Crash Data**         | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Sentry (crash/error reports, stack traces)                           |
 | **Diagnostics → Performance Data**   | **Yes**  | **Not Linked**      | **No**             | App Functionality            | Sentry (tracing: navigation timing)                                  |
 
@@ -44,7 +43,9 @@ anonymous crash diagnostics (Sentry), and purchase/subscription handling
 - **Health & Fitness** — vaping/nicotine history and recovery data: **on-device
   only**, never transmitted.
 - **User Content** (journal/notes/logs): **on-device only**, never transmitted.
-- **Contact Info** (name, email, phone): not collected — the app has no accounts.
+- **Contact Info** (name, email, phone): not collected by the app, which has no accounts.
+  "Write to Jakub" opens the user's own mail app; an email they choose to send is outside the
+  app's data collection. Re-check this against Apple's optional-disclosure rules at submission.
 - **Location**: not collected. We explicitly disable PostHog IP geolocation
   (`$geoip_disable`), so no coarse/precise location or region is gathered.
 - _(Diagnostics is now declared above — Sentry captures anonymous crash/error

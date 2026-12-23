@@ -2,7 +2,11 @@
  * The last onboarding step (docs/PLAYBOOK_APPLIED.md §2, item 1):
  *
  * 1. "Commit to today": one tap, so the first completed action happens on day
- *    0 (F15: a commitment step lifts return).
+ *    0 (F15: a commitment step lifts return). The pledge carries the if-then
+ *    plans they just made ("When stress hits, I'll take a walk"), so "I'm in"
+ *    commits to what they will do, not only to a slogan (docs/psychology.md).
+ *    The cloud cheers and sparks fly before the reminder ask: the first
+ *    session ends on a moment, not a form.
  * 2. Then the reminder ask, with the schedule already filled in from their
  *    answers: the evening close, the heads-up before their craving window
  *    (one step to try; their reason never goes on the lock screen),
@@ -19,9 +23,11 @@
  * This step owns finishing onboarding: completing it sends the user to Today
  * (app/onboarding/_layout.tsx redirects anyone already onboarded).
  */
+import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { StepScreen } from '@/components/onboarding/StepScreen'
+import { Burst } from '@/components/ui/Burst'
 import { Colors, Night, Radius, Rounded } from '@/constants/Colors'
-import { type CravingTrigger, useLogsStore } from '@/store/logsStore'
+import { useLogsStore } from '@/store/logsStore'
 import { useOnboardingHandoffStore } from '@/store/onboardingHandoffStore'
 import { useOnboardingStore } from '@/store/onboardingStore'
 import { DEFAULT_REMINDER_TIME, useSettingsStore } from '@/store/settingsStore'
@@ -33,13 +39,19 @@ import { deviceCurrency } from '@/utils/locale'
 import { parseTimeString } from '@/utils/notificationPlan'
 import { requestPermissions } from '@/utils/notifications'
 import { syncNotifications } from '@/utils/notificationSync'
+import { onboardingPlanTriggers, onboardingPlans, planSentence } from '@/utils/plans'
 import { MS_PER_DAY, localDateKey } from '@/utils/quit'
 import * as Haptics from 'expo-haptics'
-import { useRouter } from 'expo-router'
-import { BellRing, Flag, Gift, Moon, type LucideIcon } from 'lucide-react-native'
-import React, { useState } from 'react'
+import { useNavigation, useRouter } from 'expo-router'
+import { BellRing, Gift, Moon, type LucideIcon } from 'lucide-react-native'
+import React, { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated'
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
+
+/** How long the cheer plays before the reminder ask (the hop and the sparks). */
+const CHEER_MS = 1400
+/** Reduce Motion: no hop or sparks, only the face, so a shorter beat. */
+const CHEER_STILL_MS = 900
 
 export default function Commit() {
   const router = useRouter()
@@ -48,15 +60,48 @@ export default function Commit() {
   const [phase, setPhase] = useState<'commit' | 'remind'>('commit')
   const [committed, setCommitted] = useState(false)
   const [busy, setBusy] = useState(false)
+  const triggers = useOnboardingStore((s) => s.triggers)
+  const plans = useOnboardingStore((s) => s.plans)
+  const still = useReducedMotion()
+  const cloud = useRef<CloudBuddyHandle>(null)
+  const remindCloud = useRef<CloudBuddyHandle>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const navigation = useNavigation()
+  // Once they're in there is no way back, not even a swipe: the cheer's
+  // timer would flip a screen that is already sliding away.
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !committed })
+  }, [navigation, committed])
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+    },
+    [],
+  )
 
   const evening = parseTimeString(reminderTime)
   const nudgeMin = riskWindow ? Math.max(riskWindow.start * 60 - 30, 6 * 60) : null
 
+  // The plans they made on the triggers step, as that screen shows them.
+  const planLines = onboardingPlanTriggers(triggers).flatMap((t) => {
+    const tactic = plans[t]
+    return tactic ? [planSentence(t, tactic)] : []
+  })
+
   const commit = () => {
+    if (committed) return
     setCommitted(true)
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
-    setPhase('remind')
+    cloud.current?.cheer('excited')
+    timer.current = setTimeout(() => setPhase('remind'), still ? CHEER_STILL_MS : CHEER_MS)
   }
+
+  // The cloud beside the reminder ask says hello, glad they're in.
+  useEffect(() => {
+    if (phase !== 'remind' || !committed) return
+    const t = setTimeout(() => remindCloud.current?.wiggle('happy'), 300)
+    return () => clearTimeout(t)
+  }, [phase, committed])
 
   /** Save the profile and the commitment, then go to Today. */
   const finish = async (wantsReminders: boolean) => {
@@ -79,10 +124,8 @@ export default function Commit() {
       currency: draft.currency ?? deviceCurrency(),
       motivation: draft.motivation,
       triggers: draft.triggers,
-      // Only plans for triggers still picked (one can be un-picked after).
-      plans: Object.fromEntries(
-        Object.entries(draft.plans).filter(([t]) => draft.triggers.includes(t as CravingTrigger)),
-      ),
+      // Only the plans the triggers screen still shows (and the pledge read out).
+      plans: onboardingPlans(draft.triggers, draft.plans),
       riskWindow: draft.riskWindow,
     })
     if (committed) {
@@ -116,22 +159,44 @@ export default function Commit() {
         subtitle="Not forever. Just today. Tomorrow you get a new step and a fresh day."
         continueLabel="I'm in"
         onContinue={commit}
+        continueDisabled={committed}
         onSkip={() => setPhase('remind')}
+        skipHidden={committed}
+        hideBack={committed}
+        hideCloud
       >
         <Animated.View
           entering={FadeInDown.duration(500)}
           style={styles.pledge}
           accessible
-          accessibilityLabel="Today, I don't vape."
+          accessibilityLabel={["Today, I don't vape.", ...planLines].join(' ')}
         >
-          <Animated.View entering={ZoomIn.delay(150).springify().damping(12)}>
-            <Flag
-              size={34}
-              color={Night.lilac}
-              strokeWidth={2.2}
+          <View style={styles.cheer}>
+            {committed ? (
+              <Burst
+                distance={130}
+                delay={120}
+              />
+            ) : null}
+            <CloudBuddy
+              ref={cloud}
+              size={CLOUD_SIZE}
+              mood={committed ? 'proud' : 'calm'}
             />
-          </Animated.View>
+          </View>
           <Text style={styles.pledgeText}>Today, I don&apos;t vape.</Text>
+          {planLines.length > 0 ? (
+            <View style={styles.plans}>
+              {planLines.map((line) => (
+                <Text
+                  key={line}
+                  style={styles.planLine}
+                >
+                  {line}
+                </Text>
+              ))}
+            </View>
+          ) : null}
         </Animated.View>
       </StepScreen>
     )
@@ -149,17 +214,24 @@ export default function Commit() {
       onSkip={() => void finish(false)}
       continueDisabled={busy}
       hideBack
+      cloudRef={remindCloud}
+      cloudMood={committed ? 'happy' : 'calm'}
     >
-      <View style={styles.list}>
+      {/* Keyed: unkeyed, React would reuse the pledge's view and skip the fade-in. */}
+      <Animated.View
+        key="remind"
+        entering={FadeInDown.duration(400)}
+        style={styles.list}
+      >
         <Row
           icon={Moon}
-          when={`Evenings at ${formatClock(evening.hour, evening.minute)}`}
+          when={`Evenings around ${formatClock(evening.hour, evening.minute)}`}
           what="Close the day: two taps, and a star for your sky."
         />
         {riskWindow && nudgeMin !== null ? (
           <Row
             icon={BellRing}
-            when={`At ${formatClock(Math.floor(nudgeMin / 60), nudgeMin % 60)}, before your ${riskWindow.label.toLowerCase()}`}
+            when={`Around ${formatClock(Math.floor(nudgeMin / 60), nudgeMin % 60)}, before your ${riskWindow.label.toLowerCase()}`}
             what="A heads-up with one thing to try."
           />
         ) : null}
@@ -168,7 +240,7 @@ export default function Commit() {
           when="Once, before your free days end"
           what="So nothing about the price comes as a surprise."
         />
-      </View>
+      </Animated.View>
       <Text style={styles.cap}>Never more than two a day.</Text>
     </StepScreen>
   )
@@ -196,23 +268,37 @@ function Row({ icon: Icon, when, what }: { icon: LucideIcon; when: string; what:
   )
 }
 
+/** The cloud in the pledge card, in points. */
+const CLOUD_SIZE = 164
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   pledge: {
     alignItems: 'center',
     gap: 16,
-    paddingVertical: 36,
+    paddingTop: 28,
+    paddingBottom: 32,
     paddingHorizontal: 20,
     borderRadius: Radius.lg,
     backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.border,
   },
+  cheer: { alignItems: 'center', justifyContent: 'center' },
   pledgeText: {
     ...Rounded,
     color: Colors.text,
     fontSize: 28,
     fontWeight: '900',
+    textAlign: 'center',
+  },
+  plans: { gap: 8, alignSelf: 'stretch' },
+  planLine: {
+    ...Rounded,
+    color: Colors.textMuted,
+    fontSize: 17,
+    fontWeight: '700',
+    lineHeight: 23,
     textAlign: 'center',
   },
   list: { gap: 12 },

@@ -1,10 +1,9 @@
 # pnpm project settings (pnpm 10+ reads config from here).
 # allowBuilds approves dependencies to run install/build scripts — pnpm blocks
 # them by default. @sentry/cli fetches the sentry-cli binary (source maps),
-# esbuild/unrs-resolver fetch native binaries, expo-superwall verifies the SDK.
+# esbuild/unrs-resolver fetch native binaries.
 allowBuilds:
   '@sentry/cli': true
   esbuild: true
-  expo-superwall: true
   unrs-resolver: true
   fsevents: true

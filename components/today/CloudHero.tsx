@@ -66,7 +66,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
-const RATIO = 852 / 478
+export const HERO_RATIO = 852 / 478
 
 /** Each art set: the flat scene, and the same scene split into layers. */
 const ART: Record<StageArtName, StageArt<ImageSourcePropType>> = {
@@ -166,7 +166,7 @@ export function CloudHero({
   const reduceMotion = useReducedMotion()
   const art = resolveStageArt(STAGE_ART, stageIndex)
   const layered = art.kind === 'layers'
-  const height = width / RATIO
+  const height = width / HERO_RATIO
   // Squash, stretch and the shadow's narrowing all pivot on the contact point.
   const place = art.kind === 'layers' ? art.cloud : INTERIM_CLOUD
   const contactOrigin = {
