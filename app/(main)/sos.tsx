@@ -16,9 +16,9 @@
  * out (F13: the acceptance approach in iCanQuit beat avoidance-based advice).
  */
 import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
-import { Breather } from '@/components/sos/Breather'
+import { CloudAtSea } from '@/components/sos/CloudAtSea'
+import { useIsFocused } from '@react-navigation/native'
 import { CalmLines, type CalmLine } from '@/components/sos/CalmLines'
-import { CravingSea } from '@/components/sos/CravingSea'
 import { HeaderPill } from '@/components/sheet/HeaderPill'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
@@ -106,12 +106,11 @@ export default function Sos() {
   const [step, setStep] = useState<'trigger' | 'try'>('trigger')
   const toTry = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => void (toTry.current && clearTimeout(toTry.current)), [])
+  const isFocused = useIsFocused()
   const reduceMotion = useReducedMotion()
   const reading = useScreenReader()
   const { height, fontScale } = useWindowDimensions()
   const hero = heroSize(height)
-  // The water starts under the cloud, over the foot of the ring.
-  const water = hero + 56 - 78
   const planned = trigger ? plans[trigger] : undefined
   // Their plan first, then what worked last time.
   const firsts = [planned, worked].filter((t): t is Tactic => !!t)
@@ -255,16 +254,11 @@ export default function Sos() {
       }
     >
       <View style={styles.scene}>
-        <View style={[styles.sea, { top: water }]}>
-          <CravingSea
-            part="back"
-            progress={progress}
-          />
-        </View>
-        <Breather
+        <CloudAtSea
           size={hero}
           progress={progress}
-          top={
+          active={isFocused}
+          timer={
             <Text
               style={[styles.timer, TABULAR, hero < 150 && styles.timerSmall]}
               maxFontSizeMultiplier={1.2}
@@ -276,14 +270,6 @@ export default function Sos() {
             >
               {finished ? 'Done' : formatCountdown(remaining)}
             </Text>
-          }
-          front={
-            <View style={[styles.sea, styles.wide, { top: water }]}>
-              <CravingSea
-                part="front"
-                progress={progress}
-              />
-            </View>
           }
         />
 
@@ -386,10 +372,8 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: 'column-reverse', alignItems: 'stretch' },
   main: { flex: 1 },
   body: { paddingBottom: 0, flexGrow: 1 },
-  scene: { marginHorizontal: -20, flexGrow: 1 },
-  sea: { ...StyleSheet.absoluteFillObject },
-  // Inside the breather, which is as wide as the screen; tall enough to cover the ring's foot.
-  wide: { bottom: -4 },
+  // Clips the waves at the screen's edges.
+  scene: { marginHorizontal: -20, flexGrow: 1, overflow: 'hidden' },
   // Words under the water, the strip down by the thumb, open space between.
   under: {
     flexGrow: 1,
