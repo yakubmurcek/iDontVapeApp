@@ -59,6 +59,8 @@ export const ANALYTICS_EVENTS = {
   helpActionTapped: 'help_action_tapped',
   /** A source link there; props: item id. */
   helpSourceOpened: 'help_source_opened',
+  /** "Write to Jakub" tapped; props: source (settings / slip). Never the message. */
+  supportEmailTapped: 'support_email_tapped',
   breathingStarted: 'breathing_started',
   breathingCompleted: 'breathing_completed',
   cravingResisted: 'craving_resisted',

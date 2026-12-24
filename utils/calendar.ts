@@ -11,6 +11,13 @@ export function monthWeeks(year: number, month: number, firstWeekday = 0): (Date
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7))
 }
 
+/** Whole days between two dates on the calendar, whatever the time of day. */
+export function calendarDaysBetween(from: Date, to: Date): number {
+  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  // Rounded: a day with a clock change is 23 or 25 hours long.
+  return Math.round((midnight(to) - midnight(from)) / 86_400_000)
+}
+
 /** `day`'s date with `time`'s time of day, so moving the start date keeps the hour. */
 export function withTimeOf(day: Date, time: Date): Date {
   return new Date(
