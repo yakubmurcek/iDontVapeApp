@@ -34,7 +34,7 @@
  * renders (day 1 → day 90) arrive; then they go into `STAGE_ART`, split into
  * layers by the script (a stage without layers shows its flat picture).
  */
-import { CloudBody } from '@/components/cloud/CloudBody'
+import { CLOUD_BODIES, CloudBody } from '@/components/cloud/CloudBody'
 import { CloudFace } from '@/components/cloud/CloudFace'
 import { SPARKLE_PATH, useCloudFx } from '@/components/cloud/CloudFx'
 import { useGaze } from '@/components/cloud/gaze'
@@ -52,6 +52,8 @@ import {
   type StageArt,
   type StageArtName,
 } from '@/utils/cloudArt'
+import { useDaylight } from '@/hooks/useDaylight'
+import type { Light } from '@/utils/daylight'
 import type { Fidget } from '@/utils/cloudLife'
 import type { StarSpec } from '@/utils/dailyLoop'
 import { HERO_SOFT, heightOf } from '@/utils/softBody'
@@ -89,12 +91,20 @@ import Animated, {
 
 export const HERO_RATIO = 852 / 478
 
+/** The interim scene in each light (scripts/make-daylight-art.py). */
+const BACKDROPS: Record<Light, ImageSourcePropType> = {
+  dawn: require('@/assets/images/cloud/scene-backdrop-dawn.png'),
+  day: require('@/assets/images/cloud/scene-backdrop-day.png'),
+  dusk: require('@/assets/images/cloud/scene-backdrop-dusk.png'),
+  night: require('@/assets/images/cloud/scene-backdrop-night.png'),
+}
+
 /** Each art set: the flat scene, and the same scene split into layers. */
 const ART: Record<StageArtName, StageArt<ImageSourcePropType>> = {
   interim: {
     flat: require('@/assets/images/cloud/scene-interim.png'),
-    body: require('@/assets/images/cloud/cloud-body-blank.png'),
-    backdrop: require('@/assets/images/cloud/scene-backdrop.png'),
+    body: CLOUD_BODIES.dusk,
+    backdrop: BACKDROPS.dusk,
     shadow: require('@/assets/images/cloud/cloud-shadow.png'),
     cloud: INTERIM_CLOUD,
   },
@@ -191,7 +201,10 @@ export function CloudHero({
 }) {
   const active = useIsFocused() && activeProp
   const reduceMotion = useReducedMotion()
+  const light = useDaylight()
   const art = resolveStageArt(STAGE_ART, stageIndex)
+  /** The interim art comes in every light; a stage's own render only as painted. */
+  const interim = art.kind === 'layers' && art.backdrop === BACKDROPS.dusk
   const layered = art.kind === 'layers'
   const height = width / HERO_RATIO
   // Squash, stretch and the shadow's narrowing all pivot on the contact point.
@@ -552,11 +565,12 @@ export function CloudHero({
   })
   // Stars sit deeper than the cloud and fade out early: behind the glass cards
   // they would read as stray dots on the text.
+  const starlight = light === 'day' ? 0.75 : 1
   const starDepth = useAnimatedStyle(() => {
     const y = scrollY ? scrollY.value : 0
     return {
       transform: [{ translateY: y * 0.6 }],
-      opacity: interpolate(y, [0, height * 0.45], [1, 0], Extrapolation.CLAMP),
+      opacity: interpolate(y, [0, height * 0.45], [starlight, 0], Extrapolation.CLAMP),
     }
   })
 
@@ -585,7 +599,7 @@ export function CloudHero({
       {art.kind === 'layers' ? (
         <>
           <Image
-            source={art.backdrop}
+            source={interim ? BACKDROPS[light] : art.backdrop}
             style={[StyleSheet.absoluteFill, { width, height }]}
             resizeMode="cover"
           />
@@ -605,7 +619,7 @@ export function CloudHero({
             style={[StyleSheet.absoluteFill, contactOrigin, cloudStyle]}
           >
             <CloudBody
-              source={art.body}
+              source={interim ? CLOUD_BODIES[light] : art.body}
               width={width}
               soft={soft}
               still={reduceMotion}
@@ -653,17 +667,20 @@ export function CloudHero({
         style={[StyleSheet.absoluteFill, starDepth]}
         pointerEvents="none"
       >
-        {stars.map((s) => (
-          <Star
-            key={s.key}
-            spec={s}
-            width={width}
-            height={height}
-            still={reduceMotion}
-            arriving={arriving.includes(s.key)}
-            haptic={arriving[0] === s.key}
-          />
-        ))}
+        {/* By day only the newest are bright enough to see. */}
+        {stars.map((s) =>
+          light === 'day' && s.far ? null : (
+            <Star
+              key={s.key}
+              spec={s}
+              width={width}
+              height={height}
+              still={reduceMotion}
+              arriving={arriving.includes(s.key)}
+              haptic={arriving[0] === s.key}
+            />
+          ),
+        )}
       </Animated.View>
     </Animated.View>
   )
@@ -723,7 +740,7 @@ const Star = memo(function Star({
   }, [arriving, flight, haptic, pop, still])
 
   useEffect(() => {
-    if (still) return
+    if (still || spec.far) return
     // A slow, shallow twinkle, offset per star so the sky never pulses in
     // unison; it never dims far enough to look like a painted dot.
     glow.value = withDelay(
@@ -733,7 +750,7 @@ const Star = memo(function Star({
         -1,
       ),
     )
-  }, [bright, glow, spec.index, still])
+  }, [bright, glow, spec.far, spec.index, still])
 
   const style = useAnimatedStyle(() => {
     const t = flight.value
@@ -750,6 +767,27 @@ const Star = memo(function Star({
       ],
     }
   })
+
+  if (spec.far) {
+    const dot = bright ? 3 : 2.5
+    return (
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.star,
+          {
+            left: x - dot / 2,
+            top: y - dot / 2,
+            width: dot,
+            height: dot,
+            borderRadius: dot,
+            backgroundColor: STAR_LOOK[spec.kind].fill,
+            opacity: 0.55,
+          },
+        ]}
+      />
+    )
+  }
 
   // The box is HALO x the star, so the soft glow drawn around it has room.
   const box = spec.size * HALO

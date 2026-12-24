@@ -25,10 +25,19 @@ import {
   warp,
 } from '@/utils/softBody'
 
+import { useDaylight } from '@/hooks/useDaylight'
+import type { Light } from '@/utils/daylight'
+
 import { ART_SIZE, FACE_PLACE } from './faceShapes'
 import type { SoftBody } from './useSoftBody'
 
-const BODY = require('@/assets/images/cloud/cloud-body-blank.png')
+/** The faceless cloud in each light (scripts/make-daylight-art.py). */
+export const CLOUD_BODIES: Record<Light, ImageSourcePropType> = {
+  dawn: require('@/assets/images/cloud/cloud-body-dawn.png'),
+  day: require('@/assets/images/cloud/cloud-body-day.png'),
+  dusk: require('@/assets/images/cloud/cloud-body-blank.png'),
+  night: require('@/assets/images/cloud/cloud-body-night.png'),
+}
 const LIGHT = require('@/assets/images/cloud/cloud-light.png')
 const GLOW = require('@/assets/images/cloud/cloud-glow.png')
 /** Room around the art in the halo picture (scripts/make-cloud-extras.py). */
@@ -39,14 +48,14 @@ const FACE_V = heightOf(FACE_PLACE.leftEye.y + 14)
 const LIGHT_V = heightOf(165)
 
 export function CloudBody({
-  source = BODY,
+  source: fixed,
   width,
   soft,
   still,
   glow,
   children,
 }: {
-  /** The faceless cloud, in the art's shape. */
+  /** The faceless cloud, in the art's shape; by default the one for the light outside. */
   source?: ImageSourcePropType
   /** Width of the whole art box in points. */
   width: number
@@ -57,6 +66,8 @@ export function CloudBody({
   /** The face. */
   children?: React.ReactNode
 }) {
+  const light = useDaylight()
+  const source = fixed ?? CLOUD_BODIES[light]
   const scale = width / ART_SIZE.width
   const height = ART_SIZE.height * scale
   const rows = useMemo(() => bodyRows(scale, PixelRatio.get()), [scale])
@@ -80,7 +91,7 @@ export function CloudBody({
       transform: [{ translateX: w.dx * scale }, { translateY: -w.dy * scale }, { scaleX: w.sx }],
     }
   })
-  const light = useAnimatedStyle(() => {
+  const shimmer = useAnimatedStyle(() => {
     const p = pose.value
     const w = warp(LIGHT_V, p, limits)
     return {
@@ -140,7 +151,7 @@ export function CloudBody({
           {still ? null : (
             <Animated.Image
               source={LIGHT}
-              style={[styles.layer, box, light]}
+              style={[styles.layer, box, shimmer]}
             />
           )}
           <Animated.View

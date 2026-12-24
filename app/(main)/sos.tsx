@@ -24,9 +24,10 @@ import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Orb, OrbStrip, OrbTile } from '@/components/ui/OrbTile'
 import { PressableScale } from '@/components/ui/PressableScale'
-import { Colors, Night, Rounded, TABULAR } from '@/constants/Colors'
+import { Colors, Rounded, TABULAR } from '@/constants/Colors'
 import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
 import { useScreenReader } from '@/hooks/useScreenReader'
+import { useSky } from '@/hooks/useDaylight'
 import { useNow } from '@/hooks/useQuit'
 import {
   CRAVING_TRIGGERS,
@@ -107,6 +108,7 @@ export default function Sos() {
   const toTry = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => void (toTry.current && clearTimeout(toTry.current)), [])
   const isFocused = useIsFocused()
+  const sky = useSky()
   const reduceMotion = useReducedMotion()
   const reading = useScreenReader()
   const { height, fontScale } = useWindowDimensions()
@@ -134,7 +136,7 @@ export default function Sos() {
       id: 'time',
       text: finished
         ? 'Fifteen minutes. The urge has most likely passed.'
-        : 'Most cravings pass within minutes. Stay with this for 15.',
+        : 'Most cravings pass within minutes.\nStay with this for 15.',
       extra: CRAVING_SOURCE ? (
         <SourceLink
           stage={CRAVING_SOURCE}
@@ -274,7 +276,7 @@ export default function Sos() {
         />
 
         <LinearGradient
-          colors={[Night.deep, Night.bottom]}
+          colors={[sky.deep, sky.bottom]}
           style={styles.under}
         >
           <CalmLines

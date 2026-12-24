@@ -126,9 +126,20 @@ describe('stars', () => {
   it('keep their positions as the sky fills, and are capped', () => {
     const few = starField({ closedDays: 2, cravingsBeaten: 1 })
     const more = starField({ closedDays: 5, cravingsBeaten: 4 })
-    for (const s of few) expect(more.find((m) => m.key === s.key)).toEqual(s)
+    for (const s of few) expect(more.find((m) => m.key === s.key)).toMatchObject({ x: s.x, y: s.y })
     const full = starField({ closedDays: 500, cravingsBeaten: 500 })
     expect(full).toHaveLength(STAR_CAP_PER_KIND * 2)
+  })
+
+  it('sparkle only while they are new, and none is lost', () => {
+    const near = (days: number, cravings: number) =>
+      starField({ closedDays: days, cravingsBeaten: cravings })
+        .filter((s) => !s.far)
+        .map((s) => s.key)
+    expect(near(1, 0)).toEqual(['d0'])
+    expect(near(13, 7)).toEqual(['d11', 'd12', 'c6'])
+    expect(near(500, 500)).toEqual(['d18', 'd19', 'c19'])
+    expect(starField({ closedDays: 13, cravingsBeaten: 7 })).toHaveLength(20)
   })
 })
 

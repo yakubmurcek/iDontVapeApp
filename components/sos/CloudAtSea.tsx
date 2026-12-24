@@ -15,6 +15,7 @@
 import { CloudBuddy } from '@/components/cloud/CloudBuddy'
 import { Ring } from '@/components/today/Ring'
 import { Colors, Night, Rounded } from '@/constants/Colors'
+import { useSky } from '@/hooks/useDaylight'
 import { mixHex, seaCalm } from '@/utils/sos'
 import {
   breathFill,
@@ -25,7 +26,7 @@ import {
   surfaceY,
 } from '@/utils/swell'
 import * as Haptics from 'expo-haptics'
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Animated, {
   Easing,
@@ -67,7 +68,7 @@ const CALMEST = 0.28
 const LEAD_IN_S = 1.5
 const DROP_DELAY_MS = 380
 const DROP_MS = 520
-/** A hop back up through a dropped frame or a paused app never jumps the wave. */
+/** The longest step of the clock, so a dropped frame or a paused app never jumps the wave. */
 const MAX_STEP_MS = 64
 
 const landHaptic = () =>
@@ -85,6 +86,7 @@ interface CloudAtSeaProps {
 
 export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaProps) {
   const still = useReducedMotion()
+  const sky = useSky()
   const { width } = useWindowDimensions()
   const [inhaling, setInhaling] = useState(false)
 
@@ -119,8 +121,10 @@ export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaP
   const phase = useDerivedValue(() => (still ? Math.PI : breathPhase(clock.value)))
 
   // ----- Landing -----
+  /** From inside the ring, where the sheet does not cut it off. */
+  const drop = water - cloudH + sink
   /** Points above the water; negative = pushed under. */
-  const fall = useSharedValue(still ? 0 : water + cloudH)
+  const fall = useSharedValue(still ? 0 : drop)
   const squash = useSharedValue(0)
   const splash = useSharedValue(0)
   /** Everything the cloud pushes on: foam, rings, the dip of the sea. */
@@ -152,7 +156,7 @@ export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaP
         withTiming(0, { duration: DROP_MS, easing: Easing.in(Easing.quad) }, (done) => {
           if (done) runOnJS(landHaptic)()
         }),
-        withTiming(-cloudH * 0.2, { duration: 150, easing: Easing.out(Easing.quad) }),
+        withTiming(-cloudH * 0.12, { duration: 140, easing: Easing.out(Easing.quad) }),
         withSpring(0, { stiffness: 42, damping: 4.6, mass: 1 }),
       ),
     )
@@ -178,6 +182,8 @@ export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaP
   const ride = useAnimatedStyle(() => {
     const air = Math.min(1, Math.max(0, fall.value) / 60)
     return {
+      // Fades in at the top of its fall.
+      opacity: still ? 1 : Math.min(1, Math.max(0, (drop - fall.value) / (drop * 0.12))),
       transform: [
         { translateX: drift.value },
         { translateY: surfaceY(under.value, amp) + sink - fall.value },
@@ -252,8 +258,6 @@ export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaP
         <Glow />
       </Animated.View>
 
-      <View style={[styles.timer, { top: stage * 0.13 }]}>{timer}</View>
-
       <Animated.View style={[styles.cloud, { top: water - cloudH }, ride]}>
         <Animated.View style={[styles.foot, breathe]}>
           <CloudBuddy
@@ -265,6 +269,14 @@ export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaP
           />
         </Animated.View>
       </Animated.View>
+
+      {/* Over the cloud, which falls past it. */}
+      <View
+        pointerEvents="none"
+        style={[styles.timer, { top: stage * 0.13 }]}
+      >
+        {timer}
+      </View>
 
       <Water style={{ top: water }}>
         <Wave
@@ -305,14 +317,14 @@ export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaP
         ))}
       </Animated.View>
 
-      <Water style={{ top: water + 34 }}>
+      <Water style={{ top: water + 42 }}>
         <Wave
           clock={clock}
           width={width}
           length={Math.round(width * 1.1)}
           amp={amp * 0.55}
           seconds={7.5}
-          top={Night.deep}
+          top={sky.deep}
         />
       </Water>
 
@@ -336,6 +348,11 @@ function Water({ style, children }: { style: { top: number }; children: React.Re
       {children}
     </View>
   )
+}
+
+/** A gradient's own name: on the web every picture on the page shares one namespace. */
+function useSvgId() {
+  return `sea${useId().replace(/[^a-zA-Z0-9]/g, '')}`
 }
 
 /** Drawn this far below the still-water line; the rest is one flat colour. */
@@ -371,8 +388,7 @@ function Wave({ width, length, amp, top, bottom, shine, phase, clock, seconds = 
     return { transform: [{ translateX: -length * (turns - Math.floor(turns)) }] }
   })
   const deep = mid + BODY
-  // One name per wave, or they would share the first one's colours.
-  const fill = `wave-${top}-${bottom ?? ''}`.replace(/#/g, '')
+  const fill = useSvgId()
   return (
     <>
       <Animated.View style={[{ marginTop: -mid, width: span }, move]}>
@@ -434,6 +450,7 @@ function Wave({ width, length, amp, top, bottom, shine, phase, clock, seconds = 
 
 /** The soft light around the cloud; it swells with the breath. */
 function Glow() {
+  const id = useSvgId()
   return (
     <Svg
       width="100%"
@@ -442,7 +459,7 @@ function Glow() {
     >
       <Defs>
         <RadialGradient
-          id="breath"
+          id={id}
           cx="50%"
           cy="50%"
           r="50%"
@@ -468,7 +485,7 @@ function Glow() {
         cx="50"
         cy="50"
         r="50"
-        fill="url(#breath)"
+        fill={`url(#${id})`}
       />
     </Svg>
   )
@@ -477,6 +494,7 @@ function Glow() {
 /** Where the cloud meets the water: a bright rim of foam and its light below. */
 function Foam({ width }: { width: number }) {
   const w = width * 1.16
+  const id = useSvgId()
   return (
     <Svg
       width={w}
@@ -487,7 +505,7 @@ function Foam({ width }: { width: number }) {
     >
       <Defs>
         <RadialGradient
-          id="foamLight"
+          id={id}
           cx="50%"
           cy="50%"
           r="50%"
@@ -509,7 +527,7 @@ function Foam({ width }: { width: number }) {
         cy="22"
         rx="96"
         ry="17"
-        fill="url(#foamLight)"
+        fill={`url(#${id})`}
       />
     </Svg>
   )
@@ -533,10 +551,23 @@ function SplashRing({
       transform: [{ scale: 0.75 + (late ? 0.55 : 0.8) * out }],
     }
   })
+  const height = width * 0.2
   return (
-    <Animated.View
-      style={[styles.ring, { width, height: width * 0.16, marginTop: -width * 0.08 }, style]}
-    />
+    <Animated.View style={[styles.ring, { marginTop: -height / 2 }, style]}>
+      <Svg
+        width={width}
+        height={height}
+      >
+        {/* The near half: the far one is behind the cloud. */}
+        <Path
+          d={`M2 ${height / 2}A${width / 2 - 2} ${height / 2 - 2} 0 0 0 ${width - 2} ${height / 2}`}
+          stroke="#FFFFFF"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          fill="none"
+        />
+      </Svg>
+    </Animated.View>
   )
 }
 
@@ -614,12 +645,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   foam: { marginTop: -16 },
-  ring: {
-    position: 'absolute',
-    borderRadius: 999,
-    borderWidth: 2.5,
-    borderColor: '#FFFFFF',
-  },
+  ring: { position: 'absolute' },
   drop: { position: 'absolute', backgroundColor: '#FFE3F0' },
   label: { ...Rounded, color: Colors.text, fontSize: 22, fontWeight: '900', marginTop: 24 },
 })

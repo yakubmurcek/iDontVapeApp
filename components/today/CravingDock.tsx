@@ -5,6 +5,7 @@
  */
 import { PressableScale } from '@/components/ui/PressableScale'
 import { Night, Rounded, TABULAR } from '@/constants/Colors'
+import { useSky } from '@/hooks/useDaylight'
 import { useNow } from '@/hooks/useQuit'
 import { useSosStore } from '@/store/sosStore'
 import { formatCountdown, sosRemainingMs } from '@/utils/sos'
@@ -24,6 +25,7 @@ interface CravingDockProps {
 }
 
 export function CravingDock({ onPress, bottomInset, onHeight }: CravingDockProps) {
+  const sky = useSky()
   const startedAt = useSosStore((s) => s.startedAt)
   const end = useSosStore((s) => s.end)
   // A countdown nobody answered ends by itself, so the button goes back to normal.
@@ -39,7 +41,7 @@ export function CravingDock({ onPress, bottomInset, onHeight }: CravingDockProps
       onLayout={(e) => onHeight(e.nativeEvent.layout.height)}
     >
       <LinearGradient
-        colors={[`${Night.bottom}00`, Night.bottom]}
+        colors={[`${sky.bottom}00`, sky.bottom]}
         locations={[0, 0.3]}
         style={StyleSheet.absoluteFill}
         pointerEvents="none"

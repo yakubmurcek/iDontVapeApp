@@ -3,7 +3,8 @@
  * settings): a grab bar, a title with a close button, and a scroll body.
  */
 import { Sky } from '@/components/ui/Sky'
-import { Colors, Night, Rounded } from '@/constants/Colors'
+import { Colors, Rounded } from '@/constants/Colors'
+import { useSky } from '@/hooks/useDaylight'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import { X } from 'lucide-react-native'
@@ -48,6 +49,7 @@ export function SheetScreen({
   const close = onClose ?? (() => (router.canGoBack() ? router.back() : router.replace('/(main)')))
   const Body = scroll ? ScrollView : View
   const insets = useSafeAreaInsets()
+  const sky = useSky()
   // Without a footer the list runs under the home bar and fades out there.
   const underHomeBar = scroll && !footer
   // The fade would sit on the keyboard's top edge and hide the field being typed in.
@@ -129,7 +131,7 @@ export function SheetScreen({
           // Content fades out at the bottom edge instead of a hard cut.
           <LinearGradient
             pointerEvents="none"
-            colors={[`${Night.bottom}00`, Night.bottom]}
+            colors={[`${sky.bottom}00`, sky.bottom]}
             style={[styles.fade, { height: 28 + insets.bottom }]}
           />
         ) : null}

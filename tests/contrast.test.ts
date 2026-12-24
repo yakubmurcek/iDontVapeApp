@@ -1,5 +1,6 @@
 /** Small text stays readable (WCAG AA, 4.5:1) on every sky colour, bare and on a card. */
 import { Colors, Night } from '../constants/Colors'
+import { SKIES } from '../constants/Skies'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('react-native', () => ({ Platform: { select: (o: { default: unknown }) => o.default } }))
@@ -21,9 +22,11 @@ const contrast = (text: string, bg: Rgb) =>
   (luminance(over(text, bg)) + 0.05) / (luminance(bg) + 0.05)
 
 describe('text contrast', () => {
-  const skies = [Night.skyTop, Night.sky, Night.skyLow, Night.ground, Night.bottom]
-  for (const sky of skies) {
-    it(`is at least 4.5:1 on ${sky}`, () => {
+  const skies = Object.entries(SKIES).flatMap(([light, c]) =>
+    [c.top, c.sky, c.low, c.ground, c.bottom, c.deep].map((sky) => [light, sky]),
+  )
+  for (const [light, sky] of skies) {
+    it(`is at least 4.5:1 on ${light} ${sky}`, () => {
       for (const bg of [hex(sky), over(Colors.surface, hex(sky))]) {
         for (const text of [Colors.textFaint, Colors.textMuted, Night.textFaint, Night.textMuted])
           expect(contrast(text, bg)).toBeGreaterThanOrEqual(4.5)
