@@ -6,8 +6,8 @@
  * VoiceOver, never touchable, and off under Reduce Motion.
  */
 import { Night, Rounded } from '@/constants/Colors'
-import { type FxKind, type FxSpec, fxFor } from '@/utils/cloudLife'
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type FxKind, type FxSpec, fxFor, underCeiling } from '@/utils/cloudLife'
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import Animated, {
   Easing,
@@ -22,7 +22,7 @@ import Svg, { Path } from 'react-native-svg'
 const PUFF = require('@/assets/images/cloud/cloud-puff.png')
 const PUFF_SHAPE = 106 / 168
 const VAPOR = require('@/assets/images/cloud/cloud-vapor.png')
-/** Never more than this many at once, however fast someone taps. */
+/** Never more than this many at once in a layer, however fast someone taps. */
 const MOST = 18
 const SPARKS = [Night.lilac, '#FFF4D6', Night.pink, Night.mint] as const
 
@@ -34,64 +34,90 @@ const HEART_PATH =
 const HEART_SHINE = 'M5 8.2C5 6.7 6 5.6 7.4 5.5'
 
 type Flying = FxSpec & { id: number }
+type Listener = (fresh: Flying[]) => void
 export type PlayFx = (kind: FxKind, count?: number, side?: number) => void
 
+/** `snug`: no room above the cloud, so nothing rises far over it. */
 export function useCloudFx(
   size: number,
   still: boolean,
+  snug = false,
 ): { play: PlayFx; behind: React.ReactNode; front: React.ReactNode } {
-  const [flying, setFlying] = useState<Flying[]>([])
+  // The layers keep their own state, so a puff never re-renders the cloud.
+  const layers = useRef(new Set<Listener>()).current
   const nextId = useRef(0)
-  const mounted = useRef(true)
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-
   const play = useCallback<PlayFx>(
     (kind, count = 1, side = 1) => {
-      if (still || !mounted.current) return
+      if (still) return
       const fresh = fxFor(kind, count, Math.random, side).map((f) => ({
-        ...f,
+        ...(snug ? underCeiling(f) : f),
         id: nextId.current++,
       }))
-      setFlying((all) => [...all, ...fresh].slice(-MOST))
+      layers.forEach((add) => add(fresh))
     },
-    [still],
+    [layers, snug, still],
   )
-  const done = useCallback((id: number) => {
-    if (mounted.current) setFlying((all) => all.filter((f) => f.id !== id))
-  }, [])
-
   return useMemo(() => {
-    const layer = (behind: boolean) => {
-      const mine = flying.filter((f) => f.behind === behind)
-      if (mine.length === 0) return null
-      return (
-        <View
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {mine.map((f) => (
-            <Flier
-              key={f.id}
-              fx={f}
-              size={size}
-              onDone={done}
-            />
-          ))}
-        </View>
-      )
-    }
+    const layer = (isBehind: boolean) => (
+      <FxLayer
+        layers={layers}
+        behind={isBehind}
+        size={size}
+      />
+    )
     return { play, behind: layer(true), front: layer(false) }
-  }, [done, flying, play, size])
+  }, [layers, play, size])
 }
 
-function Flier({ fx, size, onDone }: { fx: Flying; size: number; onDone: (id: number) => void }) {
+/** What flies behind the cloud, or in front of it. */
+function FxLayer({
+  layers,
+  behind,
+  size,
+}: {
+  layers: Set<Listener>
+  behind: boolean
+  size: number
+}) {
+  const [flying, setFlying] = useState<Flying[]>([])
+  useEffect(() => {
+    const add: Listener = (fresh) => {
+      const mine = fresh.filter((f) => f.behind === behind)
+      if (mine.length > 0) setFlying((all) => [...all, ...mine].slice(-MOST))
+    }
+    layers.add(add)
+    return () => void layers.delete(add)
+  }, [behind, layers])
+  const done = useCallback((id: number) => setFlying((all) => all.filter((f) => f.id !== id)), [])
+  if (flying.length === 0) return null
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {flying.map((f) => (
+        <Flier
+          key={f.id}
+          fx={f}
+          size={size}
+          onDone={done}
+        />
+      ))}
+    </View>
+  )
+}
+
+const Flier = memo(function Flier({
+  fx,
+  size,
+  onDone,
+}: {
+  fx: Flying
+  size: number
+  onDone: (id: number) => void
+}) {
   const t = useSharedValue(0)
   const { id, delay, ms } = fx
   useEffect(() => {
@@ -146,7 +172,7 @@ function Flier({ fx, size, onDone }: { fx: Flying; size: number; onDone: (id: nu
       />
     </Animated.View>
   )
-}
+})
 
 function Glyph({ kind, id, size }: { kind: FxKind; id: number; size: number }) {
   if (kind === 'puff') {

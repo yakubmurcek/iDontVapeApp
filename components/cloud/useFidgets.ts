@@ -6,7 +6,12 @@
 import { type Fidget, fidgetDelay, pickFidget } from '@/utils/cloudLife'
 import { useEffect, useRef } from 'react'
 
-export function useFidgets(on: boolean, busy: () => boolean, run: (f: Fidget) => void) {
+export function useFidgets(
+  on: boolean,
+  busy: () => boolean,
+  run: (f: Fidget) => void,
+  snug = false,
+) {
   const latest = useRef({ busy, run })
   latest.current = { busy, run }
   const last = useRef<Fidget | null>(null)
@@ -16,7 +21,7 @@ export function useFidgets(on: boolean, busy: () => boolean, run: (f: Fidget) =>
     const next = () => {
       timer = setTimeout(() => {
         if (!latest.current.busy()) {
-          last.current = pickFidget(last.current, Math.random)
+          last.current = pickFidget(last.current, Math.random, snug)
           latest.current.run(last.current)
         }
         next()
@@ -24,5 +29,5 @@ export function useFidgets(on: boolean, busy: () => boolean, run: (f: Fidget) =>
     }
     next()
     return () => clearTimeout(timer)
-  }, [on])
+  }, [on, snug])
 }

@@ -4,7 +4,7 @@
  * a moment. Watching never claims the touch, so scrolling and buttons are
  * untouched. Nothing about a touch is stored or sent anywhere.
  */
-import { type RefObject, useEffect } from 'react'
+import { type RefObject, useEffect, useMemo } from 'react'
 import type { GestureResponderEvent, View } from 'react-native'
 import {
   type SharedValue,
@@ -71,5 +71,5 @@ export function useGaze(ref: RefObject<View | null>, on: boolean): Look {
       y.value = withSpring(0)
     }
   }, [on, ref, x, y])
-  return { x, y }
+  return useMemo(() => ({ x, y }), [x, y])
 }

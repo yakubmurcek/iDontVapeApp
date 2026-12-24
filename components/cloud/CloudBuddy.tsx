@@ -13,6 +13,7 @@
  *
  * Reduce Motion: the cloud stands still; only its face changes.
  */
+import { useIsFocused } from '@react-navigation/native'
 import * as Haptics from 'expo-haptics'
 import React, {
   forwardRef,
@@ -78,11 +79,13 @@ export interface CloudBuddyHandle {
 
 type Step = readonly [CloudMood | null, number]
 
-/** Moods it plays about in. Not after a slip ('soft') and not asleep. */
+/** Moods it plays about in, and bounces in with. Not after a slip ('soft') and not asleep. */
 const PLAYFUL: readonly CloudMood[] = ['calm', 'happy', 'excited', 'proud']
 /** Dropping in: how long after the screen opens, and how long the fall takes. */
 const ARRIVE_DELAY_MS = 160
 const ARRIVE_MS = 330
+/** From mounting until the drop-in has settled: a cheer or a wiggle waits for it. */
+const SETTLED_MS = ARRIVE_DELAY_MS + ARRIVE_MS + 160
 /** From the start of a hop to its first touchdown, after its own delay. */
 const HOP_RISE_MS = 230
 const HOP_FALL_MS = 210
@@ -111,11 +114,8 @@ export const CloudBuddy = forwardRef<
     lively?: boolean
     /** Falls into place when it first shows. Off where the screen brings it in. */
     dropsIn?: boolean
-    /**
-     * On screen. False (a screen under another in a stack) rests its loops
-     * and timers; the cloud stays as it is.
-     */
-    active?: boolean
+    /** Little room around it (it peeks out of a window): nothing flies far. */
+    snug?: boolean
     accessibilityLabel?: string
   }
 >(function CloudBuddy(
@@ -127,14 +127,17 @@ export const CloudBuddy = forwardRef<
     float: floatProp = true,
     lively = true,
     dropsIn = true,
-    active = true,
+    snug = false,
     accessibilityLabel = 'Your cloud',
   },
   ref,
 ) {
+  // Covered by another screen or a sheet, its loops and timers rest.
+  const active = useIsFocused()
   const float = floatProp && active
   const still = useReducedMotion()
-  const drops = lively && dropsIn && !still
+  /** Decided once, as it mounts. */
+  const [drops] = useState(() => lively && dropsIn && !still && PLAYFUL.includes(mood))
   const height = (size * CROP.height) / CROP.width
   const scale = size / CROP.width
   const root = useRef<View>(null)
@@ -157,7 +160,7 @@ export const CloudBuddy = forwardRef<
   )
   const soft = useSoftBody({ limits: FREE_SOFT, active, still, rise, tilt, look: look.x })
   const { pokeAt, sway } = soft
-  const { play: fx, behind, front } = useCloudFx(size, still)
+  const { play: fx, behind, front } = useCloudFx(size, still, snug)
   const land = useCallback(() => fx('puff', 7), [fx])
   /** Lights up the halo and lets it fade. */
   const shine = useCallback(
@@ -262,15 +265,23 @@ export const CloudBuddy = forwardRef<
 
   // Dropping in: it falls the last bit, squashes and sheds a few puffs.
   // Once, when it first shows; coming back to a screen finds it in place.
+  const settledAt = useRef(0)
+  const waiting = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => void (waiting.current && clearTimeout(waiting.current)), [])
+  /** Runs a big move now, or once it has landed. */
+  const whenDown = useCallback((move: () => void) => {
+    if (waiting.current) clearTimeout(waiting.current)
+    const wait = settledAt.current - Date.now()
+    if (wait > 0) waiting.current = setTimeout(move, wait)
+    else move()
+  }, [])
   const landed = useCallback(() => {
     squish(0.7)
     fx('puff', 7)
   }, [fx, squish])
   useEffect(() => {
-    if (!drops) {
-      arrived.value = 1
-      return
-    }
+    if (!drops) return
+    settledAt.current = Date.now() + SETTLED_MS
     arrived.value = withDelay(
       ARRIVE_DELAY_MS,
       withTiming(1, { duration: ARRIVE_MS, easing: Easing.in(Easing.quad) }, (finished) => {
@@ -408,19 +419,21 @@ export const CloudBuddy = forwardRef<
     ref,
     () => ({
       feel: (m, ms = 1400) => play([[m, ms]]),
-      cheer: (m = 'excited') => {
-        play([[m, 1600]])
-        squish(1)
-        hop(size * 0.16, 90, true)
-        rock(1, 0.6)
-        shine(1000)
-        fx('spark', 9)
-      },
-      wiggle: (m = 'happy') => {
-        play([[m, 1500]])
-        rock(3)
-        shine(500)
-      },
+      cheer: (m = 'excited') =>
+        whenDown(() => {
+          play([[m, 1600]])
+          squish(1)
+          hop(size * 0.16, 90, true)
+          rock(1, 0.6)
+          shine(1000)
+          fx('spark', 9)
+        }),
+      wiggle: (m = 'happy') =>
+        whenDown(() => {
+          play([[m, 1500]])
+          rock(3)
+          shine(500)
+        }),
       nod: (m) => {
         if (m) play([[m, 1400]])
         if (still) return
@@ -450,13 +463,14 @@ export const CloudBuddy = forwardRef<
       },
       fidget,
     }),
-    [fidget, fx, hop, play, pop, rock, shine, size, squish, still, tilt],
+    [fidget, fx, hop, play, pop, rock, shine, size, squish, still, tilt, whenDown],
   )
 
   useFidgets(
     lively && active && !still && PLAYFUL.includes(mood),
     () => held.current || Date.now() < busyUntil.current,
     fidget,
+    snug,
   )
 
   const body = useAnimatedStyle(() => ({

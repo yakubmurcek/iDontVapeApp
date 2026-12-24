@@ -24,7 +24,7 @@
  * Its body is soft (components/cloud/CloudBody.tsx, within HERO_SOFT), it looks
  * at your finger, fidgets by itself, lights up from behind when it is happy, and
  * is startled when the list is pulled down.
- * Off screen (`active` false, a sheet on top) its loops and face timers rest.
+ * Off screen (another screen or a sheet on top, or `active` false) its loops and face timers rest.
  * With Reduce Motion the cloud stays still (stars still land, haptics stay).
  *
  * The stage picture is keyed to the highest TOTAL vape-free days ever
@@ -44,6 +44,7 @@ import { useSoftBody } from '@/components/cloud/useSoftBody'
 import type { CloudMood } from '@/components/cloud/faceShapes'
 import { Night } from '@/constants/Colors'
 import {
+  CLOUD_MOTION,
   CLOUD_REACH,
   INTERIM_CLOUD,
   resolveStageArt,
@@ -54,8 +55,9 @@ import {
 import type { Fidget } from '@/utils/cloudLife'
 import type { StarSpec } from '@/utils/dailyLoop'
 import { HERO_SOFT, heightOf } from '@/utils/softBody'
+import { useIsFocused } from '@react-navigation/native'
 import * as Haptics from 'expo-haptics'
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react'
 import {
   AppState,
   type GestureResponderEvent,
@@ -108,16 +110,16 @@ const FLOAT_HALF_MS = 1750
 /** Breathing runs a little slower than the float, so they never lock in step. */
 const BREATH_HALF_MS = 2300
 /** Squash and stretch, each way from rest (2.5% peak to peak). */
-const BREATH_AMOUNT = 0.0125
+const BREATH_AMOUNT = CLOUD_MOTION.breath
 /**
  * A boing (tap, star landing): how much a full squash widens and flattens the
  * cloud, and how much a full hop stretches it. Squash never goes below rest, so
  * the cloud is never narrower than its breath: a narrower cloud would uncover
  * the filled-in hole in the backdrop (scripts/cut-cloud-layers.py).
  */
-const SQUASH_WIDEN = 0.035
+const SQUASH_WIDEN = CLOUD_MOTION.squashWiden
 const SQUASH_FLATTEN = 0.08
-const HOP_STRETCH = 0.025
+const HOP_STRETCH = CLOUD_MOTION.hopStretch
 /**
  * How high a full hop goes from rest. It shrinks as the float rises, so the
  * cloud never lifts more than 10 pt: the cut-out art was only checked up to
@@ -169,7 +171,8 @@ export function CloudHero({
   stageIndex = 0,
   mood = 'calm',
   cheerKey = 0,
-  active = true,
+  active: activeProp = true,
+  dragging,
 }: {
   width: number
   scrollY?: SharedValue<number>
@@ -181,9 +184,12 @@ export function CloudHero({
   mood?: CloudMood
   /** Bump it to make the cloud cheer (the user just committed to today). */
   cheerKey?: number
-  /** False while the screen is covered: loops and face timers rest. */
+  /** False while something in its own screen covers it. A screen or sheet on top it sees itself. */
   active?: boolean
+  /** A finger is dragging the list: only then does a pull startle it. */
+  dragging?: SharedValue<boolean>
 }) {
+  const active = useIsFocused() && activeProp
   const reduceMotion = useReducedMotion()
   const art = resolveStageArt(STAGE_ART, stageIndex)
   const layered = art.kind === 'layers'
@@ -493,11 +499,11 @@ export function CloudHero({
   )
   const reacts = layered && !reduceMotion
   useAnimatedReaction(
-    () => reacts && !!scrollY && scrollY.value < -PULL_PT,
+    () => reacts && !!dragging?.value && !!scrollY && scrollY.value < -PULL_PT,
     (pulled, before) => {
       if (before !== null && pulled !== before) runOnJS(onPull)(pulled)
     },
-    [reacts, scrollY, onPull],
+    [dragging, reacts, scrollY, onPull],
   )
 
   const sceneStyle = useAnimatedStyle(() => ({
@@ -663,7 +669,7 @@ export function CloudHero({
   )
 }
 
-function Star({
+const Star = memo(function Star({
   spec,
   width,
   height,
@@ -797,7 +803,7 @@ function Star({
       </Svg>
     </Animated.View>
   )
-}
+})
 
 const styles = StyleSheet.create({
   star: { position: 'absolute' },

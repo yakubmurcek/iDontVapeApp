@@ -143,7 +143,7 @@ export default function Slip() {
           <CloudBuddy
             ref={cloud}
             size={130}
-            mood={plan ? 'happy' : 'calm'}
+            mood={plan ? 'happy' : 'soft'}
             style={styles.cloud}
           />
           <Text style={styles.doneTitle}>Your new run starts now.</Text>

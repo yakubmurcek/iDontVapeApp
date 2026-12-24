@@ -7,9 +7,12 @@
 export const FIDGETS = ['hop', 'blow', 'lean', 'stretch', 'hum'] as const
 export type Fidget = (typeof FIDGETS)[number]
 
-/** Any fidget but the last one, so it never repeats itself. */
-export function pickFidget(last: Fidget | null, random: () => number): Fidget {
-  const choices = FIDGETS.filter((f) => f !== last)
+/**
+ * Any fidget but the last one, so it never repeats itself. `snug`: there is no
+ * room around it, so it blows no cloudlet.
+ */
+export function pickFidget(last: Fidget | null, random: () => number, snug = false): Fidget {
+  const choices = FIDGETS.filter((f) => f !== last && !(snug && f === 'blow'))
   return choices[Math.min(choices.length - 1, Math.floor(random() * choices.length))]
 }
 
@@ -51,6 +54,14 @@ export interface FxSpec {
 
 /** The cloud's height as a share of its width (BODY box, utils/softBody.ts). */
 const TALL = 300 / 474
+
+/** How far above the cloud a snug one's effects may reach (12 pt over CloudPeek's). */
+const SNUG_OVER = 0.1
+
+/** The same thing, stopping short of a ceiling just above the cloud. */
+export function underCeiling(f: FxSpec): FxSpec {
+  return { ...f, dy: Math.max(f.dy, Math.min(0, f.size / 2 - SNUG_OVER - f.y)) }
+}
 
 /** The specs for one burst. `side` (-1 or 1) is the way a `blow` goes. */
 export function fxFor(kind: FxKind, count: number, random: () => number, side = 1): FxSpec[] {

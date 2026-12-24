@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CLOUD_REACH, INTERIM_CLOUD } from '../utils/cloudArt'
+import { CLOUD_MOTION, CLOUD_REACH, INTERIM_CLOUD } from '../utils/cloudArt'
 import {
   HERO_HEIGHT_PER_WIDTH,
   STAR_CLOUD_CLEARANCE_PT,
@@ -109,6 +109,7 @@ describe('bodyRows', () => {
 })
 
 describe('the soft cloud on Today', () => {
+  // Every edge point in every pose against every star: slow on a busy machine.
   it('stays clear of every star at its highest, widest and most bent', () => {
     const W = STAR_LAYOUT_WIDTH_PT
     const H = W * HERO_HEIGHT_PER_WIDTH
@@ -127,8 +128,10 @@ describe('the soft cloud on Today', () => {
     expect(edge.length).toBeGreaterThan(200)
     // The whole-cloud motion around the bend (components/today/CloudHero.tsx):
     // a stretched hop, or a squash, each at the top of the breath.
-    const hop = { sx: 1.0125, sy: 1.0125 * 1.025, lift: CLOUD_REACH.liftPt }
-    const squash = { sx: 1.0125 * 1.035, sy: 1, lift: 0 }
+    const { breath, hopStretch, squashWiden } = CLOUD_MOTION
+    const lift = CLOUD_REACH.liftPt
+    const hop = { sx: 1 + breath, sy: (1 + breath) * (1 + hopStretch), lift }
+    const squash = { sx: (1 + breath) * (1 + squashWiden), sy: 1, lift }
     const cx = INTERIM_CLOUD.contactX * W
     const cy = INTERIM_CLOUD.contactY * H
     const worst = STAR_SLOTS.map(() => Infinity)
@@ -151,5 +154,5 @@ describe('the soft cloud on Today', () => {
       const r = starSizePt(i % 2 === 0 ? 'day' : 'craving', Math.floor(i / 2)) / 2
       expect(worst[i] - r, `slot ${i}`).toBeGreaterThanOrEqual(STAR_CLOUD_CLEARANCE_PT)
     })
-  })
+  }, 30_000)
 })

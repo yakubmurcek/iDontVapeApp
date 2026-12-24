@@ -42,9 +42,9 @@ export const FREE_SOFT: SoftLimits = {
 }
 
 /**
- * In the Today scene: the bend stays inside CLOUD_REACH (utils/cloudArt.ts), so
- * it never touches a star, and a row never gets narrower, which would uncover
- * the filled-in hole behind the cloud (tests/softBody.test.ts checks the stars).
+ * In the Today scene: small enough that no pose comes near an earned star
+ * (tests/softBody.test.ts checks every slot), and a row never gets narrower,
+ * which would uncover the filled-in hole behind the cloud.
  */
 export const HERO_SOFT: SoftLimits = {
   wave: 0.6,

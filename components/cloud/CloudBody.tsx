@@ -7,7 +7,7 @@
  *
  * With `still` (Reduce Motion) it is the plain picture.
  */
-import React, { useMemo, useState } from 'react'
+import React, { memo, useCallback, useMemo, useState } from 'react'
 import { Image, type ImageSourcePropType, PixelRatio, StyleSheet, View } from 'react-native'
 import Animated, {
   type SharedValue,
@@ -20,6 +20,7 @@ import {
   type BodyRow,
   bodyRows,
   heightOf,
+  type SoftLimits,
   type SoftPose,
   warp,
 } from '@/utils/softBody'
@@ -60,6 +61,7 @@ export function CloudBody({
   const height = ART_SIZE.height * scale
   const rows = useMemo(() => bodyRows(scale, PixelRatio.get()), [scale])
   const [shown, setShown] = useState(false)
+  const show = useCallback(() => setShown(true), [])
   const { bend, drag, limits, phase, poke, pokeSide, pokeV } = soft
 
   const pose = useDerivedValue<SoftPose>(() => ({
@@ -79,11 +81,12 @@ export function CloudBody({
     }
   })
   const light = useAnimatedStyle(() => {
-    const w = warp(LIGHT_V, pose.value, limits)
+    const p = pose.value
+    const w = warp(LIGHT_V, p, limits)
     return {
-      opacity: 0.4 + 0.35 * Math.sin(pose.value.phase),
+      opacity: 0.4 + 0.35 * Math.sin(p.phase),
       transform: [
-        { translateX: (w.dx + 26 * Math.sin(pose.value.phase - 0.9)) * scale },
+        { translateX: (w.dx + 26 * Math.sin(p.phase - 0.9)) * scale },
         { translateY: -w.dy * scale },
       ],
     }
@@ -112,7 +115,7 @@ export function CloudBody({
         <Image
           source={source}
           style={box}
-          onLoadEnd={() => setShown(true)}
+          onLoadEnd={show}
         />
       ) : (
         rows.map((row, i) => (
@@ -121,11 +124,11 @@ export function CloudBody({
             source={source}
             row={row}
             pose={pose}
-            soft={soft}
+            limits={limits}
             width={width}
             height={height}
             // The first row's picture stands for all of them: they share it.
-            onLoadEnd={i === 0 ? () => setShown(true) : undefined}
+            onLoadEnd={i === 0 ? show : undefined}
           />
         ))
       )}
@@ -156,12 +159,15 @@ export function CloudBody({
   )
 }
 
-/** A slice of the picture that shifts, widens and stretches with its height. */
-function Row({
+/**
+ * A slice of the picture that shifts, widens and stretches with its height.
+ * Memoized: there are up to two dozen, and none changes with the face.
+ */
+const Row = memo(function Row({
   source,
   row,
   pose,
-  soft,
+  limits,
   width,
   height,
   onLoadEnd,
@@ -169,18 +175,19 @@ function Row({
   source: ImageSourcePropType
   row: BodyRow
   pose: Readonly<SharedValue<SoftPose>>
-  soft: SoftBody
+  limits: SoftLimits
   width: number
   height: number
   onLoadEnd?: () => void
 }) {
   const scale = width / ART_SIZE.width
-  const { limits } = soft
   const topV = heightOf(row.top / scale)
   const bottomV = heightOf((row.top + row.height) / scale)
   const style = useAnimatedStyle(() => {
-    const a = warp(topV, pose.value, limits)
-    const b = warp(bottomV, pose.value, limits)
+    // Read once: on the first run (JS side) each read waits for the UI thread.
+    const p = pose.value
+    const a = warp(topV, p, limits)
+    const b = warp(bottomV, p, limits)
     return {
       transform: [
         { translateX: ((a.dx + b.dx) / 2) * scale },
@@ -211,7 +218,7 @@ function Row({
       />
     </Animated.View>
   )
-}
+})
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', left: 0, top: 0 },

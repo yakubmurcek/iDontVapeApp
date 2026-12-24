@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { aimAt, FIDGETS, fidgetDelay, fxFor, type FxKind, pickFidget } from '../utils/cloudLife'
+import {
+  aimAt,
+  FIDGETS,
+  fidgetDelay,
+  fxFor,
+  type FxKind,
+  pickFidget,
+  underCeiling,
+} from '../utils/cloudLife'
 
 /** A fixed list of "random" numbers, repeated. */
 const rolls = (...n: number[]) => {
@@ -19,6 +27,10 @@ describe('fidgets', () => {
     const seen = new Set<string>()
     for (let r = 0; r < 1; r += 0.05) seen.add(pickFidget(null, () => r))
     expect(seen.size).toBe(FIDGETS.length)
+  })
+
+  it('blow nothing where there is no room', () => {
+    for (let r = 0; r < 1; r += 0.05) expect(pickFidget(null, () => r, true)).not.toBe('blow')
   })
 
   it('leave quiet time between them', () => {
@@ -53,6 +65,19 @@ describe('fxFor', () => {
         for (const n of [f.x, f.y, f.dx, f.dy, f.turn]) expect(Number.isFinite(n)).toBe(true)
         expect(f.size).toBeGreaterThan(0.05)
         expect(f.ms).toBeGreaterThan(300)
+      }
+    }
+  })
+
+  it('stays under the ceiling of a snug cloud', () => {
+    for (const kind of ['heart', 'spark'] as const) {
+      const free = fxFor(kind, 10, rolls(0, 0.3, 0.7, 0.99))
+      expect(Math.min(...free.map((f) => f.y + f.dy - f.size / 2))).toBeLessThan(-0.15)
+      for (const f of free) {
+        const g = underCeiling(f)
+        expect(g.y + g.dy - g.size / 2).toBeGreaterThanOrEqual(-0.1 - 1e-9)
+        // Stops short, but is never pushed down by it.
+        expect(g.dy).toBeLessThanOrEqual(Math.max(0, f.dy))
       }
     }
   })

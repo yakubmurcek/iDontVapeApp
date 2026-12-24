@@ -27,8 +27,8 @@ const SIZE = 118
 /** How much of the cloud shows above the edge, in points. */
 const SHOWN = 58
 const RISE_DELAY_MS = 380
-/** Room above the cloud for what flies off it (hearts, sparkles). */
-const HEADROOM = 44
+/** Room above the cloud for a hop and what flies off it. The sheet clips above. */
+const HEADROOM = 24
 const SIDE = 16
 /** One small overshoot: it must never leave the card and show its underside. */
 const UP = { stiffness: 140, damping: 13, mass: 1 }
@@ -66,6 +66,7 @@ export function CloudPeek({ mood = 'calm', line }: { mood?: CloudMood; line: str
             mood={mood}
             float={false}
             dropsIn={false}
+            snug
             onPress={duck}
           />
         </Animated.View>

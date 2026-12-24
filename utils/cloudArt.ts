@@ -63,12 +63,19 @@ export type StageArtName = (typeof STAGE_ART_NAMES)[number]
 
 /**
  * How far the cloud's motion can carry it from rest (components/today/
- * CloudHero.tsx): up to 10 pt of lift, its height stretched up to 7% (breath
- * plus a hop) and its width widened up to 8% (breath plus a squash), both from
- * the contact point. Earned stars keep clear of every pose inside this
+ * CloudHero.tsx): up to 10 pt of lift, its height stretched up to 7% and its
+ * width widened up to 8%, both from the contact point. The whole-cloud motion
+ * (CLOUD_MOTION) uses about half of the stretch and the widening; the rest is
+ * room for its soft body, which tests/softBody.test.ts holds clear of the stars. Earned stars keep clear of every pose inside this
  * (scripts/layout-stars.py); CloudHero clamps its motion to it.
  */
 export const CLOUD_REACH = { liftPt: 10, stretch: 1.07, widen: 1.08 } as const
+
+/**
+ * The Today cloud's whole-body motion, as shares of its size: breathing (each
+ * way from rest), how much a full squash widens it and a full hop stretches it.
+ */
+export const CLOUD_MOTION = { breath: 0.0125, squashWiden: 0.035, hopStretch: 0.025 } as const
 
 /** The interim cut's placement, as scripts/cut-cloud-layers.py printed it. */
 export const INTERIM_CLOUD: CloudPlacement = {

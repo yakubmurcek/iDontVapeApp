@@ -80,7 +80,7 @@ function StageCloud({ reached }: { reached: boolean }) {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   scroll: { flexGrow: 0 },
-  body: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 40 },
+  body: { paddingHorizontal: 24, paddingTop: 40, paddingBottom: 40 },
   pill: {
     flexShrink: 1,
     borderRadius: 999,
