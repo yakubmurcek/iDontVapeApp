@@ -9,7 +9,6 @@ from the faceless cloud art, so they match it:
                    GLOW_PAD art pixels of room around the art on every side
   cloud-puff.png   a tiny pale cloud, the one it blows
   cloud-vapor.png  a soft round puff, for what it kicks up when it lands
-  cloud-far.png    a blurred cloud in the colours of the painted sky, far behind
 
   python3 -m venv /tmp/cutenv && /tmp/cutenv/bin/pip install numpy opencv-python-headless pillow
   /tmp/cutenv/bin/python scripts/make-cloud-extras.py
@@ -83,13 +82,6 @@ def main() -> None:
     lit = np.clip(0.5 - 0.35 * px - 0.5 * py, 0, 1)[..., None]
     ball = np.array([0.66, 0.64, 0.95]) * (1 - lit) + np.array([1.0, 0.9, 0.97]) * lit
     save(f'{args.out_dir}/cloud-vapor.png', ball, 1 - smoothstep((np.hypot(px, py) - 0.55) / 0.42))
-
-    room = 40
-    far = cv2.copyMakeBorder(a, room, room, room, room, cv2.BORDER_CONSTANT, value=0)
-    far = cv2.GaussianBlur(far, (0, 0), 9)
-    down = np.linspace(0, 1, far.shape[0])[:, None, None]
-    sky = np.array([0.93, 0.72, 0.92]) * (1 - down) + np.array([0.62, 0.52, 0.88]) * down
-    save(f'{args.out_dir}/cloud-far.png', np.broadcast_to(sky, (*far.shape, 3)), far)
 
 
 if __name__ == '__main__':

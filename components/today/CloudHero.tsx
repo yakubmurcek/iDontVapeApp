@@ -23,7 +23,7 @@
  * (`cheerKey`). Its face wakes up when the app opens and glances about.
  * Its body is soft (components/cloud/CloudBody.tsx, within HERO_SOFT), it looks
  * at your finger, fidgets by itself, lights up from behind when it is happy, and
- * is startled when the list is pulled down. Two small far clouds drift past.
+ * is startled when the list is pulled down.
  * Off screen (`active` false, a sheet on top) its loops and face timers rest.
  * With Reduce Motion the cloud stays still (stars still land, haptics stay).
  *
@@ -583,12 +583,6 @@ export function CloudHero({
             style={[StyleSheet.absoluteFill, { width, height }]}
             resizeMode="cover"
           />
-          <FarClouds
-            width={width}
-            height={height}
-            active={active}
-            still={reduceMotion}
-          />
           <Animated.View
             pointerEvents="none"
             style={[StyleSheet.absoluteFill, contactOrigin, shadowStyle]}
@@ -666,83 +660,6 @@ export function CloudHero({
         ))}
       </Animated.View>
     </Animated.View>
-  )
-}
-
-/**
- * Two small clouds far behind, crossing slowly on their own lanes. They fade in
- * and out at the ends, so they never pop at an edge.
- */
-const FAR = [
-  { y: 0.02, size: 0.34, ms: 64_000, from: 0.12, opacity: 0.42 },
-  { y: 0.24, size: 0.24, ms: 91_000, from: 0.7, opacity: 0.36 },
-] as const
-const FAR_ART = require('@/assets/images/cloud/cloud-far.png')
-const FAR_SHAPE = 186 / 248
-
-function FarClouds(props: { width: number; height: number; active: boolean; still: boolean }) {
-  return (
-    <View
-      style={StyleSheet.absoluteFill}
-      pointerEvents="none"
-    >
-      {FAR.map((lane) => (
-        <FarCloud
-          key={lane.y}
-          lane={lane}
-          {...props}
-        />
-      ))}
-    </View>
-  )
-}
-
-function FarCloud({
-  lane,
-  width,
-  height,
-  active,
-  still,
-}: {
-  lane: (typeof FAR)[number]
-  width: number
-  height: number
-  active: boolean
-  still: boolean
-}) {
-  const t = useSharedValue<number>(lane.from)
-  useEffect(() => {
-    if (still || !active) return
-    const from = t.value % 1
-    t.value = from
-    t.value = withRepeat(withTiming(from + 1, { duration: lane.ms, easing: Easing.linear }), -1)
-    return () => cancelAnimation(t)
-  }, [active, lane.ms, still, t])
-  const size = lane.size * width
-  const style = useAnimatedStyle(() => {
-    const p = t.value % 1
-    return {
-      opacity: lane.opacity * Math.min(1, Math.sin(Math.PI * p) * 3),
-      transform: [
-        { translateX: p * (width - size) },
-        { translateY: Math.sin(p * Math.PI * 6) * 3 },
-      ],
-    }
-  })
-  return (
-    <Animated.Image
-      source={FAR_ART}
-      style={[
-        {
-          position: 'absolute',
-          left: 0,
-          top: lane.y * height,
-          width: size,
-          height: size * FAR_SHAPE,
-        },
-        style,
-      ]}
-    />
   )
 }
 
