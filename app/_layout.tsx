@@ -5,6 +5,7 @@
 import { AnalyticsConsentPrompt } from '@/components/AnalyticsConsentPrompt'
 import { touchWatch } from '@/components/cloud/gaze'
 import { SubscriptionTracker } from '@/components/SubscriptionTracker'
+import { FrameMeterTemp } from '@/components/FrameMeterTemp'
 import { Colors } from '@/constants/Colors'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useSubscriptionStore } from '@/store/subscriptionStore'
@@ -180,6 +181,7 @@ function RootLayout() {
           style={styles.container}
           {...touchWatch}
         >
+          <FrameMeterTemp path={pathname} />
           <StatusBar style="light" />
           <Stack
             screenOptions={{
