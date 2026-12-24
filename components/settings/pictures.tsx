@@ -1,0 +1,172 @@
+/**
+ * Small pictures drawn from the person's own settings, so the Settings screen
+ * shows their quit at a glance: the day they started, what a week cost, the
+ * hours cravings hit, and what they planned to do. Decoration only: the tile
+ * around each one speaks its value.
+ */
+import { Orb } from '@/components/ui/OrbTile'
+import { Colors, Night, Rounded } from '@/constants/Colors'
+import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
+import type { CravingTrigger, Tactic } from '@/store/logsStore'
+import { currencySymbol } from '@/utils/quit'
+import React from 'react'
+import { StyleSheet, Text, View } from 'react-native'
+import Svg, { Circle, Path } from 'react-native-svg'
+
+const SIZE = 52
+
+/** A page torn off a calendar. */
+export function CalendarPage({ date }: { date: Date }) {
+  return (
+    <View style={styles.page}>
+      <View style={styles.pageTop}>
+        <Text
+          style={styles.month}
+          allowFontScaling={false}
+          numberOfLines={1}
+        >
+          {date.toLocaleDateString(undefined, { month: 'short' })}
+        </Text>
+      </View>
+      <Text
+        style={styles.dayNumber}
+        allowFontScaling={false}
+      >
+        {date.getDate()}
+      </Text>
+    </View>
+  )
+}
+
+/** A coin in their currency, with one behind it. */
+export function Coins({ currency, locale }: { currency: string; locale?: string }) {
+  const symbol = currencySymbol(currency, locale)
+  return (
+    <View style={styles.coins}>
+      <View style={[styles.coin, styles.coinBack]} />
+      <View style={styles.coin}>
+        <Text
+          style={[styles.symbol, symbol.length > 1 && styles.symbolSmall]}
+          allowFontScaling={false}
+          numberOfLines={1}
+        >
+          {symbol}
+        </Text>
+      </View>
+    </View>
+  )
+}
+
+/** A 24-hour dial, midnight on top; the craving hours glow. No window = the whole ring, dim. */
+export function DayDial({ start, end }: { start?: number; end?: number }) {
+  const r = 21
+  const c = SIZE / 2
+  const at = (hour: number) => {
+    const a = (hour / 24) * 2 * Math.PI - Math.PI / 2
+    return { x: c + r * Math.cos(a), y: c + r * Math.sin(a) }
+  }
+  let arc: string | null = null
+  if (start !== undefined && end !== undefined) {
+    const a = at(start)
+    const b = at(end)
+    const hours = (end - start + 24) % 24
+    arc = `M${a.x} ${a.y}A${r} ${r} 0 ${hours > 12 ? 1 : 0} 1 ${b.x} ${b.y}`
+  }
+  return (
+    <Svg
+      width={SIZE}
+      height={SIZE}
+    >
+      <Circle
+        cx={c}
+        cy={c}
+        r={r}
+        stroke={arc ? Night.track : Night.lilacStrong}
+        strokeWidth={8}
+        fill="none"
+      />
+      {arc ? (
+        <Path
+          d={arc}
+          stroke={Night.pink}
+          strokeWidth={8}
+          strokeLinecap="round"
+          fill="none"
+        />
+      ) : null}
+      {[0, 6, 12, 18].map((h) => {
+        const a = (h / 24) * 2 * Math.PI - Math.PI / 2
+        return (
+          <Circle
+            key={h}
+            cx={c + 11 * Math.cos(a)}
+            cy={c + 11 * Math.sin(a)}
+            r={1.5}
+            fill={Night.textFaint}
+          />
+        )
+      })}
+    </Svg>
+  )
+}
+
+/** What sets it off, overlapped by what they'll do about it. */
+export function PlanPair({ trigger, tactic }: { trigger: CravingTrigger; tactic?: Tactic }) {
+  return (
+    <View style={styles.pair}>
+      <Orb
+        art={TRIGGER_ART[trigger]}
+        size={46}
+      />
+      {tactic ? (
+        <View style={styles.second}>
+          <Orb
+            art={TACTIC_ART[tactic]}
+            size={46}
+            on
+          />
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  page: {
+    width: 48,
+    height: SIZE,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: Colors.text,
+    alignItems: 'center',
+  },
+  pageTop: {
+    alignSelf: 'stretch',
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Night.pink,
+  },
+  month: { ...Rounded, color: Night.onLilac, fontSize: 11, fontWeight: '800' },
+  dayNumber: {
+    ...Rounded,
+    color: Night.onLilac,
+    fontSize: 23,
+    lineHeight: 32,
+    fontWeight: '900',
+  },
+  coins: { width: 62, height: SIZE, justifyContent: 'center' },
+  coin: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Night.peach,
+  },
+  coinBack: { position: 'absolute', left: 14, opacity: 0.4 },
+  symbol: { ...Rounded, color: Night.onLilac, fontSize: 24, fontWeight: '900' },
+  symbolSmall: { fontSize: 16 },
+  pair: { flexDirection: 'row', alignItems: 'center', height: SIZE },
+  second: { marginLeft: -12 },
+})

@@ -9,14 +9,15 @@
  *   per craving beaten.
  * - One quiet stat line: money not spent, cravings beaten.
  * - The Today card: commit, today's step, close the day.
- * - The "I'm craving" button.
- * - The stage card: the stage the user is in now and the next one.
+ * - The stage card: the stage the user is in now and how far the next one is.
+ * - "I'm craving" is pinned to the bottom edge, so it never needs a scroll.
  *
  * The paywall gate (mounted in the group layout) renders its blur here; this
  * is the one route a locked user may sit on.
  */
 import { GateOverlay } from '@/components/GateOverlay'
 import { CloudHero } from '@/components/today/CloudHero'
+import { CravingDock } from '@/components/today/CravingDock'
 import { StageCard } from '@/components/today/StageCard'
 import { TodayCard } from '@/components/today/TodayCard'
 import { PressableScale } from '@/components/ui/PressableScale'
@@ -41,7 +42,7 @@ import {
 import { useIsFocused } from '@react-navigation/native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
-import { BarChart3, Gift, Settings, Wind } from 'lucide-react-native'
+import { BarChart3, Gift, Settings } from 'lucide-react-native'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Animated, {
@@ -76,6 +77,7 @@ export default function Today() {
   const [cheerKey, setCheerKey] = useState(0)
   const { width } = useWindowDimensions()
   const insets = useSafeAreaInsets()
+  const [dockHeight, setDockHeight] = useState(128)
 
   const runHours = quit.currentRunMs / MS_PER_HOUR
   const stage = currentStage(runHours)
@@ -194,7 +196,10 @@ export default function Today() {
           importantForAccessibility={isLocked ? 'no-hide-descendants' : 'auto'}
         >
           <Animated.ScrollView
-            contentContainerStyle={[styles.scroll, { paddingTop: insets.top }]}
+            contentContainerStyle={[
+              styles.scroll,
+              { paddingTop: insets.top, paddingBottom: dockHeight },
+            ]}
             showsVerticalScrollIndicator={false}
             onScroll={onScroll}
             scrollEventThrottle={16}
@@ -311,32 +316,6 @@ export default function Today() {
             </Animated.View>
 
             <Animated.View entering={enter(4)}>
-              <PressableScale
-                onPress={() => router.push('/(main)/sos')}
-                haptic="medium"
-                scaleTo={0.95}
-                accessibilityRole="button"
-                accessibilityLabel="I'm craving"
-                accessibilityHint="Opens a 15 minute plan to ride out the craving"
-                style={styles.cravingShadow}
-              >
-                <LinearGradient
-                  colors={[Night.lilac, '#F3D9F2']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.craving}
-                >
-                  <Wind
-                    size={24}
-                    color={Night.onLilac}
-                    strokeWidth={2.4}
-                  />
-                  <Text style={styles.cravingText}>I&apos;m craving</Text>
-                </LinearGradient>
-              </PressableScale>
-            </Animated.View>
-
-            <Animated.View entering={enter(5)}>
               <StageCard
                 stage={stage ?? upcoming}
                 reached={Boolean(stage)}
@@ -345,6 +324,7 @@ export default function Today() {
                     ? {
                         stage: upcoming,
                         in: formatStageTime(Math.max(0, upcoming.hours - runHours)),
+                        progress: (runHours - stage.hours) / (upcoming.hours - stage.hours),
                       }
                     : undefined
                 }
@@ -362,6 +342,11 @@ export default function Today() {
               <Text style={styles.slipText}>I slipped</Text>
             </Pressable>
           </Animated.ScrollView>
+          <CravingDock
+            onPress={() => router.push('/(main)/sos')}
+            bottomInset={insets.bottom}
+            onHeight={setDockHeight}
+          />
         </View>
       </View>
       <LinearGradient
@@ -419,7 +404,7 @@ const styles = StyleSheet.create({
   },
   topActions: { flexDirection: 'row', gap: 4 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  scroll: { paddingHorizontal: 20, paddingBottom: 48 },
+  scroll: { paddingHorizontal: 20 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -452,33 +437,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: -8,
   },
-  todayCard: { marginTop: 16 },
+  todayCard: { marginTop: 24 },
   glass: {
     backgroundColor: Night.glass,
-    borderColor: Night.glassBorder,
-    borderWidth: 1,
     borderRadius: 28,
-    padding: 18,
+    padding: 20,
     marginTop: 14,
   },
-  cravingShadow: {
-    marginTop: 16,
-    borderRadius: 32,
-    shadowColor: Night.lilacStrong,
-    shadowOpacity: 0.55,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 6 },
-  },
-  craving: {
-    minHeight: 64,
-    paddingVertical: 12,
-    borderRadius: 32,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  cravingText: { ...Rounded, color: Night.onLilac, fontSize: 20, fontWeight: '900' },
   slip: { alignSelf: 'center', marginTop: 24, padding: 12 },
   slipText: { ...Rounded, color: Night.textFaint, fontSize: 15, textDecorationLine: 'underline' },
 })

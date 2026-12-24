@@ -2,6 +2,7 @@ import { useLogsStore } from '@/store/logsStore'
 import { useOnboardingStore } from '@/store/onboardingStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { useSettingsStore } from '@/store/settingsStore'
+import { useSosStore } from '@/store/sosStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, flush, reset as resetAnalytics, track } from '@/utils/analytics'
 import { performAppReset } from '@/utils/appResetCore'
@@ -32,6 +33,7 @@ export async function resetAppData(): Promise<void> {
     cancelNotifications: syncNotifications,
     resetAnalytics,
   })
+  useSosStore.getState().end()
   // A wiped user starts onboarding again, and with it a fresh free window;
   // the gate must re-check rather than keep a free-window unlock.
   usePaywallGateStore.getState().relock()

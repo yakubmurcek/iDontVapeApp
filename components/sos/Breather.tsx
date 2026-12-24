@@ -12,6 +12,7 @@ import React, { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import Animated, {
   Easing,
+  cancelAnimation,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -19,6 +20,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated'
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg'
 
 /** Room between the cloud and the time ring. */
 const RING_GAP = 56
@@ -30,9 +32,35 @@ interface BreatherProps {
   size?: number
   /** 0..1: draws a ring around the cloud that fills as time passes. */
   progress?: number
+  /** Shown inside the ring, above the cloud (the time left). */
+  top?: React.ReactNode
+  /** Drawn over the ring's foot and under the words (the front wave). */
+  front?: React.ReactNode
 }
 
-export function Breather({ size = 180, progress }: BreatherProps) {
+/** Lifts and tips the cloud a little, as if it floats on the waves. */
+function Riding({ children }: { children: React.ReactNode }) {
+  const still = useReducedMotion()
+  const swell = useSharedValue(0)
+  useEffect(() => {
+    if (still) return
+    swell.value = withRepeat(
+      withTiming(1, { duration: 2800, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true,
+    )
+    return () => cancelAnimation(swell)
+  }, [still, swell])
+  const ride = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: -7 * swell.value },
+      { rotate: `${still ? 0 : -3 + 6 * swell.value}deg` },
+    ],
+  }))
+  return <Animated.View style={ride}>{children}</Animated.View>
+}
+
+export function Breather({ size = 180, progress, top, front }: BreatherProps) {
   const reduceMotion = useReducedMotion()
   const scale = useSharedValue(0.72)
   const [phase, setPhase] = useState<'in' | 'out'>('in')
@@ -65,17 +93,12 @@ export function Breather({ size = 180, progress }: BreatherProps) {
 
   const circle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
   const glow = useAnimatedStyle(() => ({
-    opacity: 0.12 + 0.3 * ((scale.value - 0.72) / 0.28),
+    opacity: 0.25 + 0.5 * ((scale.value - 0.72) / 0.28),
     transform: [{ scale: scale.value * 1.12 }],
   }))
 
   return (
-    <View
-      style={styles.wrap}
-      accessible
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={phase === 'in' ? 'Breathe in' : 'Breathe out'}
-    >
+    <View style={styles.wrap}>
       <View style={[styles.stage, { width: size + RING_GAP, height: size + RING_GAP }]}>
         {progress !== undefined ? (
           <View style={StyleSheet.absoluteFill}>
@@ -87,19 +110,63 @@ export function Breather({ size = 180, progress }: BreatherProps) {
             />
           </View>
         ) : null}
-        <Animated.View
-          style={[styles.glow, { width: size, height: size, borderRadius: size / 2 }, glow]}
-        />
-        <Animated.View style={circle}>
-          <CloudBuddy
-            size={size * 1.05}
-            mood={phase === 'in' ? 'breatheIn' : 'breatheOut'}
-            float={false}
-            glances={false}
-          />
+        <Animated.View style={[styles.glow, { width: size * 1.3, height: size * 1.3 }, glow]}>
+          <Svg
+            width="100%"
+            height="100%"
+            viewBox="0 0 100 100"
+          >
+            <Defs>
+              <RadialGradient
+                id="breath"
+                cx="50%"
+                cy="50%"
+                r="50%"
+              >
+                <Stop
+                  offset="0"
+                  stopColor={Night.lilac}
+                  stopOpacity={1}
+                />
+                <Stop
+                  offset="0.55"
+                  stopColor={Night.lilacStrong}
+                  stopOpacity={0.55}
+                />
+                <Stop
+                  offset="1"
+                  stopColor={Night.lilacStrong}
+                  stopOpacity={0}
+                />
+              </RadialGradient>
+            </Defs>
+            <Circle
+              cx="50"
+              cy="50"
+              r="50"
+              fill="url(#breath)"
+            />
+          </Svg>
+        </Animated.View>
+        {top ? <View style={styles.top}>{top}</View> : null}
+        <Animated.View style={[top ? { marginTop: size * 0.2 } : null, circle]}>
+          <Riding>
+            <CloudBuddy
+              size={size * 1.05}
+              mood={phase === 'in' ? 'breatheIn' : 'breatheOut'}
+              float={false}
+              glances={false}
+            />
+          </Riding>
         </Animated.View>
       </View>
-      <Text style={styles.label}>{phase === 'in' ? 'Breathe in' : 'Breathe out'}</Text>
+      {front}
+      <Text
+        style={styles.label}
+        accessibilityLiveRegion="polite"
+      >
+        {phase === 'in' ? 'Breathe in' : 'Breathe out'}
+      </Text>
     </View>
   )
 }
@@ -107,6 +174,7 @@ export function Breather({ size = 180, progress }: BreatherProps) {
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center' },
   stage: { alignItems: 'center', justifyContent: 'center' },
-  glow: { position: 'absolute', backgroundColor: Night.lilacStrong },
-  label: { ...Rounded, color: Colors.text, fontSize: 22, fontWeight: '900', marginTop: 14 },
+  top: { position: 'absolute', top: '15%', alignSelf: 'center' },
+  glow: { position: 'absolute' },
+  label: { ...Rounded, color: Colors.text, fontSize: 22, fontWeight: '900', marginTop: 18 },
 })

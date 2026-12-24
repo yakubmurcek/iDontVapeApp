@@ -31,6 +31,8 @@ interface SheetScreenProps {
   onClose?: () => void
   contentStyle?: StyleProp<ViewStyle>
   scroll?: boolean
+  /** A small control beside the close button. */
+  action?: React.ReactNode
 }
 
 export function SheetScreen({
@@ -40,6 +42,7 @@ export function SheetScreen({
   onClose,
   contentStyle,
   scroll = true,
+  action,
 }: SheetScreenProps) {
   const router = useRouter()
   const close = onClose ?? (() => (router.canGoBack() ? router.back() : router.replace('/(main)')))
@@ -76,6 +79,7 @@ export function SheetScreen({
           >
             {title}
           </Text>
+          {action}
           <Pressable
             onPress={close}
             hitSlop={10}
@@ -105,7 +109,13 @@ export function SheetScreen({
             : {})}
         >
           {scroll ? (
-            <Animated.View entering={ENTER}>{children}</Animated.View>
+            <Animated.View
+              entering={ENTER}
+              // Lets a screen stretch to the full height with a flexGrow contentStyle.
+              style={styles.grow}
+            >
+              {children}
+            </Animated.View>
           ) : (
             <Animated.View
               entering={ENTER}
@@ -135,6 +145,7 @@ const ENTER = FadeInDown.delay(120).springify().damping(20).stiffness(180)
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
   flex: { flex: 1 },
+  grow: { flexGrow: 1 },
   grabber: {
     alignSelf: 'center',
     width: 36,
@@ -148,6 +159,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
+    gap: 12,
     paddingTop: 14,
     paddingBottom: 8,
   },

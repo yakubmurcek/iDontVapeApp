@@ -5,7 +5,6 @@
 import { Night, Rounded } from '@/constants/Colors'
 import type { VapingLog } from '@/store/logsStore'
 import { WEEKDAY_LETTERS, checkInForDay, lastSevenDays } from '@/utils/checkins'
-import { Check } from 'lucide-react-native'
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
@@ -30,15 +29,7 @@ export function WeekStrip({ logs, now }: { logs: VapingLog[]; now: Date }) {
           >
             <View
               style={[styles.dot, checked && styles.dotDone, today && !checked && styles.dotToday]}
-            >
-              {checked ? (
-                <Check
-                  size={14}
-                  color={Night.onLilac}
-                  strokeWidth={3.2}
-                />
-              ) : null}
-            </View>
+            />
             <Text style={[styles.letter, today && styles.letterToday]}>
               {WEEKDAY_LETTERS[d.getDay()]}
             </Text>
@@ -50,15 +41,18 @@ export function WeekStrip({ logs, now }: { logs: VapingLog[]; now: Date }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 20,
+    paddingHorizontal: 6,
+  },
   day: { alignItems: 'center', gap: 6 },
   dot: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
     backgroundColor: Night.track,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   dotDone: { backgroundColor: Night.mint },
   dotToday: { borderWidth: 2, borderColor: Night.lilac, backgroundColor: 'transparent' },

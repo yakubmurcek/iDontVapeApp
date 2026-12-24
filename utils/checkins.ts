@@ -115,3 +115,39 @@ export function topTrigger(
   }
   return best
 }
+
+export interface LogSection {
+  key: string
+  /** "Today", "Yesterday", or "Sat, Dec 12" (the year too when it is not this one). */
+  title: string
+  data: VapingLog[]
+}
+
+/** Logs (newest first) grouped by local day, in the same order. */
+export function logsByDay(logs: VapingLog[], now: Date = new Date()): LogSection[] {
+  const sections: LogSection[] = []
+  const today = localDateKey(now)
+  const yesterday = localDateKey(daysBefore(now, 1))
+  for (const log of logs) {
+    const day = new Date(log.timestamp)
+    const key = localDateKey(day)
+    const last = sections[sections.length - 1]
+    if (last?.key === key) {
+      last.data.push(log)
+      continue
+    }
+    const title =
+      key === today
+        ? 'Today'
+        : key === yesterday
+          ? 'Yesterday'
+          : day.toLocaleDateString(undefined, {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+              ...(day.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' as const }),
+            })
+    sections.push({ key, title, data: [log] })
+  }
+  return sections
+}

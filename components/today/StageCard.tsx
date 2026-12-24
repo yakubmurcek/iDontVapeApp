@@ -14,14 +14,14 @@ interface StageCardProps {
   /** false = the stage is still ahead. */
   reached: boolean
   style?: StyleProp<ViewStyle>
-  /** Two lines of text and "Read more"; the full text opens in a sheet. */
+  /** The title only; a tap opens the full text and source in a sheet. */
   compact?: boolean
   /** Compact only: the stage after this one, as "Next in 8 days: …". */
-  next?: { stage: TimelineStage; in: string }
+  next?: { stage: TimelineStage; in: string; /** 0..1 of the way there. */ progress: number }
 }
 
 /**
- * One timeline stage with its source. Compact: two lines, then the next stage
+ * One timeline stage with its source. Compact: the title, then the next stage
  * ("Next in 8 days: Sleep usually settles") or "Read more"; a tap opens the
  * full text in the native stage sheet (app/(main)/stage.tsx). On Today this
  * one card holds both "now" and "next" (the old separate "Next up" bar was a
@@ -62,22 +62,27 @@ export function StageCard({ stage, reached, style, compact = false, next }: Stag
         label={label}
         style={style}
       >
+        {/* The full text and its source open on a tap. */}
         <Text style={[styles.title, Rounded]}>{stage.title}</Text>
-        <Text
-          style={styles.body}
-          numberOfLines={2}
-        >
-          {stage.body}
-        </Text>
         {next ? (
-          <View style={styles.next}>
-            <Text style={[styles.nextWhen, Rounded]}>Next in {next.in}</Text>
-            <Text
-              style={[styles.nextTitle, Rounded]}
-              numberOfLines={1}
-            >
-              {next.stage.title}
-            </Text>
+          <View style={styles.nextBlock}>
+            <View style={styles.track}>
+              <View
+                style={[
+                  styles.fill,
+                  { width: `${Math.min(100, Math.max(4, next.progress * 100))}%` },
+                ]}
+              />
+            </View>
+            <View style={styles.next}>
+              <Text style={[styles.nextWhen, Rounded]}>Next in {next.in}</Text>
+              <Text
+                style={[styles.nextTitle, Rounded]}
+                numberOfLines={1}
+              >
+                {next.stage.title}
+              </Text>
+            </View>
           </View>
         ) : (
           <Text style={[styles.more, Rounded]}>Read more</Text>
@@ -92,11 +97,14 @@ export function SourceLink({
   stage,
   kind = 'stage',
   lines = 1,
+  short = false,
 }: {
   stage: Pick<TimelineStage, 'id' | 'sourceName' | 'sourceUrl'>
   /** Which list the source belongs to, so analytics can tell them apart. */
   kind?: 'stage' | 'help'
   lines?: number
+  /** Only who says it ("HSE"); the link and the spoken name stay the same. */
+  short?: boolean
 }) {
   return (
     <Pressable
@@ -118,7 +126,7 @@ export function SourceLink({
         style={styles.sourceText}
         numberOfLines={lines}
       >
-        {stage.sourceName}
+        {short ? `Source: ${stage.sourceName.split(/[ :]/)[0]}` : stage.sourceName}
       </Text>
     </Pressable>
   )
@@ -130,15 +138,15 @@ const styles = StyleSheet.create({
   source: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
   sourceText: { color: Colors.textFaint, fontSize: 13, flexShrink: 1 },
   more: { color: Colors.accent, fontSize: 15, fontWeight: '800', marginTop: 10 },
-  next: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
+  nextBlock: { marginTop: 14, gap: 12 },
+  track: {
+    height: 8,
+    borderRadius: Radius.pill,
+    backgroundColor: Night.track,
+    overflow: 'hidden',
   },
+  fill: { height: '100%', borderRadius: Radius.pill, backgroundColor: Night.pink },
+  next: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   nextWhen: {
     color: Night.pink,
     fontSize: 13,

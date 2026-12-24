@@ -40,7 +40,8 @@ import { parseTimeString } from '@/utils/notificationPlan'
 import { requestPermissions } from '@/utils/notifications'
 import { syncNotifications } from '@/utils/notificationSync'
 import { onboardingPlanTriggers, onboardingPlans, planSentence } from '@/utils/plans'
-import { MS_PER_DAY, localDateKey } from '@/utils/quit'
+import { lastVapeAt } from '@/utils/calendar'
+import { localDateKey } from '@/utils/quit'
 import * as Haptics from 'expo-haptics'
 import { useNavigation, useRouter } from 'expo-router'
 import { BellRing, Gift, Moon, type LucideIcon } from 'lucide-react-native'
@@ -119,7 +120,7 @@ export default function Commit() {
 
     const draft = useOnboardingStore.getState()
     useUserStore.getState().completeOnboarding({
-      lastVapeAt: new Date(Date.now() - draft.lastVapeDaysAgo * MS_PER_DAY),
+      lastVapeAt: lastVapeAt(draft, new Date()),
       weeklySpend: draft.weeklySpend ?? 0,
       currency: draft.currency ?? deviceCurrency(),
       motivation: draft.motivation,

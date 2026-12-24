@@ -20,8 +20,9 @@ import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { Chip } from '@/components/ui/Chip'
+import { OrbStrip, OrbTile } from '@/components/ui/OrbTile'
 import { Colors, Radius, Rounded, TABULAR } from '@/constants/Colors'
+import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
 import { useQuit } from '@/hooks/useQuit'
 import {
   CRAVING_TRIGGERS,
@@ -32,6 +33,7 @@ import {
   useLogsStore,
 } from '@/store/logsStore'
 import { planPrompt } from '@/utils/plans'
+import { useSosStore } from '@/store/sosStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { lastWorkingTactic } from '@/utils/checkins'
@@ -90,6 +92,7 @@ export default function Slip() {
 
   const save = () => {
     recordSlip({ trigger: trigger ?? undefined, note })
+    useSosStore.getState().end()
     void syncNotifications()
     setSaved(true)
   }
@@ -156,15 +159,11 @@ export default function Slip() {
             ? `Next time ${planPrompt(trigger).replace(/^When /, '')}`
             : "Next time a craving hits, I'll…"}
         </Text>
-        <View
-          style={styles.row}
-          accessibilityRole="radiogroup"
-          accessibilityLabel={trigger ? planPrompt(trigger) : 'Your plan for next time'}
-        >
+        <OrbStrip label={trigger ? planPrompt(trigger) : 'Your plan for next time'}>
           {plans.map((t) => (
-            <Chip
+            <OrbTile
               key={t}
-              kind="radio"
+              art={TACTIC_ART[t]}
               label={tacticChip(t)}
               selected={plan === t}
               onPress={() => {
@@ -174,7 +173,7 @@ export default function Slip() {
               }}
             />
           ))}
-        </View>
+        </OrbStrip>
         <Text style={styles.hint}>
           {trigger
             ? 'It will be on Today tomorrow, and in "I\'m craving" whenever this comes up again.'
@@ -217,10 +216,15 @@ export default function Slip() {
           size={110}
           mood="soft"
         />
-        <Text style={[styles.lead, styles.flex]}>
-          A slip, not a switch. You&apos;re still someone who doesn&apos;t vape. Here is what stays
-          and what restarts.
-        </Text>
+        <View style={styles.flex}>
+          <Text style={styles.leadTitle}>A slip, not a switch.</Text>
+          <Text
+            style={styles.lead}
+            lineBreakStrategyIOS="push-out"
+          >
+            You&apos;re still someone who doesn&apos;t vape. Here is what stays and what restarts.
+          </Text>
+        </View>
       </View>
 
       <View style={styles.compare}>
@@ -247,17 +251,17 @@ export default function Slip() {
       </View>
 
       <Text style={styles.q}>What set it off?</Text>
-      <View style={styles.row}>
+      <OrbStrip label="What set it off?">
         {options.map((t) => (
-          <Chip
+          <OrbTile
             key={t.id}
-            kind="radio"
+            art={TRIGGER_ART[t.id]}
             label={t.label}
             selected={trigger === t.id}
             onPress={() => setTrigger(trigger === t.id ? null : t.id)}
           />
         ))}
-      </View>
+      </OrbStrip>
 
       <Card
         label="One line for future you (optional)"
@@ -279,20 +283,19 @@ export default function Slip() {
 }
 
 const styles = StyleSheet.create({
+  leadTitle: { ...Rounded, color: Colors.text, fontSize: 18, fontWeight: '800', marginBottom: 4 },
   lead: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
   hello: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   flex: { flex: 1 },
   cloud: { alignSelf: 'center', marginBottom: 8 },
   compare: { flexDirection: 'row', gap: 12, marginTop: 20 },
-  box: { flex: 1, borderRadius: Radius.lg, padding: 16, borderWidth: 1 },
-  keep: { backgroundColor: 'rgba(142, 240, 200, 0.12)', borderColor: 'rgba(142, 240, 200, 0.35)' },
-  restart: { backgroundColor: Colors.warmDim, borderColor: 'rgba(255, 201, 168, 0.35)' },
+  box: { flex: 1, borderRadius: Radius.lg, padding: 16 },
+  keep: { backgroundColor: 'rgba(142, 240, 200, 0.12)' },
+  restart: { backgroundColor: Colors.warmDim },
   boxLabel: {
     color: Colors.success,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
     marginBottom: 8,
   },
   boxValue: { ...Rounded, color: Colors.text, fontSize: 21, fontWeight: '900' },
@@ -306,7 +309,6 @@ const styles = StyleSheet.create({
     marginTop: 28,
     marginBottom: 12,
   },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { marginTop: 24 },
   input: { color: Colors.text, fontSize: 16, paddingVertical: 4 },
   done: { paddingTop: 24, gap: 8 },

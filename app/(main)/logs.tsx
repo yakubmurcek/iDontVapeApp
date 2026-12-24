@@ -1,6 +1,6 @@
 /**
- * The log: every check-in, craving beaten and slip, newest first. Long-press
- * an entry to delete it. "I slipped" is always at the bottom.
+ * The log: every check-in, craving beaten and slip, newest first, grouped by
+ * day. Tap an entry to delete it. "I slipped" is always at the bottom.
  */
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
@@ -14,12 +14,20 @@ import {
   useLogsStore,
 } from '@/store/logsStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
-import { relativeTime } from '@/utils/format'
+import { logsByDay } from '@/utils/checkins'
+import { formatClock } from '@/utils/format'
 import { syncNotifications } from '@/utils/notificationSync'
 import { useRouter } from 'expo-router'
-import { CalendarCheck, Flag, RotateCcw, ShieldCheck, type LucideIcon } from 'lucide-react-native'
+import {
+  CalendarCheck,
+  Flag,
+  MoreHorizontal,
+  RotateCcw,
+  ShieldCheck,
+  type LucideIcon,
+} from 'lucide-react-native'
 import React, { useEffect, useMemo } from 'react'
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Alert, Pressable, SectionList, StyleSheet, Text, View } from 'react-native'
 
 function detail(log: VapingLog): string {
   const trigger = log.trigger
@@ -29,7 +37,10 @@ function detail(log: VapingLog): string {
     case 'checkIn': {
       const c = CRAVING_BUCKETS.find((b) => b.id === log.cravings)?.label
       const m = MOODS.find((x) => x.id === log.mood)?.label
-      return [c ? `Cravings ${c}` : null, m ? `Mood ${m.toLowerCase()}` : null]
+      return [
+        c ? (log.cravings === 0 ? 'No cravings' : `Cravings ${c}`) : null,
+        m ? `Mood ${m.toLowerCase()}` : null,
+      ]
         .filter(Boolean)
         .join(' · ')
     }
@@ -55,9 +66,9 @@ function Icon({ type }: { type: VapingLog['entryType'] }) {
   const look = TYPE_LOOK[type] ?? { icon: Flag, color: Night.cloudGrey }
   const Glyph = look.icon
   return (
-    <View style={[styles.icon, { backgroundColor: `${look.color}26` }]}>
+    <View style={styles.icon}>
       <Glyph
-        size={18}
+        size={22}
         color={look.color}
         strokeWidth={2.4}
       />
@@ -71,6 +82,7 @@ export default function Logs() {
   // Daily commitments are a one-tap ritual, not something to review or
   // delete; listing one per day would bury the check-ins and slips.
   const logs = useMemo(() => allLogs.filter((l) => l.entryType !== 'commit'), [allLogs])
+  const sections = useMemo(() => logsByDay(logs), [logs])
   const removeLog = useLogsStore((s) => s.removeLog)
 
   useEffect(() => {
@@ -113,8 +125,17 @@ export default function Logs() {
         />
       }
     >
-      <FlatList
-        data={logs}
+      <SectionList
+        sections={sections}
+        stickySectionHeadersEnabled={false}
+        renderSectionHeader={({ section }) => (
+          <Text
+            style={styles.day}
+            accessibilityRole="header"
+          >
+            {section.title}
+          </Text>
+        )}
         keyExtractor={(l) => l.id}
         contentContainerStyle={styles.list}
         ListEmptyComponent={
@@ -122,30 +143,33 @@ export default function Logs() {
             Nothing yet. Check-ins, cravings you beat and slips show up here.
           </Text>
         }
-        ItemSeparatorComponent={() => <View style={styles.sep} />}
-        renderItem={({ item }) => {
+        renderItem={({ item, section }) => {
           const d = detail(item)
+          const at = new Date(item.timestamp)
+          const time = formatClock(at.getHours(), at.getMinutes())
           return (
             <Pressable
+              onPress={() => confirmDelete(item)}
               onLongPress={() => confirmDelete(item)}
               accessibilityRole="button"
-              accessibilityLabel={`${getLogTitle(item.entryType)}, ${relativeTime(item.timestamp)}${d ? `, ${d}` : ''}`}
-              accessibilityHint="Long press to delete"
-              style={styles.row}
+              accessibilityLabel={`${getLogTitle(item.entryType)}, ${section.title} ${time}${d ? `, ${d}` : ''}`}
+              accessibilityHint="Asks to delete this entry"
+              style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
             >
               <Icon type={item.entryType} />
               <View style={styles.flex}>
                 <Text style={styles.title}>{getLogTitle(item.entryType)}</Text>
-                {d ? (
-                  <Text
-                    style={styles.detail}
-                    numberOfLines={2}
-                  >
-                    {d}
-                  </Text>
-                ) : null}
+                <Text
+                  style={styles.detail}
+                  numberOfLines={2}
+                >
+                  {[time, d].filter(Boolean).join(' · ')}
+                </Text>
               </View>
-              <Text style={styles.time}>{relativeTime(item.timestamp)}</Text>
+              <MoreHorizontal
+                size={18}
+                color={Colors.textFaint}
+              />
             </Pressable>
           )
         }}
@@ -159,16 +183,21 @@ const styles = StyleSheet.create({
   noPad: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
   list: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 },
   empty: { color: Colors.textMuted, fontSize: 15, lineHeight: 21, marginTop: 24 },
-  sep: { height: 1, backgroundColor: Colors.border },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  day: {
+    ...Rounded,
+    color: Colors.textMuted,
+    fontSize: 14,
+    fontWeight: '800',
+    marginTop: 22,
+    marginBottom: 2,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 },
   icon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 26,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
   detail: { color: Colors.textFaint, fontSize: 13, marginTop: 2 },
-  time: { color: Colors.textFaint, fontSize: 13 },
 })

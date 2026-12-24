@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     borderRadius: Radius.md,
     borderWidth: 1.5,
-    borderColor: Colors.border,
+    borderColor: 'transparent',
     backgroundColor: Colors.surface,
   },
   art: { height: 34, alignItems: 'center', justifyContent: 'center' },

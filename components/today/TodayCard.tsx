@@ -16,7 +16,7 @@
  */
 import { WeekStrip } from '@/components/today/WeekStrip'
 import { PressableScale } from '@/components/ui/PressableScale'
-import { Night, Radius, Rounded } from '@/constants/Colors'
+import { Colors, Night, Radius, Rounded } from '@/constants/Colors'
 import { stepForDay, type DailyStep } from '@/constants/steps'
 import { useLogsStore, type VapingLog, TACTIC_ACTION } from '@/store/logsStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
@@ -113,23 +113,19 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
                 />
               </View>
               <Text style={styles.label}>
-                {state.step ? `${dayLabel} · today's step` : `${dayLabel} · you're in`}
+                {state.step ? `${dayLabel} · today's step` : dayLabel}
               </Text>
             </View>
             {state.step ? (
               <StepBody step={state.step} />
             ) : (
-              <>
-                <Text
-                  style={styles.title}
-                  accessibilityRole="header"
-                >
-                  You&apos;re in for today.
-                </Text>
-                <Text style={styles.text}>
-                  If a craving hits, tap I&apos;m craving. Close the day tonight.
-                </Text>
-              </>
+              // The two things left to do are the two buttons on screen.
+              <Text
+                style={styles.title}
+                accessibilityRole="header"
+              >
+                You&apos;re in for today.
+              </Text>
             )}
             {state.plan ? (
               <Text style={styles.plan}>
@@ -226,7 +222,7 @@ function StepBody({ step }: { step: DailyStep }) {
           style={styles.sourceText}
           numberOfLines={1}
         >
-          {step.sourceName}
+          {`Source: ${step.sourceName.split(/[(:]/)[0].trim()}`}
         </Text>
       </Pressable>
     </>
@@ -236,10 +232,8 @@ function StepBody({ step }: { step: DailyStep }) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Night.glass,
-    borderColor: Night.glassBorder,
-    borderWidth: 1,
     borderRadius: 28,
-    padding: 18,
+    padding: 20,
   },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   badge: {
@@ -254,10 +248,8 @@ const styles = StyleSheet.create({
   label: {
     ...Rounded,
     color: Night.textFaint,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    fontSize: 14,
+    fontWeight: '700',
   },
   title: { ...Rounded, color: Night.text, fontSize: 21, fontWeight: '800', marginTop: 8 },
   text: { color: Night.textMuted, fontSize: 15, lineHeight: 22, marginTop: 6 },
@@ -280,8 +272,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     minHeight: 48,
     borderRadius: Radius.pill,
-    borderWidth: 1.5,
-    borderColor: 'rgba(220, 217, 255, 0.45)',
+    backgroundColor: Colors.accentDim,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

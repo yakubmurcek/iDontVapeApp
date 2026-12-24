@@ -5,6 +5,8 @@
 import { CravingChart } from '@/components/progress/CravingChart'
 import { ShareCard } from '@/components/share/ShareCard'
 import { CloudPeek } from '@/components/cloud/CloudPeek'
+import { Tabs } from '@/components/ui/Tabs'
+import { HeaderPill } from '@/components/sheet/HeaderPill'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -21,22 +23,34 @@ import { deviceLocale } from '@/utils/locale'
 import { MS_PER_DAY, MS_PER_HOUR, formatMoney } from '@/utils/quit'
 import { useRouter } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
-import {
-  CalendarHeart,
-  Check,
-  ChevronRight,
-  CloudRain,
-  ShieldCheck,
-  Sparkles,
-  Trophy,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react-native'
+import { Check, ChevronRight, Info, Pencil } from 'lucide-react-native'
 import React, { useMemo, useRef, useState } from 'react'
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  AccessibilityInfo,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 
+const TOTAL_EXPLAINED =
+  'Total counts all the time since your start date, minus a day for each day with a slip.'
+
+/** One part at a time: the screen used to be five screens long. */
+const TABS = [
+  { id: 'cravings', label: 'Cravings' },
+  { id: 'money', label: 'Money' },
+  { id: 'body', label: 'Body' },
+] as const
+type Tab = (typeof TABS)[number]['id']
+
 export default function Progress() {
+  // A forced break only while each half still fits on a line.
+  const { fontScale } = useWindowDimensions()
   const router = useRouter()
   const quit = useQuit()
   const logs = useLogsStore((s) => s.logs)
@@ -53,8 +67,14 @@ export default function Progress() {
   const runHours = quit.currentRunMs / MS_PER_HOUR
   const nextId = nextStage(runHours)?.id
   /** Whole days, or hours while still under a day, so day one isn't a row of zeros. */
-  const days = (ms: number) =>
-    ms >= MS_PER_DAY ? String(Math.floor(ms / MS_PER_DAY)) : `${Math.floor(ms / MS_PER_HOUR)}h`
+  const days = (ms: number) => {
+    const inDays = ms >= MS_PER_DAY
+    const n = Math.floor(ms / (inDays ? MS_PER_DAY : MS_PER_HOUR))
+    return { value: String(n), unit: `${inDays ? 'day' : 'hour'}${n === 1 ? '' : 's'}` }
+  }
+
+  const [tab, setTab] = useState<Tab>('cravings')
+  const [explainTotal, setExplainTotal] = useState(false)
 
   const shareRef = useRef<View>(null)
   const [sharing, setSharing] = useState(false)
@@ -69,9 +89,15 @@ export default function Progress() {
   }
 
   const [editingGoal, setEditingGoal] = useState(false)
-  const [goalLabel, setGoalLabel] = useState(moneyGoal?.label ?? '')
-  const [goalAmount, setGoalAmount] = useState(moneyGoal ? String(moneyGoal.amount) : '')
+  const [goalLabel, setGoalLabel] = useState('')
+  const [goalAmount, setGoalAmount] = useState('')
   const parsedGoal = parseAmount(goalAmount)
+
+  const editGoal = () => {
+    setGoalLabel(moneyGoal?.label ?? '')
+    setGoalAmount(moneyGoal ? String(moneyGoal.amount) : '')
+    setEditingGoal(true)
+  }
 
   const saveGoal = () => {
     if (!parsedGoal || !goalLabel.trim()) return
@@ -82,60 +108,70 @@ export default function Progress() {
   }
 
   const goalProgress = moneyGoal ? Math.min(1, quit.saved / moneyGoal.amount) : 0
+  const goalPercent = Math.floor(goalProgress * 100)
   const daysToGoal =
     moneyGoal && quit.weeklySpend > 0 && quit.saved < moneyGoal.amount
       ? Math.ceil((moneyGoal.amount - quit.saved) / (quit.weeklySpend / 7))
       : null
 
+  const label = (ms: number) => Object.values(days(ms)).join(' ')
   const sameRun =
-    days(quit.currentRunMs) === days(quit.longestRunMs) &&
-    days(quit.longestRunMs) === days(quit.totalVapeFreeMs)
+    label(quit.currentRunMs) === label(quit.longestRunMs) &&
+    label(quit.longestRunMs) === label(quit.totalVapeFreeMs)
+  const noPatterns = beaten === 0 && !top && !worked && quit.slipDays === 0
+
+  const toggleTotal = () => {
+    if (!explainTotal) AccessibilityInfo.announceForAccessibility(TOTAL_EXPLAINED)
+    setExplainTotal(!explainTotal)
+  }
 
   return (
-    <SheetScreen title="Progress">
+    <SheetScreen
+      title="Progress"
+      action={
+        <HeaderPill
+          title="Share"
+          spoken="Share my progress"
+          busy={sharing}
+          onPress={() => void share()}
+        />
+      }
+    >
       <CloudPeek
         mood="proud"
-        line="Look how far you've come."
+        line={`Look how far${fontScale > 1.35 ? ' ' : '\n'}you've come.`}
       />
       <View style={styles.tiles}>
         {sameRun ? (
           // Early on (no slip yet) all three are the same number: show it once.
           <Tile
-            value={days(quit.totalVapeFreeMs)}
+            {...days(quit.totalVapeFreeMs)}
             label="vape-free, your longest run yet"
             color={Colors.success}
-            icon={CalendarHeart}
+            expanded={explainTotal}
+            onPress={toggleTotal}
           />
         ) : (
           <>
             <Tile
-              value={days(quit.currentRunMs)}
+              {...days(quit.currentRunMs)}
               label="current run"
-              color={Colors.accent}
-              icon={Sparkles}
             />
             <Tile
-              value={days(quit.longestRunMs)}
+              {...days(quit.longestRunMs)}
               label="longest run"
-              color={Colors.warm}
-              icon={Trophy}
             />
             <Tile
-              value={days(quit.totalVapeFreeMs)}
-              label="vape-free in total"
+              {...days(quit.totalVapeFreeMs)}
+              label="total"
+              spoken="total vape-free"
               color={Colors.success}
-              icon={CalendarHeart}
+              expanded={explainTotal}
+              onPress={toggleTotal}
             />
           </>
         )}
       </View>
-      <Button
-        title="Share my progress"
-        variant="secondary"
-        onPress={() => void share()}
-        loading={sharing}
-        style={styles.shareButton}
-      />
       <View
         style={styles.offscreen}
         pointerEvents="none"
@@ -149,111 +185,176 @@ export default function Progress() {
           cravingsBeaten={beaten}
         />
       </View>
-      <Text style={styles.fine}>
-        Total counts all the time since your start date, minus a day for each day with a slip.
-      </Text>
+      {explainTotal ? <Text style={[styles.fine, styles.center]}>{TOTAL_EXPLAINED}</Text> : null}
 
-      <Card
-        label="Cravings, last 14 days"
-        style={styles.card}
-      >
-        {checkIns === 0 ? (
-          <Text style={styles.muted}>Check in once a day and your cravings show up here.</Text>
-        ) : (
-          <>
-            <CravingChart days={series} />
-            {trend ? (
-              <Text style={styles.trend}>
-                {trend === 'down'
-                  ? 'Fewer cravings than a week ago.'
-                  : trend === 'up'
-                    ? 'More cravings lately. Worth a look at what changed.'
-                    : 'About the same as a week ago.'}
-              </Text>
-            ) : null}
-          </>
-        )}
-      </Card>
+      <Tabs
+        options={TABS}
+        value={tab}
+        onChange={setTab}
+      />
 
-      <Card
-        label="Money"
-        style={styles.card}
-      >
-        {quit.weeklySpend > 0 ? (
-          <>
-            <Text style={[styles.big, TABULAR, { color: Colors.success }]}>
-              {formatMoney(quit.saved, quit.currency, locale)}
-            </Text>
-            <Text style={styles.muted}>
-              saved, at {formatMoney(quit.weeklySpend, quit.currency, locale)} a week
-            </Text>
-          </>
-        ) : (
-          <Text style={styles.muted}>Add what you used to spend in Settings to count this.</Text>
-        )}
-
-        {moneyGoal && !editingGoal ? (
-          <Pressable
-            onPress={() => setEditingGoal(true)}
-            accessibilityRole="button"
-            accessibilityLabel={`Goal ${moneyGoal.label}. Edit`}
-            style={styles.goal}
+      {tab === 'cravings' ? (
+        <>
+          <Card
+            label="Cravings, last 14 days"
+            style={styles.card}
           >
-            <View style={styles.goalHead}>
-              <Text style={styles.goalLabel}>{moneyGoal.label}</Text>
-              <Text style={[styles.goalAmount, TABULAR]}>
-                {formatMoney(moneyGoal.amount, quit.currency, locale)}
-              </Text>
-            </View>
-            <View style={styles.track}>
-              <LinearGradient
-                colors={[Colors.success, Colors.accent]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={[styles.fill, { width: `${Math.max(4, goalProgress * 100)}%` }]}
-              />
-            </View>
-            <Text style={styles.fine}>
-              {goalProgress >= 1
-                ? 'You have it. Go get it.'
-                : daysToGoal
-                  ? `About ${daysToGoal} more vape-free days`
-                  : ''}
-            </Text>
-          </Pressable>
-        ) : null}
+            {checkIns === 0 ? (
+              <Text style={styles.muted}>Check in once a day and your cravings show up here.</Text>
+            ) : (
+              <>
+                <CravingChart days={series} />
+                {trend ? (
+                  <Text style={styles.trend}>
+                    {trend === 'down'
+                      ? 'Fewer cravings than a week ago.'
+                      : trend === 'up'
+                        ? 'More cravings lately. Worth a look at what changed.'
+                        : 'About the same as a week ago.'}
+                  </Text>
+                ) : null}
+              </>
+            )}
+          </Card>
 
-        {editingGoal ? (
-          <View style={styles.goalForm}>
-            <TextInput
-              value={goalLabel}
-              onChangeText={setGoalLabel}
-              placeholder="What for? e.g. New headphones"
-              placeholderTextColor={Colors.textFaint}
-              maxLength={40}
-              style={styles.input}
-              accessibilityLabel="Goal name"
+          <Card
+            label="Patterns"
+            style={styles.card}
+          >
+            {noPatterns ? (
+              <Text style={styles.muted}>
+                Beat a craving with &ldquo;I&apos;m craving&rdquo; and what sets it off, and what
+                helps, shows up here.
+              </Text>
+            ) : (
+              <>
+                <Row
+                  label="Cravings beaten"
+                  value={String(beaten)}
+                />
+                <Row
+                  label="Top trigger, 30 days"
+                  value={
+                    top
+                      ? (CRAVING_TRIGGERS.find((t) => t.id === top.trigger)?.label ?? 'Other')
+                      : 'Not yet'
+                  }
+                />
+                <Row
+                  label="What worked last"
+                  value={worked ?? 'Not yet'}
+                />
+                <Row
+                  label="Slip days"
+                  value={quit.slipDays === 0 ? 'None' : String(quit.slipDays)}
+                  last
+                />
+              </>
+            )}
+          </Card>
+
+          <Pressable
+            onPress={() => router.push('/(main)/logs')}
+            style={styles.logLink}
+            accessibilityRole="button"
+          >
+            <Text style={styles.logLinkText}>Full log</Text>
+            <ChevronRight
+              size={18}
+              color={Colors.textMuted}
             />
-            <TextInput
-              value={goalAmount}
-              onChangeText={setGoalAmount}
-              placeholder={`Amount in ${quit.currency}`}
-              placeholderTextColor={Colors.textFaint}
-              keyboardType="decimal-pad"
-              maxLength={8}
-              style={styles.input}
-              accessibilityLabel="Goal amount"
-            />
-            <View style={styles.formRow}>
-              <Button
-                title="Save"
-                onPress={saveGoal}
-                disabled={!parsedGoal || !goalLabel.trim()}
-                style={styles.flex}
+          </Pressable>
+        </>
+      ) : null}
+
+      {tab === 'money' ? (
+        <Card style={styles.card}>
+          {quit.weeklySpend > 0 ? (
+            <>
+              <Text style={[styles.big, TABULAR, { color: Colors.success }]}>
+                {formatMoney(quit.saved, quit.currency, locale)}
+              </Text>
+              <Text style={styles.muted}>
+                saved, at {formatMoney(quit.weeklySpend, quit.currency, locale)} a week
+              </Text>
+            </>
+          ) : (
+            <Text style={styles.muted}>Add what you used to spend in Settings to count this.</Text>
+          )}
+
+          {moneyGoal && !editingGoal ? (
+            <Pressable
+              onPress={editGoal}
+              accessibilityRole="button"
+              accessibilityLabel={`Goal: ${moneyGoal.label}. ${goalPercent}% saved. Edit`}
+              style={styles.goal}
+            >
+              <View style={styles.goalHead}>
+                <Text style={[styles.goalLabel, styles.flex]}>{moneyGoal.label}</Text>
+                <Pencil
+                  size={14}
+                  color={Colors.textFaint}
+                />
+                <Text style={[styles.goalAmount, TABULAR]}>
+                  {formatMoney(moneyGoal.amount, quit.currency, locale)}
+                </Text>
+              </View>
+              <View style={styles.track}>
+                <LinearGradient
+                  colors={[Colors.success, Colors.accent]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={[styles.fill, { width: `${Math.max(4, goalProgress * 100)}%` }]}
+                />
+              </View>
+              <Text style={styles.fine}>
+                {goalProgress >= 1
+                  ? 'You have it. Go get it.'
+                  : daysToGoal
+                    ? `${goalPercent}% there. About ${daysToGoal} more vape-free ${daysToGoal === 1 ? 'day' : 'days'}.`
+                    : `${goalPercent}% there.`}
+              </Text>
+            </Pressable>
+          ) : null}
+
+          {editingGoal ? (
+            <View style={styles.goalForm}>
+              <TextInput
+                value={goalLabel}
+                onChangeText={setGoalLabel}
+                placeholder="What for? e.g. New headphones"
+                placeholderTextColor={Colors.textFaint}
+                maxLength={40}
+                style={styles.input}
+                accessibilityLabel="Goal name"
               />
+              <TextInput
+                value={goalAmount}
+                onChangeText={setGoalAmount}
+                placeholder={`Amount in ${quit.currency}`}
+                placeholderTextColor={Colors.textFaint}
+                keyboardType="decimal-pad"
+                maxLength={8}
+                style={styles.input}
+                accessibilityLabel="Goal amount"
+              />
+              <View style={styles.formRow}>
+                <Button
+                  title="Save"
+                  onPress={saveGoal}
+                  disabled={!parsedGoal || !goalLabel.trim()}
+                  style={styles.flex}
+                />
+                <Button
+                  title="Cancel"
+                  variant="secondary"
+                  onPress={() => setEditingGoal(false)}
+                  style={styles.flex}
+                />
+              </View>
               {moneyGoal ? (
                 <Button
-                  title="Remove"
+                  title="Remove goal"
                   variant="ghost"
                   onPress={() => {
                     setMoneyGoal(null)
@@ -262,169 +363,145 @@ export default function Progress() {
                 />
               ) : null}
             </View>
-          </View>
-        ) : null}
+          ) : null}
 
-        {!moneyGoal && !editingGoal && quit.weeklySpend > 0 ? (
-          <Button
-            title="Save toward something"
-            variant="secondary"
-            onPress={() => setEditingGoal(true)}
-            style={styles.goalButton}
-          />
-        ) : null}
-      </Card>
+          {!moneyGoal && !editingGoal && quit.weeklySpend > 0 ? (
+            <Button
+              title="Save toward something"
+              variant="secondary"
+              onPress={editGoal}
+              style={styles.goalButton}
+            />
+          ) : null}
+        </Card>
+      ) : null}
 
-      <Card
-        label="Patterns"
-        style={styles.card}
-      >
-        <Row
-          label="Cravings beaten"
-          value={String(beaten)}
-          color={Night.pink}
-          icon={ShieldCheck}
-        />
-        <Row
-          label="Most common trigger (30 days)"
-          color={Colors.warm}
-          icon={Zap}
-          value={top ? (CRAVING_TRIGGERS.find((t) => t.id === top.trigger)?.label ?? '—') : '—'}
-        />
-        <Row
-          label="What worked last"
-          value={worked ?? '—'}
-          color={Colors.accent}
-          icon={Sparkles}
-        />
-        <Row
-          label="Slip days"
-          value={String(quit.slipDays)}
-          color={Night.cloudGrey}
-          icon={CloudRain}
-          last
-        />
-      </Card>
-
-      <Pressable
-        onPress={() => router.push('/(main)/logs')}
-        style={styles.logLink}
-        accessibilityRole="button"
-      >
-        <Text style={styles.logLinkText}>Full log</Text>
-        <ChevronRight
-          size={18}
-          color={Colors.textMuted}
-        />
-      </Pressable>
-
-      <Text style={styles.section}>What happens after your last vape</Text>
-      <Text style={styles.fine}>
-        From studies of people who quit nicotine, many of them vapers. Everyone is different; these
-        are typical times, not promises.
-      </Text>
-      <View style={styles.timeline}>
-        <View style={styles.spine} />
-        {TIMELINE.map((stage, i) => {
-          const reached = stage.hours <= runHours
-          const isNext = stage.id === nextId
-          return (
-            <Animated.View
-              key={stage.id}
-              entering={FadeInDown.delay(200 + Math.min(i, 8) * 55)
-                .springify()
-                .damping(18)}
-            >
-              <Pressable
-                style={({ pressed }) => [styles.stage, pressed && styles.pressed]}
-                onPress={() => router.push({ pathname: '/(main)/stage', params: { id: stage.id } })}
-                accessibilityRole="button"
-                accessibilityLabel={`${formatStageTime(stage.hours)}: ${stage.title}${reached ? ', reached' : ''}`}
-                accessibilityHint="Opens the full text and its source"
-              >
-                <View
-                  style={[styles.marker, reached && styles.markerOn, isNext && styles.markerNext]}
+      {tab === 'body' ? (
+        <>
+          <Text style={styles.section}>What happens after your last vape</Text>
+          <View style={styles.timeline}>
+            <View style={styles.spine} />
+            {TIMELINE.map((stage, i) => {
+              const reached = stage.hours <= runHours
+              const isNext = stage.id === nextId
+              return (
+                <Animated.View
+                  key={stage.id}
+                  entering={FadeInDown.delay(200 + Math.min(i, 8) * 55)
+                    .springify()
+                    .damping(18)}
                 >
-                  {reached ? (
-                    <Check
-                      size={13}
-                      color={Colors.onAccent}
-                      strokeWidth={3}
-                    />
-                  ) : null}
-                </View>
-                <View style={styles.flex}>
-                  <View style={styles.stageHead}>
-                    <Text style={[styles.stageTime, reached && styles.stageTimeOn]}>
-                      {formatStageTime(stage.hours)}
-                    </Text>
-                    {isNext ? <Text style={styles.nextPill}>Next</Text> : null}
-                  </View>
-                  <Text style={[styles.stageTitle, !reached && styles.dim]}>{stage.title}</Text>
-                  <Text
-                    style={styles.stageBody}
-                    numberOfLines={2}
+                  <Pressable
+                    style={({ pressed }) => [styles.stage, pressed && styles.pressed]}
+                    onPress={() =>
+                      router.push({ pathname: '/(main)/stage', params: { id: stage.id } })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`${formatStageTime(stage.hours)}: ${stage.title}${reached ? ', reached' : ''}`}
+                    accessibilityHint="Opens the full text and its source"
                   >
-                    {stage.body}
-                  </Text>
-                </View>
-              </Pressable>
-            </Animated.View>
-          )
-        })}
-      </View>
+                    <View
+                      style={[
+                        styles.marker,
+                        reached && styles.markerOn,
+                        isNext && styles.markerNext,
+                      ]}
+                    >
+                      {reached ? (
+                        <Check
+                          size={13}
+                          color={Colors.onAccent}
+                          strokeWidth={3}
+                        />
+                      ) : null}
+                    </View>
+                    <View style={styles.flex}>
+                      <View style={styles.stageHead}>
+                        <Text style={[styles.stageTime, reached && styles.stageTimeOn]}>
+                          {formatStageTime(stage.hours)}
+                        </Text>
+                        {isNext ? <Text style={styles.nextPill}>Next</Text> : null}
+                      </View>
+                      <Text style={[styles.stageTitle, !reached && styles.dim]}>{stage.title}</Text>
+                      {/* Only the stage ahead says more; the others open on a tap. */}
+                      {isNext ? (
+                        <Text
+                          style={styles.stageBody}
+                          numberOfLines={2}
+                        >
+                          {stage.body}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                </Animated.View>
+              )
+            })}
+          </View>
+          <Text style={styles.fine}>
+            From studies of people who quit nicotine, many of them vapers. Everyone is different;
+            these are typical times, not promises.
+          </Text>
+        </>
+      ) : null}
     </SheetScreen>
   )
 }
 
 function Tile({
   value,
+  unit,
   label,
-  color,
-  icon: Icon,
+  spoken = label,
+  color = Colors.text,
+  expanded,
+  onPress,
 }: {
   value: string
+  unit: string
   label: string
-  color: string
-  icon: LucideIcon
+  /** The full wording for VoiceOver. */
+  spoken?: string
+  color?: string
+  expanded?: boolean
+  /** Shows how the number is counted. */
+  onPress?: () => void
 }) {
   return (
-    <View style={styles.tile}>
-      <View style={[styles.tileIcon, { backgroundColor: `${color}26` }]}>
-        <Icon
-          size={18}
-          color={color}
-          strokeWidth={2.4}
-        />
+    <Pressable
+      style={styles.tile}
+      onPress={onPress}
+      disabled={!onPress}
+      accessible
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={`${value} ${unit}, ${spoken}`}
+      accessibilityState={onPress ? { expanded } : undefined}
+      accessibilityHint={onPress ? 'Shows how it is counted' : undefined}
+    >
+      <Text
+        style={[styles.tileValue, TABULAR, { color }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {value}
+        <Text style={styles.tileUnit}> {unit}</Text>
+      </Text>
+      <View style={styles.tileFoot}>
+        <Text style={styles.tileLabel}>{label}</Text>
+        {onPress ? (
+          <Info
+            size={13}
+            color={Colors.textFaint}
+          />
+        ) : null}
       </View>
-      <Text style={[styles.tileValue, TABULAR, { color }]}>{value}</Text>
-      <Text style={styles.tileLabel}>{label}</Text>
-    </View>
+    </Pressable>
   )
 }
 
-function Row({
-  label,
-  value,
-  last,
-  color,
-  icon: Icon,
-}: {
-  label: string
-  value: string
-  last?: boolean
-  color: string
-  icon: LucideIcon
-}) {
+function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
   return (
     <View style={[styles.row, !last && styles.rowBorder]}>
-      <View style={[styles.rowIcon, { backgroundColor: `${color}26` }]}>
-        <Icon
-          size={16}
-          color={color}
-          strokeWidth={2.4}
-        />
-      </View>
       <Text style={styles.rowLabel}>{label}</Text>
       <Text style={styles.rowValue}>{value}</Text>
     </View>
@@ -433,35 +510,41 @@ function Row({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  shareButton: { marginTop: 12 },
+  center: { textAlign: 'center' },
   offscreen: { position: 'absolute', left: -10000, top: 0 },
-  tiles: { flexDirection: 'row', gap: 10 },
-  tile: {
-    flex: 1,
+  // One card, three numbers: no box around each.
+  tiles: {
+    flexDirection: 'row',
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingVertical: 16,
-    alignItems: 'center',
+    paddingVertical: 20,
+    paddingHorizontal: 8,
   },
-  tileIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
+  tile: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
+  tileFoot: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  tileValue: {
+    ...Rounded,
+    color: Colors.text,
+    fontSize: 30,
+    fontWeight: '900',
+    textAlign: 'center',
   },
-  tileValue: { ...Rounded, color: Colors.text, fontSize: 30, fontWeight: '900' },
-  tileLabel: { ...Rounded, color: Colors.textMuted, fontSize: 12, fontWeight: '600', marginTop: 2 },
+  tileLabel: {
+    ...Rounded,
+    color: Colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  tileUnit: { fontSize: 14, fontWeight: '700' },
   fine: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 8 },
-  card: { marginTop: 16 },
+  card: { marginTop: 12 },
   muted: { color: Colors.textMuted, fontSize: 15, lineHeight: 21 },
   trend: { color: Colors.text, fontSize: 15, marginTop: 14 },
   big: { ...Rounded, color: Colors.text, fontSize: 36, fontWeight: '900' },
   goal: { marginTop: 18 },
-  goalHead: { flexDirection: 'row', justifyContent: 'space-between' },
+  goalHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   goalLabel: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
   goalAmount: { color: Colors.textMuted, fontSize: 16 },
   track: {
@@ -490,13 +573,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 12,
   },
-  rowIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: Colors.border },
   rowLabel: { color: Colors.textMuted, fontSize: 15, flex: 1 },
   rowValue: { ...Rounded, color: Colors.text, fontSize: 15, fontWeight: '800' },
@@ -508,11 +584,9 @@ const styles = StyleSheet.create({
     padding: 18,
     borderRadius: Radius.lg,
     backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
   },
   logLinkText: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
-  section: { ...Rounded, color: Colors.text, fontSize: 22, fontWeight: '900', marginTop: 32 },
+  section: { ...Rounded, color: Colors.text, fontSize: 20, fontWeight: '800', marginTop: 16 },
   timeline: { marginTop: 18, gap: 20 },
   spine: {
     position: 'absolute',
