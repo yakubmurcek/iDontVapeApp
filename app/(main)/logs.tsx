@@ -117,6 +117,7 @@ export default function Logs() {
     <SheetScreen
       title="Log"
       scroll={false}
+      fadeAboveFooter
       contentStyle={styles.noPad}
       footer={
         <Button

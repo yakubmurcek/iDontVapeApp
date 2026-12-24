@@ -39,6 +39,9 @@ import {
   peakTotalVapeFreeMs,
   splitDuration,
 } from '@/utils/quit'
+import { SkyLight } from '@/components/today/SkyLight'
+import { SKIES } from '@/constants/Skies'
+import { useDaylight } from '@/hooks/useDaylight'
 import { useIsFocused } from '@react-navigation/native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
@@ -75,6 +78,8 @@ export default function Today() {
   /** The wall covers Today completely; the blurred lock does not. */
   const underWall = usePaywallGateStore((s) => s.isLocked && s.paywallPresented)
   const isFocused = useIsFocused()
+  const light = useDaylight()
+  const sky = SKIES[light]
   /** Bumped by "I'm in": the cloud cheers. */
   const [cheerKey, setCheerKey] = useState(0)
   const { width } = useWindowDimensions()
@@ -274,6 +279,7 @@ export default function Today() {
                     : `I haven't vaped in ${lead}`
                 }
               >
+                <SkyLight />
                 <Text style={styles.kicker}>
                   {totalFirst ? 'Vape-free in total' : 'I haven’t vaped in'}
                 </Text>
@@ -294,15 +300,18 @@ export default function Today() {
 
             <Animated.View
               entering={FadeIn.duration(900)}
-              style={styles.bleed}
+              style={[styles.bleed, totalFirst && styles.bleedUnderRun]}
             >
               <CloudHero
                 width={width}
                 scrollY={scrollY}
                 stars={visibleStars}
+                counts={counts}
                 arriving={arriving}
                 stageIndex={stageIndex}
                 cheerKey={cheerKey}
+                // It dozes at night; a tap or a star still wakes it for a moment.
+                mood={light === 'night' ? 'sleepy' : 'calm'}
                 active={!underWall}
                 dragging={dragging}
               />
@@ -363,7 +372,7 @@ export default function Today() {
         </View>
       </View>
       <LinearGradient
-        colors={[Night.skyTop, 'rgba(13, 29, 73, 0)']}
+        colors={[sky.top, `${sky.top}00`]}
         locations={[0.55, 1]}
         style={[styles.statusFade, { height: insets.top }]}
         pointerEvents="none"
@@ -406,7 +415,7 @@ function enter(i: number) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Night.bottom },
+  safe: { flex: 1 },
   flex: { flex: 1 },
   statusFade: { position: 'absolute', top: 0, left: 0, right: 0 },
   topBar: {
@@ -431,17 +440,20 @@ const styles = StyleSheet.create({
   },
   pillText: { ...Rounded, color: Night.peach, fontSize: 14, fontWeight: '700' },
   headline: { alignItems: 'center', marginTop: 14 },
-  kicker: { ...Rounded, color: Night.textMuted, fontSize: 21, fontWeight: '700' },
+  kicker: { ...Rounded, color: Night.textMuted, fontSize: 17, fontWeight: '700' },
   big: {
     ...Rounded,
     color: Night.text,
-    fontSize: 68,
+    fontSize: 46,
     fontWeight: '900',
-    letterSpacing: -1,
-    marginTop: -2,
+    letterSpacing: -0.5,
+    // Clear of the sun or moon beside it.
+    maxWidth: 240,
   },
-  run: { ...Rounded, color: Night.textMuted, fontSize: 16, fontWeight: '700', marginTop: -2 },
+  run: { ...Rounded, color: Night.textMuted, fontSize: 15, fontWeight: '700' },
   bleed: { marginHorizontal: -20, marginTop: -6 },
+  // The highest stars stay clear of the "Current run" line.
+  bleedUnderRun: { marginTop: 8 },
   stat: {
     ...Rounded,
     color: Night.textMuted,
@@ -458,5 +470,5 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   slip: { alignSelf: 'center', marginTop: 24, padding: 12 },
-  slipText: { ...Rounded, color: Night.textFaint, fontSize: 15, textDecorationLine: 'underline' },
+  slipText: { ...Rounded, color: Night.textMuted, fontSize: 15, textDecorationLine: 'underline' },
 })

@@ -92,7 +92,8 @@ const styles = StyleSheet.create({
     height: SHOWN + HEADROOM,
     marginTop: -HEADROOM,
     marginLeft: -SIDE,
-    marginRight: 6 - SIDE,
+    // Clear of the card's rounded corner: the cloud stands behind a straight edge.
+    marginRight: 30 - SIDE,
     paddingTop: HEADROOM,
     paddingHorizontal: SIDE,
     overflow: 'hidden',

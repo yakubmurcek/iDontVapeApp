@@ -17,6 +17,8 @@ export interface CalmLine {
   text: string
   /** Small line above, e.g. "You said". */
   label?: string
+  /** Longer text ends in an ellipsis, so what is under it stays in reach. */
+  maxLines?: number
   /** Under the text; tappable on its own (a source link). */
   extra?: React.ReactNode
 }
@@ -48,7 +50,12 @@ function Line({
         style={styles.words}
       >
         {line.label ? <Text style={styles.label}>{line.label}</Text> : null}
-        <Text style={styles.text}>{line.text}</Text>
+        <Text
+          style={styles.text}
+          numberOfLines={line.maxLines}
+        >
+          {line.text}
+        </Text>
       </View>
       {line.extra}
     </Animated.View>

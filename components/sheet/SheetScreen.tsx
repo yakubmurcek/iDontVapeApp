@@ -3,7 +3,8 @@
  * settings): a grab bar, a title with a close button, and a scroll body.
  */
 import { Sky } from '@/components/ui/Sky'
-import { Colors, Night, Rounded } from '@/constants/Colors'
+import { Colors, Rounded } from '@/constants/Colors'
+import { useSky } from '@/hooks/useDaylight'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import { X } from 'lucide-react-native'
@@ -27,6 +28,8 @@ interface SheetScreenProps {
   title: string
   children: React.ReactNode
   footer?: React.ReactNode
+  /** With `scroll` off and a list of its own inside, which should fade out above the footer. */
+  fadeAboveFooter?: boolean
   /** Replaces the default close (router.back). */
   onClose?: () => void
   contentStyle?: StyleProp<ViewStyle>
@@ -39,6 +42,7 @@ export function SheetScreen({
   title,
   children,
   footer,
+  fadeAboveFooter = false,
   onClose,
   contentStyle,
   scroll = true,
@@ -48,6 +52,7 @@ export function SheetScreen({
   const close = onClose ?? (() => (router.canGoBack() ? router.back() : router.replace('/(main)')))
   const Body = scroll ? ScrollView : View
   const insets = useSafeAreaInsets()
+  const sky = useSky()
   // Without a footer the list runs under the home bar and fades out there.
   const underHomeBar = scroll && !footer
   // The fade would sit on the keyboard's top edge and hide the field being typed in.
@@ -129,11 +134,22 @@ export function SheetScreen({
           // Content fades out at the bottom edge instead of a hard cut.
           <LinearGradient
             pointerEvents="none"
-            colors={[`${Night.bottom}00`, Night.bottom]}
+            colors={[`${sky.bottom}00`, sky.bottom]}
             style={[styles.fade, { height: 28 + insets.bottom }]}
           />
         ) : null}
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
+        {footer ? (
+          <View style={styles.footer}>
+            {scroll || fadeAboveFooter ? (
+              <LinearGradient
+                pointerEvents="none"
+                colors={[`${sky.bottom}00`, sky.bottom]}
+                style={styles.footerFade}
+              />
+            ) : null}
+            {footer}
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
@@ -174,5 +190,6 @@ const styles = StyleSheet.create({
   },
   body: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  footerFade: { position: 'absolute', left: 0, right: 0, top: -24, height: 24 },
   footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, gap: 8 },
 })

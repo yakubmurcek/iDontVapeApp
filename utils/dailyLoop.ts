@@ -98,6 +98,11 @@ export function starCounts(logs: VapingLog[]): StarCounts {
   return { closedDays: days.size, cravingsBeaten }
 }
 
+/**
+ * Only the newest stars sparkle; the older ones move back to small specks, so
+ * the sky stays calm however many there are.
+ */
+export const STARS_NEAR = { day: 2, craving: 1 } as const
 /** Most stars of each kind drawn, so the sky stays readable. */
 export const STAR_CAP_PER_KIND = 20
 
@@ -109,8 +114,10 @@ export interface StarSpec {
   /** Percent of the hero's width / height. */
   x: number
   y: number
-  /** Points across the drawn star shape. */
+  /** Points across the star shape while it is near. */
   size: number
+  /** An older star: still there, but only a distant speck. */
+  far: boolean
 }
 
 /**
@@ -123,8 +130,8 @@ export const HERO_HEIGHT_PER_WIDTH = 478 / 852
 /**
  * Points across each kind of star shape (its soft glow is wider). The first
  * FULL_SIZE_STARS_PER_KIND of a kind are full size; later ones are born
- * smaller, like more distant stars, so a full sky stays airy. A star never
- * changes size once it is there.
+ * smaller, like more distant stars, so a full sky stays airy. It keeps this
+ * size until it moves back to a speck (STARS_NEAR).
  */
 export const STAR_SIZE_PT = {
   day: { full: 15, later: 11 },
@@ -207,6 +214,7 @@ export function starField(counts: StarCounts): StarSpec[] {
       x: slot.x,
       y: slot.y,
       size: starSizePt('day', i),
+      far: i < days - STARS_NEAR.day,
     })
   }
   for (let i = 0; i < cravings; i++) {
@@ -218,6 +226,7 @@ export function starField(counts: StarCounts): StarSpec[] {
       x: slot.x,
       y: slot.y,
       size: starSizePt('craving', i),
+      far: i < cravings - STARS_NEAR.craving,
     })
   }
   return stars

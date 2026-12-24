@@ -15,10 +15,10 @@ export const Colors = {
   borderStrong: 'rgba(255, 255, 255, 0.24)',
 
   text: '#FFFFFF',
-  textMuted: 'rgba(225, 228, 255, 0.88)',
-  // 0.74 is the least that keeps small text at 4.5:1 (WCAG AA) on a card over
-  // the lightest part of the sky; tests/contrast.test.ts holds the line.
-  textFaint: 'rgba(225, 228, 255, 0.74)',
+  textMuted: 'rgba(225, 228, 255, 0.93)',
+  // 0.86 keeps small text at 4.5:1 (WCAG AA) on a card over the lightest part
+  // of every sky, day included (constants/Skies.ts); tests/contrast.test.ts holds the line.
+  textFaint: 'rgba(225, 228, 255, 0.86)',
 
   accent: '#DCD9FF',
   accentDim: 'rgba(220, 217, 255, 0.16)',
@@ -48,8 +48,8 @@ export const Night = {
   glass: 'rgba(255, 255, 255, 0.08)',
   glassBorder: 'rgba(255, 255, 255, 0.14)',
   text: '#FFFFFF',
-  textMuted: 'rgba(225, 228, 255, 0.88)',
-  textFaint: 'rgba(225, 228, 255, 0.74)',
+  textMuted: 'rgba(225, 228, 255, 0.93)',
+  textFaint: 'rgba(225, 228, 255, 0.86)',
   lilac: '#DCD9FF',
   lilacStrong: '#B9B2FF',
   onLilac: '#161A3D',

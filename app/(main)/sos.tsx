@@ -16,17 +16,18 @@
  * out (F13: the acceptance approach in iCanQuit beat avoidance-based advice).
  */
 import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
-import { Breather } from '@/components/sos/Breather'
+import { CloudAtSea } from '@/components/sos/CloudAtSea'
+import { useIsFocused } from '@react-navigation/native'
 import { CalmLines, type CalmLine } from '@/components/sos/CalmLines'
-import { CravingSea } from '@/components/sos/CravingSea'
 import { HeaderPill } from '@/components/sheet/HeaderPill'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Orb, OrbStrip, OrbTile } from '@/components/ui/OrbTile'
 import { PressableScale } from '@/components/ui/PressableScale'
-import { Colors, Night, Rounded, TABULAR } from '@/constants/Colors'
+import { Colors, Rounded, TABULAR } from '@/constants/Colors'
 import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
 import { useScreenReader } from '@/hooks/useScreenReader'
+import { useSky } from '@/hooks/useDaylight'
 import { useNow } from '@/hooks/useQuit'
 import {
   CRAVING_TRIGGERS,
@@ -106,12 +107,12 @@ export default function Sos() {
   const [step, setStep] = useState<'trigger' | 'try'>('trigger')
   const toTry = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => void (toTry.current && clearTimeout(toTry.current)), [])
+  const isFocused = useIsFocused()
+  const sky = useSky()
   const reduceMotion = useReducedMotion()
   const reading = useScreenReader()
   const { height, fontScale } = useWindowDimensions()
   const hero = heroSize(height)
-  // The water starts under the cloud, over the foot of the ring.
-  const water = hero + 56 - 78
   const planned = trigger ? plans[trigger] : undefined
   // Their plan first, then what worked last time.
   const firsts = [planned, worked].filter((t): t is Tactic => !!t)
@@ -135,7 +136,7 @@ export default function Sos() {
       id: 'time',
       text: finished
         ? 'Fifteen minutes. The urge has most likely passed.'
-        : 'Most cravings pass within minutes. Stay with this for 15.',
+        : 'Most cravings pass within minutes.\nStay with this for 15.',
       extra: CRAVING_SOURCE ? (
         <SourceLink
           stage={CRAVING_SOURCE}
@@ -144,7 +145,7 @@ export default function Sos() {
       ) : undefined,
     },
     ...(motivation.trim()
-      ? [{ id: 'why', label: 'You said', text: `“${motivation.trim()}”` }]
+      ? [{ id: 'why', label: 'You said', text: `“${motivation.trim()}”`, maxLines: 3 }]
       : []),
     {
       id: 'ride',
@@ -255,16 +256,11 @@ export default function Sos() {
       }
     >
       <View style={styles.scene}>
-        <View style={[styles.sea, { top: water }]}>
-          <CravingSea
-            part="back"
-            progress={progress}
-          />
-        </View>
-        <Breather
+        <CloudAtSea
           size={hero}
           progress={progress}
-          top={
+          active={isFocused}
+          timer={
             <Text
               style={[styles.timer, TABULAR, hero < 150 && styles.timerSmall]}
               maxFontSizeMultiplier={1.2}
@@ -277,18 +273,10 @@ export default function Sos() {
               {finished ? 'Done' : formatCountdown(remaining)}
             </Text>
           }
-          front={
-            <View style={[styles.sea, styles.wide, { top: water }]}>
-              <CravingSea
-                part="front"
-                progress={progress}
-              />
-            </View>
-          }
         />
 
         <LinearGradient
-          colors={[Night.deep, Night.bottom]}
+          colors={[sky.deep, sky.bottom]}
           style={styles.under}
         >
           <CalmLines
@@ -386,10 +374,8 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: 'column-reverse', alignItems: 'stretch' },
   main: { flex: 1 },
   body: { paddingBottom: 0, flexGrow: 1 },
-  scene: { marginHorizontal: -20, flexGrow: 1 },
-  sea: { ...StyleSheet.absoluteFillObject },
-  // Inside the breather, which is as wide as the screen; tall enough to cover the ring's foot.
-  wide: { bottom: -4 },
+  // Clips the waves at the screen's edges.
+  scene: { marginHorizontal: -20, flexGrow: 1, overflow: 'hidden' },
   // Words under the water, the strip down by the thumb, open space between.
   under: {
     flexGrow: 1,

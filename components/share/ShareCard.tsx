@@ -31,7 +31,7 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
       collapsable={false}
       style={styles.card}
     >
-      <Sky />
+      <Sky light="dusk" />
       <Text style={styles.brand}>{BRAND.wordmark}</Text>
       <View style={styles.headline}>
         <Text style={styles.kicker}>I haven&apos;t vaped in</Text>
@@ -75,7 +75,7 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
   )
 })
 
-const BACKDROP = require('@/assets/images/cloud/scene-backdrop.png')
+const BACKDROP = require('@/assets/images/cloud/scene-backdrop-dusk.png')
 const SHADOW = require('@/assets/images/cloud/cloud-shadow.png')
 const BODY = require('@/assets/images/cloud/cloud-body-blank.png')
 const SCENE_RATIO = 852 / 478

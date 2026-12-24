@@ -34,7 +34,7 @@
  * renders (day 1 → day 90) arrive; then they go into `STAGE_ART`, split into
  * layers by the script (a stage without layers shows its flat picture).
  */
-import { CloudBody } from '@/components/cloud/CloudBody'
+import { CLOUD_BODIES, CloudBody } from '@/components/cloud/CloudBody'
 import { CloudFace } from '@/components/cloud/CloudFace'
 import { SPARKLE_PATH, useCloudFx } from '@/components/cloud/CloudFx'
 import { useGaze } from '@/components/cloud/gaze'
@@ -52,8 +52,10 @@ import {
   type StageArt,
   type StageArtName,
 } from '@/utils/cloudArt'
+import { useDaylight } from '@/hooks/useDaylight'
+import type { Light } from '@/utils/daylight'
 import type { Fidget } from '@/utils/cloudLife'
-import type { StarSpec } from '@/utils/dailyLoop'
+import type { StarCounts, StarSpec } from '@/utils/dailyLoop'
 import { HERO_SOFT, heightOf } from '@/utils/softBody'
 import { useIsFocused } from '@react-navigation/native'
 import * as Haptics from 'expo-haptics'
@@ -99,12 +101,20 @@ import Animated, {
 
 export const HERO_RATIO = 852 / 478
 
+/** The interim scene in each light (scripts/make-daylight-art.py). */
+const BACKDROPS: Record<Light, ImageSourcePropType> = {
+  dawn: require('@/assets/images/cloud/scene-backdrop-dawn.png'),
+  day: require('@/assets/images/cloud/scene-backdrop-day.png'),
+  dusk: require('@/assets/images/cloud/scene-backdrop-dusk.png'),
+  night: require('@/assets/images/cloud/scene-backdrop-night.png'),
+}
+
 /** Each art set: the flat scene, and the same scene split into layers. */
 const ART: Record<StageArtName, StageArt<ImageSourcePropType>> = {
   interim: {
     flat: require('@/assets/images/cloud/scene-interim.png'),
-    body: require('@/assets/images/cloud/cloud-body-blank.png'),
-    backdrop: require('@/assets/images/cloud/scene-backdrop.png'),
+    body: CLOUD_BODIES.dusk,
+    backdrop: BACKDROPS.dusk,
     shadow: require('@/assets/images/cloud/cloud-shadow.png'),
     cloud: INTERIM_CLOUD,
   },
@@ -177,6 +187,7 @@ export function CloudHero({
   width,
   scrollY,
   stars = NO_STARS,
+  counts,
   arriving = NO_STARS_KEYS,
   stageIndex = 0,
   mood = 'calm',
@@ -188,6 +199,8 @@ export function CloudHero({
   width: number
   scrollY?: SharedValue<number>
   stars?: StarSpec[]
+  /** How many stars were earned in all, for the label. */
+  counts?: StarCounts
   /** Keys of stars that just appeared: they fly in, the first one with a haptic. */
   arriving?: readonly string[]
   stageIndex?: number
@@ -204,7 +217,11 @@ export function CloudHero({
 }) {
   const active = useIsFocused() && activeProp
   const reduceMotion = useReducedMotion()
+  const light = useDaylight()
   const art = resolveStageArt(STAGE_ART, stageIndex)
+  /** The interim art comes in every light; a stage's own render only as painted. */
+  const interim = art.kind === 'layers' && art.backdrop === BACKDROPS.dusk
+  const backdrop = interim || art.kind !== 'layers' ? BACKDROPS[light] : art.backdrop
   const layered = art.kind === 'layers'
   const height = width / HERO_RATIO
   // Squash, stretch and the shadow's narrowing all pivot on the contact point.
@@ -493,7 +510,7 @@ export function CloudHero({
     [boing, fx, play, sway],
   )
   useFidgets(
-    active && layered && !reduceMotion && mood !== 'soft',
+    active && layered && !reduceMotion && mood !== 'soft' && mood !== 'sleepy',
     () => Date.now() < Math.max(busyUntil.current, starBoingUntil.current),
     fidget,
   )
@@ -565,11 +582,12 @@ export function CloudHero({
   })
   // Stars sit deeper than the cloud and fade out early: behind the glass cards
   // they would read as stray dots on the text.
+  const starlight = light === 'day' ? 0.75 : 1
   const starDepth = useAnimatedStyle(() => {
     const y = scrollY ? scrollY.value : 0
     return {
       transform: [{ translateY: y * 0.6 }],
-      opacity: interpolate(y, [0, height * 0.45], [1, 0], Extrapolation.CLAMP),
+      opacity: interpolate(y, [0, height * 0.45], [starlight, 0], Extrapolation.CLAMP),
     }
   })
 
@@ -581,12 +599,14 @@ export function CloudHero({
     height: (place.contactY - place.top) * height,
   }
 
-  const days = stars.filter((s) => s.kind === 'day').length
-  const cravings = stars.length - days
+  // The sky draws only so many; the label tells the true number.
+  const days = counts?.closedDays ?? stars.filter((s) => s.kind === 'day').length
+  const cravings = counts?.cravingsBeaten ?? stars.filter((s) => s.kind === 'craving').length
+  const total = days + cravings
   const label =
-    stars.length === 0
+    total === 0
       ? 'Your cloud, resting calmly. Close a day or beat a craving to add a star.'
-      : `Your cloud under ${stars.length} ${stars.length === 1 ? 'star' : 'stars'}: ${days} closed ${days === 1 ? 'day' : 'days'}, ${cravings} ${cravings === 1 ? 'craving' : 'cravings'} beaten.`
+      : `Your cloud under ${total} ${total === 1 ? 'star' : 'stars'}: ${days} closed ${days === 1 ? 'day' : 'days'}, ${cravings} ${cravings === 1 ? 'craving' : 'cravings'} beaten.`
 
   return (
     <Animated.View
@@ -599,13 +619,13 @@ export function CloudHero({
         <>
           {softSides ? (
             <SoftSides
-              source={art.backdrop}
+              source={backdrop}
               width={width}
               height={height}
             />
           ) : (
             <Image
-              source={art.backdrop}
+              source={backdrop}
               style={[StyleSheet.absoluteFill, { width, height }]}
               resizeMode="cover"
             />
@@ -626,7 +646,7 @@ export function CloudHero({
             style={[StyleSheet.absoluteFill, contactOrigin, cloudStyle]}
           >
             <CloudBody
-              source={art.body}
+              source={interim ? CLOUD_BODIES[light] : art.body}
               width={width}
               soft={soft}
               still={reduceMotion}
@@ -674,19 +694,52 @@ export function CloudHero({
         style={[StyleSheet.absoluteFill, starDepth]}
         pointerEvents="none"
       >
-        {stars.map((s) => (
-          <Star
-            key={s.key}
-            spec={s}
-            width={width}
-            height={height}
-            still={reduceMotion}
-            arriving={arriving.includes(s.key)}
-            haptic={arriving[0] === s.key}
-          />
-        ))}
+        {/* By day only the newest are bright enough to see. */}
+        {stars.map((s) =>
+          s.far ? (
+            light === 'day' ? null : (
+              <Speck
+                key={`${s.key}-far`}
+                spec={s}
+                width={width}
+                height={height}
+              />
+            )
+          ) : (
+            <Star
+              key={s.key}
+              spec={s}
+              width={width}
+              height={height}
+              still={reduceMotion}
+              arriving={arriving.includes(s.key)}
+              haptic={arriving[0] === s.key}
+            />
+          ),
+        )}
       </Animated.View>
     </Animated.View>
+  )
+}
+
+/** An older star: a still speck, far away. */
+function Speck({ spec, width, height }: { spec: StarSpec; width: number; height: number }) {
+  const dot = spec.kind === 'craving' ? 3 : 2.5
+  return (
+    <View
+      style={[
+        styles.star,
+        {
+          left: (spec.x / 100) * width - dot / 2,
+          top: (spec.y / 100) * height - dot / 2,
+          width: dot,
+          height: dot,
+          borderRadius: dot,
+          backgroundColor: STAR_LOOK[spec.kind].fill,
+          opacity: 0.55,
+        },
+      ]}
+    />
   )
 }
 

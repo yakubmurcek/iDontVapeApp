@@ -427,7 +427,7 @@ export default function Progress() {
                       {isNext ? (
                         <Text
                           style={styles.stageBody}
-                          numberOfLines={2}
+                          numberOfLines={3}
                         >
                           {stage.body}
                         </Text>

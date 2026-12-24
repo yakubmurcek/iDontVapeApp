@@ -1,5 +1,6 @@
 /** Small text stays readable (WCAG AA, 4.5:1) on every sky colour, bare and on a card. */
 import { Colors, Night } from '../constants/Colors'
+import { SKIES } from '../constants/Skies'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('react-native', () => ({ Platform: { select: (o: { default: unknown }) => o.default } }))
@@ -21,10 +22,19 @@ const contrast = (text: string, bg: Rgb) =>
   (luminance(over(text, bg)) + 0.05) / (luminance(bg) + 0.05)
 
 describe('text contrast', () => {
-  const skies = [Night.skyTop, Night.sky, Night.skyLow, Night.ground, Night.bottom]
-  for (const sky of skies) {
-    it(`is at least 4.5:1 on ${sky}`, () => {
-      for (const bg of [hex(sky), over(Colors.surface, hex(sky))]) {
+  const skies = Object.entries(SKIES).flatMap(([light, c]) =>
+    [
+      ...[c.top, c.sky, c.low, c.ground, c.bottom, c.deep].map((s) => [s, hex(s)] as const),
+      // The middle of each glow, over the sky it lies on (components/ui/Sky.tsx).
+      ...[c.ground, c.sky, c.bottom].map((s, i) => {
+        const { color, opacity } = c.glows[i]
+        return [`${s} under glow ${i}`, over(`${hex(color)},${opacity}`, hex(s))] as const
+      }),
+    ].map(([name, rgb]) => ({ name: `${light} ${name}`, rgb })),
+  )
+  for (const { name, rgb } of skies) {
+    it(`is at least 4.5:1 on ${name}`, () => {
+      for (const bg of [rgb, over(Colors.surface, rgb)]) {
         for (const text of [Colors.textFaint, Colors.textMuted, Night.textFaint, Night.textMuted])
           expect(contrast(text, bg)).toBeGreaterThanOrEqual(4.5)
       }
