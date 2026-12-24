@@ -1,45 +1,45 @@
 /**
- * A picture to tap: a glossy coloured ball with an icon, a short word under
- * it. Picking one makes it hop and get a tick, and the others step back.
- * Used where a list of word pills would be a lot to read (a craving, a slip).
+ * A picture to tap: a frosted disc with a solid icon and a short word under
+ * it. All discs share one material, and only the picked one lights up, so the
+ * eye goes to the choice and not to ten colours at once. Used where a list of
+ * word pills would be a lot to read (a craving, a slip).
  */
 import { PressableScale } from '@/components/ui/PressableScale'
 import { Colors, Night, Rounded } from '@/constants/Colors'
 import type { Art } from '@/constants/cravingArt'
-import { LinearGradient } from 'expo-linear-gradient'
-import { Check } from 'lucide-react-native'
+import { GLYPHS } from '@/constants/glyphs'
 import React, { createContext, useContext, useEffect, useRef } from 'react'
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Animated, {
-  FadeIn,
-  ZoomIn,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withSequence,
   withSpring,
-  withTiming,
 } from 'react-native-reanimated'
+import Svg, { Path } from 'react-native-svg'
 
-/** The ball alone. */
-export function Orb({ art: { Icon, color }, size = 56 }: { art: Art; size?: number }) {
+/** The disc alone: frosted glass like every card, filled when picked. */
+export function Orb({ art, size = 56, on = false }: { art: Art; size?: number; on?: boolean }) {
+  const box = size * 0.5 * (art.zoom ?? 1)
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }}>
-      {/* Light from the top left, shade at the bottom: a ball, not a flat disc. */}
-      <LinearGradient
-        colors={['rgba(255,255,255,0.55)', 'rgba(255,255,255,0)', 'rgba(40,36,110,0.38)']}
-        locations={[0, 0.48, 1]}
-        start={{ x: 0.2, y: 0 }}
-        end={{ x: 0.75, y: 1 }}
-        style={[StyleSheet.absoluteFill, { borderRadius: size / 2 }]}
-      />
-      <View style={[StyleSheet.absoluteFill, styles.center]}>
-        <Icon
-          size={size * 0.46}
-          color={Night.onLilac}
-          strokeWidth={2.3}
+    <View
+      style={[
+        styles.disc,
+        { width: size, height: size, borderRadius: size / 2 },
+        on && styles.discOn,
+      ]}
+    >
+      <Svg
+        width={box}
+        height={box}
+        viewBox="0 0 24 24"
+      >
+        <Path
+          d={GLYPHS[art.glyph]}
+          fill={on ? Colors.onAccent : Colors.accent}
         />
-      </View>
+      </Svg>
     </View>
   )
 }
@@ -48,8 +48,6 @@ interface OrbTileProps {
   art: Art
   label: string
   selected: boolean
-  /** Another tile in the group is picked: this one steps back. */
-  dimmed?: boolean
   /** A small tag on the ball, e.g. "Your plan". */
   tag?: string
   onPress: () => void
@@ -58,11 +56,10 @@ interface OrbTileProps {
 const Columns = createContext(4)
 
 /** Goes into an `OrbGrid`, which sets how many fit in a row. */
-export function OrbTile({ art, label, selected, dimmed = false, tag, onPress }: OrbTileProps) {
+export function OrbTile({ art, label, selected, tag, onPress }: OrbTileProps) {
   const columns = useContext(Columns)
   const reduceMotion = useReducedMotion()
   const hop = useSharedValue(0)
-  const back = useSharedValue(dimmed ? 1 : 0)
   const was = useRef(selected)
   useEffect(() => {
     if (selected && !was.current && !reduceMotion) {
@@ -73,12 +70,8 @@ export function OrbTile({ art, label, selected, dimmed = false, tag, onPress }: 
     }
     was.current = selected
   }, [selected, reduceMotion, hop])
-  useEffect(() => {
-    back.value = withTiming(dimmed ? 1 : 0, { duration: 220 })
-  }, [dimmed, back])
   const ball = useAnimatedStyle(() => ({
-    opacity: 1 - 0.35 * back.value,
-    transform: [{ translateY: hop.value }, { scale: 1 - 0.08 * back.value }],
+    transform: [{ translateY: hop.value }],
   }))
 
   return (
@@ -92,24 +85,11 @@ export function OrbTile({ art, label, selected, dimmed = false, tag, onPress }: 
       style={[styles.tile, { width: `${100 / columns}%` }]}
     >
       <Animated.View style={ball}>
-        <View style={[styles.halo, selected && { borderColor: art.color }]}>
-          <Orb
-            art={art}
-            size={columns > 4 ? 50 : 54}
-          />
-        </View>
-        {selected ? (
-          <Animated.View
-            entering={reduceMotion ? FadeIn : ZoomIn.springify().damping(11).stiffness(260)}
-            style={styles.tick}
-          >
-            <Check
-              size={12}
-              color={Night.onLilac}
-              strokeWidth={4}
-            />
-          </Animated.View>
-        ) : null}
+        <Orb
+          art={art}
+          size={columns > 4 ? 54 : 58}
+          on={selected}
+        />
       </Animated.View>
       <Text
         style={[styles.label, selected && styles.labelOn]}
@@ -119,7 +99,7 @@ export function OrbTile({ art, label, selected, dimmed = false, tag, onPress }: 
       </Text>
       {tag ? (
         <Text
-          style={[styles.tag, { color: art.color }]}
+          style={styles.tag}
           maxFontSizeMultiplier={1.3}
         >
           {tag}
@@ -156,21 +136,15 @@ export function OrbGrid({
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 10 },
-  tile: { alignItems: 'center', paddingHorizontal: 2 },
-  halo: { padding: 3, borderRadius: 40, borderWidth: 2, borderColor: 'transparent' },
-  tick: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: Colors.text,
+  disc: {
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: Colors.accentDim,
   },
+  // The pink of the waves above.
+  discOn: { backgroundColor: Night.pink },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 10 },
+  tile: { alignItems: 'center', paddingHorizontal: 2 },
   label: {
     ...Rounded,
     color: Colors.textMuted,
@@ -178,9 +152,16 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     fontWeight: '700',
     textAlign: 'center',
-    marginTop: 5,
+    marginTop: 7,
   },
   // Colour only: a heavier weight is wider and could wrap the word on selection.
   labelOn: { color: Colors.text },
-  tag: { ...Rounded, fontSize: 11, fontWeight: '800', textAlign: 'center', marginTop: 2 },
+  tag: {
+    ...Rounded,
+    color: Night.pink,
+    fontSize: 11,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 2,
+  },
 })

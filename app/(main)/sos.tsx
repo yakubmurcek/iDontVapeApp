@@ -313,7 +313,6 @@ export default function Sos() {
                     art={TRIGGER_ART[t.id]}
                     label={t.label}
                     selected={trigger === t.id}
-                    dimmed={trigger !== null && trigger !== t.id}
                     onPress={() => pickTrigger(t.id)}
                   />
                 ))}
@@ -376,6 +375,7 @@ export default function Sos() {
                     <Orb
                       art={TACTIC_ART[planned]}
                       size={44}
+                      on
                     />
                   </View>
                   <Text style={styles.planText}>{planSentence(trigger, planned)}</Text>
@@ -392,7 +392,6 @@ export default function Sos() {
                       t === planned ? 'Your plan' : t === worked ? 'Worked last time' : undefined
                     }
                     selected={tactic === t}
-                    dimmed={tactic !== null && tactic !== t}
                     onPress={() => {
                       tacticFromPlan.current = false
                       setTactic(tactic === t ? null : t)

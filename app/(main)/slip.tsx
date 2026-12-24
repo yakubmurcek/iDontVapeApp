@@ -165,7 +165,6 @@ export default function Slip() {
               art={TACTIC_ART[t]}
               label={tacticChip(t)}
               selected={plan === t}
-              dimmed={plan !== null && plan !== t}
               onPress={() => {
                 if (committing) return
                 setPlan(plan === t ? null : t)
@@ -245,7 +244,6 @@ export default function Slip() {
           <OrbTile
             key={t.id}
             art={TRIGGER_ART[t.id]}
-            dimmed={trigger !== null && trigger !== t.id}
             label={t.label}
             selected={trigger === t.id}
             onPress={() => setTrigger(trigger === t.id ? null : t.id)}
