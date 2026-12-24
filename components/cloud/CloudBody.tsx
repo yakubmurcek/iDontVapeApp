@@ -11,15 +11,19 @@ import React, { memo, useCallback, useMemo, useState } from 'react'
 import { Image, type ImageSourcePropType, PixelRatio, StyleSheet, View } from 'react-native'
 import Animated, {
   type SharedValue,
+  useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
+  useSharedValue,
 } from 'react-native-reanimated'
 
 import {
   BODY_CENTRE_X,
+  BODY_WIDTH,
   type BodyRow,
   bodyRows,
   heightOf,
+  onGrid,
   type SoftLimits,
   type SoftPose,
   warp,
@@ -43,9 +47,31 @@ const GLOW = require('@/assets/images/cloud/cloud-glow.png')
 /** Room around the art in the halo picture (scripts/make-cloud-extras.py). */
 const GLOW_PAD = 120
 
+/** The smallest move worth drawing, in points: a quarter of a device pixel. */
+const STEP = 0.25 / PixelRatio.get()
+
 /** The rows the face and the light ride on. */
 const FACE_V = heightOf(FACE_PLACE.leftEye.y + 14)
 const LIGHT_V = heightOf(165)
+
+/** Before the first frame. The face and the rows: x, y, width, height. */
+const AT_REST = [0, 0, 1, 1]
+/** The light: x, y, opacity. */
+const LIGHT_AT_REST = [0, 0, 0.4]
+
+/**
+ * `place()` as a shared value that changes only when a number in it does. At
+ * rest the body rolls by a point in seconds, so on a grid (`onGrid`) most frames
+ * give the same numbers. A style that reads this then skips them; one that made
+ * its own transform would redraw every frame, as Reanimated sees a new array.
+ */
+function usePlace(place: () => number[], start = AT_REST): SharedValue<number[]> {
+  const steady = useSharedValue(start)
+  useAnimatedReaction(place, (now, was) => {
+    if (!was || now.some((n, i) => n !== was[i])) steady.value = now
+  })
+  return steady
+}
 
 export function CloudBody({
   source: fixed,
@@ -73,6 +99,7 @@ export function CloudBody({
   const rows = useMemo(() => bodyRows(scale, PixelRatio.get()), [scale])
   const [shown, setShown] = useState(false)
   const show = useCallback(() => setShown(true), [])
+  const widthStep = STEP / ((BODY_WIDTH / 2) * scale)
   const { bend, drag, limits, phase, poke, pokeSide, pokeV } = soft
 
   const pose = useDerivedValue<SoftPose>(() => ({
@@ -85,22 +112,28 @@ export function CloudBody({
   }))
 
   const halo = useAnimatedStyle(() => ({ opacity: glow.value }))
-  const face = useAnimatedStyle(() => {
+  const faceAt = usePlace(() => {
+    'worklet'
     const w = warp(FACE_V, pose.value, limits)
-    return {
-      transform: [{ translateX: w.dx * scale }, { translateY: -w.dy * scale }, { scaleX: w.sx }],
-    }
+    return [onGrid(w.dx * scale, STEP), onGrid(-w.dy * scale, STEP), onGrid(w.sx, widthStep)]
   })
-  const shimmer = useAnimatedStyle(() => {
+  const face = useAnimatedStyle(() => {
+    const [x, y, sx] = faceAt.value
+    return { transform: [{ translateX: x }, { translateY: y }, { scaleX: sx }] }
+  })
+  const lightAt = usePlace(() => {
+    'worklet'
     const p = pose.value
     const w = warp(LIGHT_V, p, limits)
-    return {
-      opacity: 0.4 + 0.35 * Math.sin(p.phase),
-      transform: [
-        { translateX: (w.dx + 26 * Math.sin(p.phase - 0.9)) * scale },
-        { translateY: -w.dy * scale },
-      ],
-    }
+    return [
+      onGrid((w.dx + 26 * Math.sin(p.phase - 0.9)) * scale, STEP),
+      onGrid(-w.dy * scale, STEP),
+      onGrid(0.4 + 0.35 * Math.sin(p.phase), 0.01),
+    ]
+  }, LIGHT_AT_REST)
+  const shimmer = useAnimatedStyle(() => {
+    const [x, y, opacity] = lightAt.value
+    return { opacity, transform: [{ translateX: x }, { translateY: y }] }
   })
 
   const box = { width, height }
@@ -193,19 +226,25 @@ const Row = memo(function Row({
 }) {
   const scale = width / ART_SIZE.width
   const topV = heightOf(row.top / scale)
+  const widthStep = STEP / ((BODY_WIDTH / 2) * scale)
   const bottomV = heightOf((row.top + row.height) / scale)
-  const style = useAnimatedStyle(() => {
+  const at = usePlace(() => {
+    'worklet'
     // Read once: on the first run (JS side) each read waits for the UI thread.
     const p = pose.value
     const a = warp(topV, p, limits)
     const b = warp(bottomV, p, limits)
+    return [
+      onGrid(((a.dx + b.dx) / 2) * scale, STEP),
+      onGrid((-(a.dy + b.dy) / 2) * scale, STEP),
+      onGrid((a.sx + b.sx) / 2, widthStep),
+      onGrid(Math.max(0.2, 1 + ((a.dy - b.dy) * scale) / row.height), STEP / row.height),
+    ]
+  })
+  const style = useAnimatedStyle(() => {
+    const [x, y, sx, sy] = at.value
     return {
-      transform: [
-        { translateX: ((a.dx + b.dx) / 2) * scale },
-        { translateY: (-(a.dy + b.dy) / 2) * scale },
-        { scaleX: (a.sx + b.sx) / 2 },
-        { scaleY: Math.max(0.2, 1 + ((a.dy - b.dy) * scale) / row.height) },
-      ],
+      transform: [{ translateX: x }, { translateY: y }, { scaleX: sx }, { scaleY: sy }],
     }
   })
   return (
