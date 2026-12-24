@@ -29,9 +29,11 @@ describe('sunTimes', () => {
     const sydney = sunTimes(at('Australia/Sydney', 12, 21, 12))
     expect(sydney.set - sydney.rise).toBeGreaterThan(13)
   })
-  it('has mild seasons where the clocks never change', () => {
-    const s = sunTimes(at('Asia/Kolkata', 12, 21, 12))
-    expect(s.set - s.rise).toBeGreaterThan(10)
+  it('never turns the seasons the wrong way where the clocks do not change', () => {
+    for (const zone of ['America/Sao_Paulo', 'Africa/Johannesburg', 'Asia/Kolkata']) {
+      const s = sunTimes(at(zone, 12, 21, 12))
+      expect(s.set - s.rise).toBeCloseTo(12.2)
+    }
   })
 })
 

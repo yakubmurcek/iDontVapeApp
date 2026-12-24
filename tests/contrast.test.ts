@@ -23,11 +23,18 @@ const contrast = (text: string, bg: Rgb) =>
 
 describe('text contrast', () => {
   const skies = Object.entries(SKIES).flatMap(([light, c]) =>
-    [c.top, c.sky, c.low, c.ground, c.bottom, c.deep].map((sky) => [light, sky]),
+    [
+      ...[c.top, c.sky, c.low, c.ground, c.bottom, c.deep].map((s) => [s, hex(s)] as const),
+      // The middle of each glow, over the sky it lies on (components/ui/Sky.tsx).
+      ...[c.ground, c.sky, c.bottom].map((s, i) => {
+        const { color, opacity } = c.glows[i]
+        return [`${s} under glow ${i}`, over(`${hex(color)},${opacity}`, hex(s))] as const
+      }),
+    ].map(([name, rgb]) => ({ name: `${light} ${name}`, rgb })),
   )
-  for (const [light, sky] of skies) {
-    it(`is at least 4.5:1 on ${light} ${sky}`, () => {
-      for (const bg of [hex(sky), over(Colors.surface, hex(sky))]) {
+  for (const { name, rgb } of skies) {
+    it(`is at least 4.5:1 on ${name}`, () => {
+      for (const bg of [rgb, over(Colors.surface, rgb)]) {
         for (const text of [Colors.textFaint, Colors.textMuted, Night.textFaint, Night.textMuted])
           expect(contrast(text, bg)).toBeGreaterThanOrEqual(4.5)
       }

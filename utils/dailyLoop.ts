@@ -130,8 +130,8 @@ export const HERO_HEIGHT_PER_WIDTH = 478 / 852
 /**
  * Points across each kind of star shape (its soft glow is wider). The first
  * FULL_SIZE_STARS_PER_KIND of a kind are full size; later ones are born
- * smaller, like more distant stars, so a full sky stays airy. A star never
- * changes size once it is there.
+ * smaller, like more distant stars, so a full sky stays airy. It keeps this
+ * size until it moves back to a speck (STARS_NEAR).
  */
 export const STAR_SIZE_PT = {
   day: { full: 15, later: 11 },

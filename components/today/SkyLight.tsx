@@ -5,7 +5,7 @@
 import { useDaylight } from '@/hooks/useDaylight'
 import { moonPath, moonPhase } from '@/utils/daylight'
 import React from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, useWindowDimensions } from 'react-native'
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg'
 
 const SIZE = 120
@@ -20,7 +20,9 @@ const MOON_SEAS = [
 
 export function SkyLight() {
   const light = useDaylight()
-  if (light !== 'night' && light !== 'day') return null
+  const { fontScale } = useWindowDimensions()
+  // Large text needs the whole width.
+  if (fontScale > 1.3 || (light !== 'night' && light !== 'day')) return null
   const night = light === 'night'
   const color = night ? '#C9D4FF' : '#FFF3CF'
   return (

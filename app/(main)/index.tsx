@@ -306,6 +306,7 @@ export default function Today() {
                 width={width}
                 scrollY={scrollY}
                 stars={visibleStars}
+                counts={counts}
                 arriving={arriving}
                 stageIndex={stageIndex}
                 cheerKey={cheerKey}
@@ -446,6 +447,8 @@ const styles = StyleSheet.create({
     fontSize: 46,
     fontWeight: '900',
     letterSpacing: -0.5,
+    // Clear of the sun or moon beside it.
+    maxWidth: 240,
   },
   run: { ...Rounded, color: Night.textMuted, fontSize: 15, fontWeight: '700' },
   bleed: { marginHorizontal: -20, marginTop: -6 },

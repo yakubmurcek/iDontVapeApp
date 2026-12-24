@@ -41,6 +41,7 @@ import Animated, {
   withSequence,
   withSpring,
   withTiming,
+  type FrameInfo,
   type SharedValue,
 } from 'react-native-reanimated'
 import Svg, {
@@ -102,9 +103,16 @@ export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaP
   const sink = cloudH * 0.13
 
   const clock = useSharedValue(-LEAD_IN_S)
-  const frame = useFrameCallback(({ timeSincePreviousFrame }) => {
-    clock.value += Math.min(MAX_STEP_MS, timeSincePreviousFrame ?? 0) / 1000
-  })
+  // One and the same function: a new one per render would restart the clock and
+  // drop a frame every second.
+  const tick = useCallback(
+    ({ timeSincePreviousFrame }: FrameInfo) => {
+      'worklet'
+      clock.value += Math.min(MAX_STEP_MS, timeSincePreviousFrame ?? 0) / 1000
+    },
+    [clock],
+  )
+  const frame = useFrameCallback(tick)
   useEffect(() => {
     frame.setActive(active)
   }, [active, frame])
@@ -330,7 +338,8 @@ export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaP
 
       <Text
         style={styles.label}
-        accessibilityLiveRegion="polite"
+        // One steady line: announcing every turn would talk over everything else.
+        accessibilityLabel="Breathe in for 4 seconds, and out for 6."
       >
         {inhaling ? 'Breathe in' : 'Breathe out'}
       </Text>
