@@ -91,6 +91,12 @@ export function clamp(n: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, n))
 }
 
+/** `n` on a grid of `step`. */
+export function onGrid(n: number, step: number): number {
+  'worklet'
+  return Math.round(n / step) * step
+}
+
 /** Height of an art row on the body, 0 (foot and below) to 1 (top). */
 export function heightOf(artY: number): number {
   'worklet'
