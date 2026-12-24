@@ -62,13 +62,8 @@ export function StageCard({ stage, reached, style, compact = false, next }: Stag
         label={label}
         style={style}
       >
+        {/* The full text and its source open on a tap. */}
         <Text style={[styles.title, Rounded]}>{stage.title}</Text>
-        <Text
-          style={styles.body}
-          numberOfLines={2}
-        >
-          {stage.body}
-        </Text>
         {next ? (
           <View style={styles.nextBlock}>
             <View style={styles.track}>
@@ -102,11 +97,14 @@ export function SourceLink({
   stage,
   kind = 'stage',
   lines = 1,
+  short = false,
 }: {
   stage: Pick<TimelineStage, 'id' | 'sourceName' | 'sourceUrl'>
   /** Which list the source belongs to, so analytics can tell them apart. */
   kind?: 'stage' | 'help'
   lines?: number
+  /** Only who says it ("HSE"); the link and the spoken name stay the same. */
+  short?: boolean
 }) {
   return (
     <Pressable
@@ -128,7 +126,7 @@ export function SourceLink({
         style={styles.sourceText}
         numberOfLines={lines}
       >
-        {stage.sourceName}
+        {short ? `Source: ${stage.sourceName.split(/[ :]/)[0]}` : stage.sourceName}
       </Text>
     </Pressable>
   )

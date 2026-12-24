@@ -5,6 +5,7 @@
 import { CloudPeek } from '@/components/cloud/CloudPeek'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Card } from '@/components/ui/Card'
+import { Fold } from '@/components/ui/Fold'
 import { Chip } from '@/components/ui/Chip'
 import { MonthCalendar } from '@/components/ui/MonthCalendar'
 import { Colors, Radius, TABULAR, Rounded } from '@/constants/Colors'
@@ -19,12 +20,13 @@ import { resetAppData } from '@/utils/appReset'
 import { withTimeOf } from '@/utils/calendar'
 import { formatHourRange, parseAmount } from '@/utils/format'
 import { requestPermissions } from '@/utils/notifications'
+import { deviceLocale } from '@/utils/locale'
 import { syncNotifications } from '@/utils/notificationSync'
-import { MS_PER_DAY } from '@/utils/quit'
+import { formatMoney, MS_PER_DAY } from '@/utils/quit'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { CalendarDays, Minus, Plus } from 'lucide-react-native'
+import { Minus, Plus } from 'lucide-react-native'
 import React, { useState } from 'react'
 import {
   ActionSheetIOS,
@@ -63,7 +65,12 @@ export default function SettingsScreen() {
   const inFreeDays = usePaywallGateStore((s) => s.unlockedBy === 'freeWindow')
 
   const [spendText, setSpendText] = useState(user.weeklySpend ? String(user.weeklySpend) : '')
-  const [pickingDate, setPickingDate] = useState(false)
+  /** The one row that is open. */
+  const [openRow, setOpenRow] = useState<string | null>(null)
+  const fold = (id: string) => ({
+    open: openRow === id,
+    onToggle: () => setOpenRow((was) => (was === id ? null : id)),
+  })
   const [why, setWhy] = useState(user.motivation)
 
   const quitDate = user.quitDate ? new Date(user.quitDate) : new Date()
@@ -126,29 +133,22 @@ export default function SettingsScreen() {
   return (
     <SheetScreen title="Settings">
       <CloudPeek line="Change anything here. I'll keep up." />
-      <Card label="Your start">
-        <Text style={styles.label}>Start date</Text>
-        <View style={styles.stepper}>
-          <StepButton
-            label="One day earlier"
-            onPress={() => moveQuitDate(-1)}
-          >
-            <Minus
-              size={18}
-              color={Colors.text}
-            />
-          </StepButton>
-          <Pressable
-            onPress={() => setPickingDate((open) => !open)}
-            accessibilityRole="button"
-            accessibilityHint="Pick the day in a calendar"
-            accessibilityState={{ expanded: pickingDate }}
-            style={({ pressed }) => [styles.dateButton, pressed && { opacity: 0.6 }]}
-          >
-            <CalendarDays
-              size={18}
-              color={Colors.accent}
-            />
+      <Card>
+        <Fold
+          title="Start date"
+          value={quitDate.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+          {...fold('start')}
+        >
+          <View style={styles.stepper}>
+            <StepButton
+              label="One day earlier"
+              onPress={() => moveQuitDate(-1)}
+            >
+              <Minus
+                size={18}
+                color={Colors.text}
+              />
+            </StepButton>
             <Text style={[styles.date, TABULAR]}>
               {quitDate.toLocaleDateString(undefined, {
                 day: 'numeric',
@@ -156,19 +156,17 @@ export default function SettingsScreen() {
                 year: 'numeric',
               })}
             </Text>
-          </Pressable>
-          <StepButton
-            label="One day later"
-            onPress={() => moveQuitDate(1)}
-            disabled={atToday}
-          >
-            <Plus
-              size={18}
-              color={Colors.text}
-            />
-          </StepButton>
-        </View>
-        {pickingDate ? (
+            <StepButton
+              label="One day later"
+              onPress={() => moveQuitDate(1)}
+              disabled={atToday}
+            >
+              <Plus
+                size={18}
+                color={Colors.text}
+              />
+            </StepButton>
+          </View>
           <MonthCalendar
             // Follows the day arrows into another month.
             key={`${quitDate.getFullYear()}-${quitDate.getMonth()}`}
@@ -176,94 +174,108 @@ export default function SettingsScreen() {
             onChange={(day) => {
               user.setQuitDate(withTimeOf(day, quitDate))
               void syncNotifications()
-              setPickingDate(false)
             }}
           />
-        ) : null}
-
-        <Text style={styles.label}>Spent on vapes per week</Text>
-        <View style={styles.inputRow}>
+        </Fold>
+        <Fold
+          title="Weekly vape spend"
+          value={
+            user.weeklySpend
+              ? formatMoney(user.weeklySpend, user.currency, deviceLocale())
+              : 'Not set'
+          }
+          {...fold('spend')}
+        >
+          <View style={styles.inputRow}>
+            <TextInput
+              value={spendText}
+              onChangeText={(text) => {
+                // Saved as typed: a decimal pad has no return key, and closing
+                // the sheet does not reliably end editing first.
+                setSpendText(text)
+                user.updateProfile({ weeklySpend: parseAmount(text) ?? 0 })
+              }}
+              keyboardType="decimal-pad"
+              returnKeyType="done"
+              placeholder="0"
+              placeholderTextColor={Colors.textFaint}
+              style={[styles.input, styles.inRow, styles.flex, TABULAR]}
+              accessibilityLabel="Weekly spend"
+            />
+            <Text style={styles.code}>{user.currency}</Text>
+          </View>
+          <View style={[styles.chips, styles.afterInput]}>
+            {(CURRENCIES.includes(user.currency) ? CURRENCIES : [user.currency, ...CURRENCIES]).map(
+              (c) => (
+                <Chip
+                  key={c}
+                  kind="radio"
+                  label={c}
+                  selected={user.currency === c}
+                  onPress={() => user.updateProfile({ currency: c })}
+                />
+              ),
+            )}
+          </View>
+        </Fold>
+        <Fold
+          title="Your reason"
+          value={why.trim() || 'Not set'}
+          {...fold('reason')}
+        >
           <TextInput
-            value={spendText}
+            value={why}
             onChangeText={(text) => {
-              // Saved as typed: a decimal pad has no return key, and closing
-              // the sheet does not reliably end editing first.
-              setSpendText(text)
-              user.updateProfile({ weeklySpend: parseAmount(text) ?? 0 })
+              setWhy(text)
+              user.updateProfile({ motivation: text })
             }}
-            keyboardType="decimal-pad"
+            multiline
+            maxLength={ONBOARDING_MOTIVATION_MAX_LENGTH}
             returnKeyType="done"
-            placeholder="0"
+            submitBehavior="blurAndSubmit"
+            placeholder="Shown first when a craving hits"
             placeholderTextColor={Colors.textFaint}
-            style={[styles.input, styles.inRow, styles.flex, TABULAR]}
-            accessibilityLabel="Weekly spend"
+            style={[styles.input, styles.multi]}
+            accessibilityLabel="Your reason"
+            // The reason is quoted in the scheduled craving-time pushes.
+            onEndEditing={() => void syncNotifications()}
           />
-          <Text style={styles.code}>{user.currency}</Text>
-        </View>
-        <View style={[styles.chips, styles.afterInput]}>
-          {(CURRENCIES.includes(user.currency) ? CURRENCIES : [user.currency, ...CURRENCIES]).map(
-            (c) => (
+        </Fold>
+        <Fold
+          title="Craving time"
+          value={user.riskWindow?.label ?? 'No fixed time'}
+          {...fold('window')}
+        >
+          <View style={styles.chips}>
+            {RISK_WINDOWS.map((w) => (
               <Chip
-                key={c}
+                key={w.label}
                 kind="radio"
-                label={c}
-                selected={user.currency === c}
-                onPress={() => user.updateProfile({ currency: c })}
+                label={w.label}
+                sub={formatHourRange(w.start, w.end)}
+                containerStyle={styles.half}
+                selected={user.riskWindow?.label === w.label}
+                onPress={() => {
+                  user.updateProfile({ riskWindow: w })
+                  void syncNotifications()
+                }}
               />
-            ),
-          )}
-        </View>
-
-        <Text style={styles.label}>Your reason</Text>
-        <TextInput
-          value={why}
-          onChangeText={(text) => {
-            setWhy(text)
-            user.updateProfile({ motivation: text })
-          }}
-          multiline
-          maxLength={ONBOARDING_MOTIVATION_MAX_LENGTH}
-          returnKeyType="done"
-          submitBehavior="blurAndSubmit"
-          placeholder="Shown first when a craving hits"
-          placeholderTextColor={Colors.textFaint}
-          style={[styles.input, styles.multi]}
-          accessibilityLabel="Your reason"
-          // The reason is quoted in the scheduled craving-time pushes.
-          onEndEditing={() => void syncNotifications()}
-        />
-
-        <Text style={styles.label}>When cravings usually hit</Text>
-        <View style={styles.chips}>
-          {RISK_WINDOWS.map((w) => (
+            ))}
             <Chip
-              key={w.label}
               kind="radio"
-              label={w.label}
-              sub={formatHourRange(w.start, w.end)}
+              label="No fixed time"
+              sub="Any time"
               containerStyle={styles.half}
-              selected={user.riskWindow?.label === w.label}
+              selected={user.riskWindow === null}
               onPress={() => {
-                user.updateProfile({ riskWindow: w })
+                user.updateProfile({ riskWindow: null })
                 void syncNotifications()
               }}
             />
-          ))}
-          <Chip
-            kind="radio"
-            label="No fixed time"
-            sub="Any time"
-            containerStyle={styles.half}
-            selected={user.riskWindow === null}
-            onPress={() => {
-              user.updateProfile({ riskWindow: null })
-              void syncNotifications()
-            }}
-          />
-        </View>
+          </View>
+        </Fold>
+        <PlansFold {...fold('plans')} />
       </Card>
-
-      <PlansCard />
 
       <Card
         label="Reminders"
@@ -286,37 +298,36 @@ export default function SettingsScreen() {
         </View>
         {notificationsEnabled ? (
           <>
-            <Text style={styles.label}>Check-in reminder</Text>
-            <View style={styles.chips}>
-              {REMINDER_TIMES.map((t) => (
-                <Chip
-                  key={t}
-                  kind="radio"
-                  label={t}
-                  selected={reminderTime === t}
-                  onPress={() => setReminderTime(t)}
-                />
-              ))}
-            </View>
+            <Fold
+              title="Check-in reminder"
+              value={reminderTime}
+              {...fold('reminder')}
+              last
+            >
+              <View style={styles.chips}>
+                {REMINDER_TIMES.map((t) => (
+                  <Chip
+                    key={t}
+                    kind="radio"
+                    label={t}
+                    selected={reminderTime === t}
+                    onPress={() => setReminderTime(t)}
+                  />
+                ))}
+              </View>
+            </Fold>
           </>
         ) : null}
       </Card>
 
       <Card
-        label="Support"
+        label="Help and subscription"
         style={styles.card}
       >
         <LinkRow
           title="Extra help: free support and medicine"
           onPress={() => router.push('/(main)/help')}
-          last
         />
-      </Card>
-
-      <Card
-        label="Subscription"
-        style={styles.card}
-      >
         {/* The price is never a surprise on day 4, and App Review can reach it
             without waiting out the free days (Guideline 3.1.2). */}
         {inFreeDays ? (
@@ -413,7 +424,7 @@ function StepButton({
  * If-then plans (utils/plans.ts): one row per trigger they picked, tap to
  * change the action. Triggers without a plan show "Add a plan".
  */
-function PlansCard() {
+function PlansFold({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const triggers = useUserStore((s) => s.triggers)
   const plans = useUserStore((s) => s.plans)
   const setPlan = useUserStore((s) => s.setPlan)
@@ -441,9 +452,12 @@ function PlansCard() {
   }
 
   return (
-    <Card
-      label="Your plans"
-      style={styles.card}
+    <Fold
+      title="Your plans"
+      value={`${rows.filter((id) => plans[id]).length} of ${rows.length} set`}
+      open={open}
+      onToggle={onToggle}
+      last
     >
       {rows.map((id, i) => {
         const tactic = plans[id]
@@ -466,7 +480,7 @@ function PlansCard() {
           </Pressable>
         )
       })}
-    </Card>
+    </Fold>
   )
 }
 
@@ -505,7 +519,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dateButton: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   disabled: { opacity: 0.35 },
   date: { ...Rounded, color: Colors.text, fontSize: 18, fontWeight: '800' },
   inputRow: {

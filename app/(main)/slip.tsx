@@ -20,7 +20,7 @@ import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { OrbGrid, OrbTile } from '@/components/ui/OrbTile'
+import { OrbStrip, OrbTile } from '@/components/ui/OrbTile'
 import { Colors, Radius, Rounded, TABULAR } from '@/constants/Colors'
 import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
 import { useQuit } from '@/hooks/useQuit'
@@ -158,7 +158,7 @@ export default function Slip() {
             ? `Next time ${planPrompt(trigger).replace(/^When /, '')}`
             : "Next time a craving hits, I'll…"}
         </Text>
-        <OrbGrid label={trigger ? planPrompt(trigger) : 'Your plan for next time'}>
+        <OrbStrip label={trigger ? planPrompt(trigger) : 'Your plan for next time'}>
           {plans.map((t) => (
             <OrbTile
               key={t}
@@ -172,7 +172,7 @@ export default function Slip() {
               }}
             />
           ))}
-        </OrbGrid>
+        </OrbStrip>
         <Text style={styles.hint}>
           {trigger
             ? 'It will be on Today tomorrow, and in "I\'m craving" whenever this comes up again.'
@@ -236,10 +236,7 @@ export default function Slip() {
       </View>
 
       <Text style={styles.q}>What set it off?</Text>
-      <OrbGrid
-        label="What set it off?"
-        columns={5}
-      >
+      <OrbStrip label="What set it off?">
         {options.map((t) => (
           <OrbTile
             key={t.id}
@@ -249,7 +246,7 @@ export default function Slip() {
             onPress={() => setTrigger(trigger === t.id ? null : t.id)}
           />
         ))}
-      </OrbGrid>
+      </OrbStrip>
 
       <Card
         label="One line for future you (optional)"
@@ -276,15 +273,13 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   cloud: { alignSelf: 'center', marginBottom: 8 },
   compare: { flexDirection: 'row', gap: 12, marginTop: 20 },
-  box: { flex: 1, borderRadius: Radius.lg, padding: 16, borderWidth: 1 },
-  keep: { backgroundColor: 'rgba(142, 240, 200, 0.12)', borderColor: 'rgba(142, 240, 200, 0.35)' },
-  restart: { backgroundColor: Colors.warmDim, borderColor: 'rgba(255, 201, 168, 0.35)' },
+  box: { flex: 1, borderRadius: Radius.lg, padding: 16 },
+  keep: { backgroundColor: 'rgba(142, 240, 200, 0.12)' },
+  restart: { backgroundColor: Colors.warmDim },
   boxLabel: {
     color: Colors.success,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
     marginBottom: 8,
   },
   boxValue: { ...Rounded, color: Colors.text, fontSize: 21, fontWeight: '900' },

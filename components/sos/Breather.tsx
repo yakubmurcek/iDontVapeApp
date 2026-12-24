@@ -174,7 +174,7 @@ export function Breather({ size = 180, progress, top, front }: BreatherProps) {
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center' },
   stage: { alignItems: 'center', justifyContent: 'center' },
-  top: { position: 'absolute', top: 26, alignSelf: 'center' },
+  top: { position: 'absolute', top: '15%', alignSelf: 'center' },
   glow: { position: 'absolute' },
   label: { ...Rounded, color: Colors.text, fontSize: 22, fontWeight: '900', marginTop: 18 },
 })

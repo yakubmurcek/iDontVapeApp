@@ -1,7 +1,7 @@
 /**
  * Solid icon shapes (24 x 24) for the picture tiles, one family so they share
  * a weight. From Material Design Icons (pictogrammers.com, Apache 2.0), taken
- * out of the font in @expo/vector-icons: 17 shapes instead of a 1.3 MB font
+ * out of the font in @expo/vector-icons: 18 shapes instead of a 1.3 MB font
  * that would also pop in late.
  */
 export const GLYPHS = {
@@ -30,6 +30,8 @@ export const GLYPHS = {
     'M12.9 6.4 15 8.5 16.1 7.5 15 6.4 17.9 3.6 18.9 4.6 20 3.6 17.9 1.5ZM3 20.6 4.5 22 14.5 11.9 16.6 11.2 21.4 6.4Q22 5.9 22 5Q22 4.2 21.4 3.6L15.6 9.4L13.5 10.2Z',
   hourglass:
     'M6 2H18V8L14 12L18 16V22H6V16L10 12L6 8ZM16 16.5 12 12.5 8 16.5V20H16ZM12 11.5 16 7.5V4H8V7.5ZM10 6H14V6.8L12 8.8L10 6.8Z',
+  support:
+    'M19.8 15.4Q20.5 13.8 20.5 12Q20.5 10.2 19.8 8.6L17.1 9.8Q17.5 10.9 17.5 12Q17.5 13.1 17.1 14.2ZM15.4 4.2Q13.8 3.5 12 3.5Q10.2 3.5 8.6 4.2L9.8 6.9Q10.9 6.5 12 6.5Q13.1 6.5 14.2 6.9ZM4.2 8.6Q3.5 10.2 3.5 12Q3.5 13.8 4.2 15.4L6.9 14.2Q6.5 13.1 6.5 12Q6.5 10.9 6.9 9.8ZM8.6 19.8Q10.2 20.5 12 20.5Q13.8 20.5 15.4 19.8L14.2 17.1Q13.1 17.5 12 17.5Q10.9 17.5 9.8 17.1ZM12 2Q14 2 15.8 2.8Q17.7 3.5 19.1 4.9Q20.5 6.3 21.2 8.2Q22 10 22 12Q22 14 21.2 15.8Q20.5 17.7 19.1 19.1Q17.7 20.5 15.8 21.2Q14 22 12 22Q10 22 8.2 21.2Q6.3 20.5 4.9 19.1Q3.5 17.7 2.8 15.8Q2 14 2 12Q2 10 2.8 8.2Q3.5 6.3 4.9 4.9Q6.3 3.5 8.2 2.8Q10 2 12 2ZM12 8Q10.4 8 9.2 9.2Q8 10.4 8 12Q8 13.6 9.2 14.8Q10.4 16 12 16Q13.6 16 14.8 14.8Q16 13.6 16 12Q16 10.4 14.8 9.2Q13.6 8 12 8Z',
 } as const
 
 export type Glyph = keyof typeof GLYPHS

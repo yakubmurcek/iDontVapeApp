@@ -9,7 +9,7 @@ import { Colors, Night, Rounded } from '@/constants/Colors'
 import type { Art } from '@/constants/cravingArt'
 import { GLYPHS } from '@/constants/glyphs'
 import React, { createContext, useContext, useEffect, useRef } from 'react'
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -47,17 +47,22 @@ export function Orb({ art, size = 56, on = false }: { art: Art; size?: number; o
 interface OrbTileProps {
   art: Art
   label: string
-  selected: boolean
+  /** Leave out for a tile that opens something instead of being picked. */
+  selected?: boolean
   /** A small tag on the ball, e.g. "Your plan". */
   tag?: string
+  /** What opens, read out by VoiceOver. */
+  hint?: string
   onPress: () => void
 }
 
-const Columns = createContext(4)
+/** Side padding of the screens it sits on; the strip runs to the screen's edge. */
+const EDGE = 20
+const TileWidth = createContext(80)
 
-/** Goes into an `OrbGrid`, which sets how many fit in a row. */
-export function OrbTile({ art, label, selected, tag, onPress }: OrbTileProps) {
-  const columns = useContext(Columns)
+/** Goes into an `OrbStrip`, which sets its width. */
+export function OrbTile({ art, label, selected, tag, hint, onPress }: OrbTileProps) {
+  const width = useContext(TileWidth)
   const reduceMotion = useReducedMotion()
   const hop = useSharedValue(0)
   const was = useRef(selected)
@@ -79,15 +84,16 @@ export function OrbTile({ art, label, selected, tag, onPress }: OrbTileProps) {
       onPress={onPress}
       haptic="selection"
       scaleTo={0.9}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected, selected }}
+      accessibilityRole={selected === undefined ? 'button' : 'radio'}
+      accessibilityState={selected === undefined ? undefined : { checked: selected, selected }}
+      accessibilityHint={hint}
       accessibilityLabel={tag ? `${label}, ${tag}` : label}
-      style={[styles.tile, { width: `${100 / columns}%` }]}
+      style={[styles.tile, { width }]}
     >
       <Animated.View style={ball}>
         <Orb
           art={art}
-          size={columns > 4 ? 54 : 58}
+          size={60}
           on={selected}
         />
       </Animated.View>
@@ -109,29 +115,22 @@ export function OrbTile({ art, label, selected, tag, onPress }: OrbTileProps) {
   )
 }
 
-export function OrbGrid({
-  children,
-  label,
-  columns = 4,
-}: {
-  children: React.ReactNode
-  label: string
-  columns?: 4 | 5
-}) {
+/** One row to swipe; the last tile peeks in from the edge to show there is more. */
+export function OrbStrip({ children, label }: { children: React.ReactNode; label: string }) {
+  const { width, fontScale } = useWindowDimensions()
   // Larger text needs wider tiles, or words break in the middle.
-  const { fontScale } = useWindowDimensions()
+  const shown = fontScale > 1.2 ? 3.4 : 4.5
   return (
-    <View
-      style={styles.grid}
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.strip}
+      contentContainerStyle={styles.stripBody}
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
     >
-      <Columns.Provider
-        value={fontScale > 1.1 ? Math.min(columns, fontScale > 1.2 ? 3 : 4) : columns}
-      >
-        {children}
-      </Columns.Provider>
-    </View>
+      <TileWidth.Provider value={(width - EDGE) / shown}>{children}</TileWidth.Provider>
+    </ScrollView>
   )
 }
 
@@ -143,13 +142,15 @@ const styles = StyleSheet.create({
   },
   // The pink of the waves above.
   discOn: { backgroundColor: Night.pink },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 10 },
-  tile: { alignItems: 'center', paddingHorizontal: 2 },
+  strip: { marginHorizontal: -EDGE, flexGrow: 0 },
+  // Top room for the hop of a picked tile.
+  stripBody: { paddingHorizontal: EDGE - 8, paddingTop: 10 },
+  tile: { alignItems: 'center', paddingHorizontal: 4 },
   label: {
     ...Rounded,
     color: Colors.textMuted,
-    fontSize: 12.5,
-    lineHeight: 15,
+    fontSize: 13,
+    lineHeight: 16,
     fontWeight: '700',
     textAlign: 'center',
     marginTop: 7,

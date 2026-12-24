@@ -4,7 +4,7 @@
  */
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
-import { Colors, Night, Rounded, TABULAR } from '@/constants/Colors'
+import { Colors, Night, Rounded } from '@/constants/Colors'
 import {
   CRAVING_BUCKETS,
   CRAVING_TRIGGERS,
@@ -66,9 +66,9 @@ function Icon({ type }: { type: VapingLog['entryType'] }) {
   const look = TYPE_LOOK[type] ?? { icon: Flag, color: Night.cloudGrey }
   const Glyph = look.icon
   return (
-    <View style={[styles.icon, { backgroundColor: `${look.color}26` }]}>
+    <View style={styles.icon}>
       <Glyph
-        size={18}
+        size={22}
         color={look.color}
         strokeWidth={2.4}
       />
@@ -91,10 +91,10 @@ export default function Logs() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const confirmDelete = (log: VapingLog) => {
+  const confirmDelete = (log: VapingLog, when: string) => {
     Alert.alert(
       `Delete this ${getLogTitle(log.entryType).toLowerCase()}?`,
-      'This cannot be undone.',
+      `${when}. This cannot be undone.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -143,15 +143,14 @@ export default function Logs() {
             Nothing yet. Check-ins, cravings you beat and slips show up here.
           </Text>
         }
-        ItemSeparatorComponent={() => <View style={styles.sep} />}
         renderItem={({ item, section }) => {
           const d = detail(item)
           const at = new Date(item.timestamp)
           const time = formatClock(at.getHours(), at.getMinutes())
           return (
             <Pressable
-              onPress={() => confirmDelete(item)}
-              onLongPress={() => confirmDelete(item)}
+              onPress={() => confirmDelete(item, `${section.title}, ${time}`)}
+              onLongPress={() => confirmDelete(item, `${section.title}, ${time}`)}
               accessibilityRole="button"
               accessibilityLabel={`${getLogTitle(item.entryType)}, ${section.title} ${time}${d ? `, ${d}` : ''}`}
               accessibilityHint="Asks to delete this entry"
@@ -169,7 +168,6 @@ export default function Logs() {
                   </Text>
                 ) : null}
               </View>
-              <Text style={[styles.time, TABULAR]}>{time}</Text>
               <MoreHorizontal
                 size={18}
                 color={Colors.textFaint}
@@ -192,19 +190,16 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     fontSize: 14,
     fontWeight: '800',
-    marginTop: 18,
+    marginTop: 22,
     marginBottom: 2,
   },
-  sep: { height: 1, backgroundColor: Colors.border },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 },
   icon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 26,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
   detail: { color: Colors.textFaint, fontSize: 13, marginTop: 2 },
-  time: { color: Colors.textFaint, fontSize: 13 },
 })

@@ -1,0 +1,71 @@
+/**
+ * One quiet row: a name and its current value. A tap opens the controls under
+ * it, so a screen of settings reads as a short list and not as a form.
+ */
+import { Colors, Rounded } from '@/constants/Colors'
+import { ChevronDown } from 'lucide-react-native'
+import React from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import Animated, { FadeIn } from 'react-native-reanimated'
+
+interface FoldProps {
+  title: string
+  /** What it is set to now. */
+  value: string
+  open: boolean
+  onToggle: () => void
+  last?: boolean
+  children: React.ReactNode
+}
+
+export function Fold({ title, value, open, onToggle, last = false, children }: FoldProps) {
+  return (
+    <View style={!last && styles.border}>
+      <Pressable
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}: ${value}`}
+        accessibilityState={{ expanded: open }}
+        style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+      >
+        <Text style={styles.title}>{title}</Text>
+        <Text
+          style={styles.value}
+          numberOfLines={1}
+        >
+          {value}
+        </Text>
+        <View style={open && styles.flipped}>
+          <ChevronDown
+            size={18}
+            color={Colors.textFaint}
+          />
+        </View>
+      </Pressable>
+      {open ? (
+        <Animated.View
+          entering={FadeIn.duration(200)}
+          style={styles.body}
+        >
+          {children}
+        </Animated.View>
+      ) : null}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  border: { borderBottomWidth: 1, borderBottomColor: Colors.border },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54 },
+  title: { color: Colors.text, fontSize: 16 },
+  value: {
+    ...Rounded,
+    flex: 1,
+    color: Colors.textMuted,
+    fontSize: 15,
+    fontWeight: '600',
+    textAlign: 'right',
+  },
+  flipped: { transform: [{ rotate: '180deg' }] },
+  body: { paddingTop: 4, paddingBottom: 18 },
+})
