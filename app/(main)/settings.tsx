@@ -25,7 +25,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { resetAppData } from '@/utils/appReset'
-import { withTimeOf } from '@/utils/calendar'
+import { calendarDaysBetween, withTimeOf } from '@/utils/calendar'
 import { formatHourRange, parseAmount } from '@/utils/format'
 import { requestPermissions } from '@/utils/notifications'
 import { deviceLocale } from '@/utils/locale'
@@ -95,7 +95,9 @@ export default function SettingsScreen() {
   const [why, setWhy] = useState(user.motivation)
 
   const quitDate = user.quitDate ? new Date(user.quitDate) : new Date()
-  const daysIn = Math.max(0, Math.floor((Date.now() - quitDate.getTime()) / MS_PER_DAY))
+  // By the calendar, like the picture: a quit last night was yesterday, not "0 days".
+  const daysIn = Math.max(0, calendarDaysBetween(quitDate, new Date()))
+  const started = daysIn === 0 ? 'Today' : daysIn === 1 ? 'Yesterday' : `${daysIn} days`
   const atToday = Date.now() - quitDate.getTime() < MS_PER_DAY
 
   const moveQuitDate = (deltaDays: number) => {
@@ -195,8 +197,7 @@ export default function SettingsScreen() {
         >
           {reasonOpen ? null : (
             <Text
-              style={styles.quote}
-              numberOfLines={5}
+              style={[styles.quote, why.length > 120 && styles.quoteLong]}
               lineBreakStrategyIOS="push-out"
             >
               {why.trim() ? `“${why.trim()}”` : 'What are you quitting for?'}
@@ -291,12 +292,12 @@ export default function SettingsScreen() {
         <SettingTile
           picture={<CalendarPage date={quitDate} />}
           label="Since you started"
-          value={daysIn === 0 ? 'Today' : daysIn === 1 ? '1 day' : `${daysIn} days`}
-          spoken={quitDate.toLocaleDateString(undefined, {
+          value={started}
+          spoken={`${started}, ${quitDate.toLocaleDateString(undefined, {
             day: 'numeric',
             month: 'long',
             year: 'numeric',
-          })}
+          })}`}
           {...topTile('start')}
         />
         <SettingTile
@@ -347,7 +348,7 @@ export default function SettingsScreen() {
                 />
               </View>
             </>
-          ) : lowOpen === 'plans' ? (
+          ) : lowOpen === 'plans' && planIds.length > 0 ? (
             <PlanRows ids={planIds} />
           ) : null
         }
@@ -668,6 +669,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
+  quoteLong: { fontSize: 17, lineHeight: 24, fontWeight: '700' },
   reasonLabel: { color: Colors.textFaint, fontSize: 14, marginTop: 6 },
   done: { ...Rounded, color: Colors.accent, fontSize: 16, fontWeight: '800' },
   reasonField: { alignSelf: 'stretch', marginTop: 12 },

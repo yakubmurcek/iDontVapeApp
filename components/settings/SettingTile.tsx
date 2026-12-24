@@ -5,7 +5,7 @@ import React from 'react'
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 
 /** Large text: one tile per row. */
-const useStacked = () => useWindowDimensions().fontScale > 1.35
+const useStacked = () => useWindowDimensions().fontScale > 1.15
 
 interface SettingTileProps {
   picture: React.ReactNode

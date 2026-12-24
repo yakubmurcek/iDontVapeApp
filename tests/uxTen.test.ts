@@ -1,5 +1,5 @@
 import type { VapingLog } from '../store/logsStore'
-import { lastVapeAt, monthWeeks, withTimeOf } from '../utils/calendar'
+import { calendarDaysBetween, lastVapeAt, monthWeeks, withTimeOf } from '../utils/calendar'
 import { logsByDay } from '../utils/checkins'
 import { currencySymbol } from '../utils/quit'
 import { SOS_MS, formatCountdown, mixHex, seaCalm, sosRemainingMs, sosStart } from '../utils/sos'
@@ -98,5 +98,16 @@ describe('currencySymbol', () => {
     expect(currencySymbol('CZK', 'cs-CZ')).toBe('Kč')
     expect(currencySymbol('PLN', 'pl-PL')).toBe('zł')
     expect(currencySymbol('nope', 'en-US')).toBe('nope')
+    expect(currencySymbol('USD', 'ar-EG')).not.toMatch(/\p{Nd}/u)
+  })
+})
+
+describe('calendarDaysBetween', () => {
+  it('counts dates, not blocks of 24 hours', () => {
+    expect(calendarDaysBetween(new Date(2026, 11, 23, 22), new Date(2026, 11, 24, 7))).toBe(1)
+    expect(calendarDaysBetween(new Date(2026, 11, 24, 1), new Date(2026, 11, 24, 23))).toBe(0)
+    // Across both clock changes.
+    expect(calendarDaysBetween(new Date(2026, 2, 28), new Date(2026, 2, 30))).toBe(2)
+    expect(calendarDaysBetween(new Date(2026, 9, 24), new Date(2026, 9, 26))).toBe(2)
   })
 })

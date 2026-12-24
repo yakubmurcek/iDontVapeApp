@@ -33,6 +33,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 
@@ -48,6 +49,8 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id']
 
 export default function Progress() {
+  // A forced break only while each half still fits on a line.
+  const { fontScale } = useWindowDimensions()
   const router = useRouter()
   const quit = useQuit()
   const logs = useLogsStore((s) => s.logs)
@@ -136,7 +139,7 @@ export default function Progress() {
     >
       <CloudPeek
         mood="proud"
-        line={"Look how far\nyou've come."}
+        line={`Look how far${fontScale > 1.35 ? ' ' : '\n'}you've come.`}
       />
       <View style={styles.tiles}>
         {sameRun ? (

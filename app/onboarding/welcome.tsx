@@ -30,6 +30,8 @@ function clamp(value: number, min: number, max: number) {
 }
 
 export default function Welcome() {
+  // A forced break only while each half still fits on a line.
+  const { fontScale } = useWindowDimensions()
   const router = useRouter()
   const { width } = useWindowDimensions()
   // Height the scroll area gets, and the height of everything under the cloud.
@@ -74,7 +76,7 @@ export default function Welcome() {
               style={styles.title}
               accessibilityRole="header"
             >
-              {"Let's get you\noff the vape."}
+              {`Let's get you${fontScale > 1.35 ? ' ' : '\n'}off the vape.`}
             </Text>
           </Animated.View>
 

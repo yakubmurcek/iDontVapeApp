@@ -147,7 +147,8 @@ export function currencySymbol(currency: string, locale?: string): string {
       currency,
       currencyDisplay: 'narrowSymbol',
     }).format(0)
-    return zero.replace(/[\d\s.,]/g, '') || currency
+    // Digits of any script (Arabic too), separators and direction marks go.
+    return zero.replace(/[\p{Nd}\p{P}\p{Cf}\s]/gu, '') || currency
   } catch {
     return currency
   }
