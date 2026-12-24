@@ -6,6 +6,7 @@ import { CravingChart } from '@/components/progress/CravingChart'
 import { ShareCard } from '@/components/share/ShareCard'
 import { CloudPeek } from '@/components/cloud/CloudPeek'
 import { Tabs } from '@/components/ui/Tabs'
+import { HeaderPill } from '@/components/sheet/HeaderPill'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -24,8 +25,19 @@ import { useRouter } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Check, ChevronRight, Info, Pencil } from 'lucide-react-native'
 import React, { useMemo, useRef, useState } from 'react'
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  AccessibilityInfo,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
+
+const TOTAL_EXPLAINED =
+  'Total counts all the time since your start date, minus a day for each day with a slip.'
 
 /** One part at a time: the screen used to be five screens long. */
 const TABS = [
@@ -105,20 +117,21 @@ export default function Progress() {
     label(quit.longestRunMs) === label(quit.totalVapeFreeMs)
   const noPatterns = beaten === 0 && !top && !worked && quit.slipDays === 0
 
+  const toggleTotal = () => {
+    if (!explainTotal) AccessibilityInfo.announceForAccessibility(TOTAL_EXPLAINED)
+    setExplainTotal(!explainTotal)
+  }
+
   return (
     <SheetScreen
       title="Progress"
       action={
-        <Pressable
+        <HeaderPill
+          title="Share"
+          spoken="Share my progress"
+          busy={sharing}
           onPress={() => void share()}
-          disabled={sharing}
-          accessibilityRole="button"
-          accessibilityLabel="Share my progress"
-          accessibilityState={{ busy: sharing }}
-          style={({ pressed }) => [styles.share, (pressed || sharing) && styles.pressed]}
-        >
-          <Text style={styles.shareText}>Share</Text>
-        </Pressable>
+        />
       }
     >
       <CloudPeek
@@ -132,6 +145,8 @@ export default function Progress() {
             {...days(quit.totalVapeFreeMs)}
             label="vape-free, your longest run yet"
             color={Colors.success}
+            expanded={explainTotal}
+            onPress={toggleTotal}
           />
         ) : (
           <>
@@ -148,7 +163,8 @@ export default function Progress() {
               label="total"
               spoken="total vape-free"
               color={Colors.success}
-              onPress={() => setExplainTotal((on) => !on)}
+              expanded={explainTotal}
+              onPress={toggleTotal}
             />
           </>
         )}
@@ -166,11 +182,7 @@ export default function Progress() {
           cravingsBeaten={beaten}
         />
       </View>
-      {explainTotal ? (
-        <Text style={[styles.fine, styles.center]}>
-          Total counts all the time since your start date, minus a day for each day with a slip.
-        </Text>
-      ) : null}
+      {explainTotal ? <Text style={[styles.fine, styles.center]}>{TOTAL_EXPLAINED}</Text> : null}
 
       <Tabs
         options={TABS}
@@ -439,6 +451,7 @@ function Tile({
   label,
   spoken = label,
   color = Colors.text,
+  expanded,
   onPress,
 }: {
   value: string
@@ -447,6 +460,7 @@ function Tile({
   /** The full wording for VoiceOver. */
   spoken?: string
   color?: string
+  expanded?: boolean
   /** Shows how the number is counted. */
   onPress?: () => void
 }) {
@@ -458,6 +472,7 @@ function Tile({
       accessible
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${value} ${unit}, ${spoken}`}
+      accessibilityState={onPress ? { expanded } : undefined}
       accessibilityHint={onPress ? 'Shows how it is counted' : undefined}
     >
       <Text
@@ -493,14 +508,6 @@ function Row({ label, value, last }: { label: string; value: string; last?: bool
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
-  share: {
-    height: 36,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    backgroundColor: Colors.surfaceRaised,
-  },
-  shareText: { ...Rounded, color: Colors.text, fontSize: 15, fontWeight: '700' },
   offscreen: { position: 'absolute', left: -10000, top: 0 },
   // One card, three numbers: no box around each.
   tiles: {

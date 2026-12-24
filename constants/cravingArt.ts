@@ -14,9 +14,6 @@ export interface Art {
   short?: string
 }
 
-/** Opens Extra help: people and medicine, more than an app can do. */
-export const HELP_ART: Art = { glyph: 'support' }
-
 export const TRIGGER_ART: Record<CravingTrigger, Art> = {
   stress: { glyph: 'bolt' },
   alcohol: { glyph: 'wine', zoom: 1.1 },

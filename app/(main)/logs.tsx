@@ -91,10 +91,10 @@ export default function Logs() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const confirmDelete = (log: VapingLog, when: string) => {
+  const confirmDelete = (log: VapingLog) => {
     Alert.alert(
       `Delete this ${getLogTitle(log.entryType).toLowerCase()}?`,
-      `${when}. This cannot be undone.`,
+      'This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -149,8 +149,8 @@ export default function Logs() {
           const time = formatClock(at.getHours(), at.getMinutes())
           return (
             <Pressable
-              onPress={() => confirmDelete(item, `${section.title}, ${time}`)}
-              onLongPress={() => confirmDelete(item, `${section.title}, ${time}`)}
+              onPress={() => confirmDelete(item)}
+              onLongPress={() => confirmDelete(item)}
               accessibilityRole="button"
               accessibilityLabel={`${getLogTitle(item.entryType)}, ${section.title} ${time}${d ? `, ${d}` : ''}`}
               accessibilityHint="Asks to delete this entry"
@@ -159,14 +159,12 @@ export default function Logs() {
               <Icon type={item.entryType} />
               <View style={styles.flex}>
                 <Text style={styles.title}>{getLogTitle(item.entryType)}</Text>
-                {d ? (
-                  <Text
-                    style={styles.detail}
-                    numberOfLines={2}
-                  >
-                    {d}
-                  </Text>
-                ) : null}
+                <Text
+                  style={styles.detail}
+                  numberOfLines={2}
+                >
+                  {[time, d].filter(Boolean).join(' · ')}
+                </Text>
               </View>
               <MoreHorizontal
                 size={18}

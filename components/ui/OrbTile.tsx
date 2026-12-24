@@ -47,12 +47,9 @@ export function Orb({ art, size = 56, on = false }: { art: Art; size?: number; o
 interface OrbTileProps {
   art: Art
   label: string
-  /** Leave out for a tile that opens something instead of being picked. */
-  selected?: boolean
+  selected: boolean
   /** A small tag on the ball, e.g. "Your plan". */
   tag?: string
-  /** What opens, read out by VoiceOver. */
-  hint?: string
   onPress: () => void
 }
 
@@ -61,7 +58,7 @@ const EDGE = 20
 const TileWidth = createContext(80)
 
 /** Goes into an `OrbStrip`, which sets its width. */
-export function OrbTile({ art, label, selected, tag, hint, onPress }: OrbTileProps) {
+export function OrbTile({ art, label, selected, tag, onPress }: OrbTileProps) {
   const width = useContext(TileWidth)
   const reduceMotion = useReducedMotion()
   const hop = useSharedValue(0)
@@ -84,9 +81,8 @@ export function OrbTile({ art, label, selected, tag, hint, onPress }: OrbTilePro
       onPress={onPress}
       haptic="selection"
       scaleTo={0.9}
-      accessibilityRole={selected === undefined ? 'button' : 'radio'}
-      accessibilityState={selected === undefined ? undefined : { checked: selected, selected }}
-      accessibilityHint={hint}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected, selected }}
       accessibilityLabel={tag ? `${label}, ${tag}` : label}
       style={[styles.tile, { width }]}
     >
@@ -124,6 +120,8 @@ export function OrbStrip({ children, label }: { children: React.ReactNode; label
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      // Beside a text field, the first tap picks instead of closing the keyboard.
+      keyboardShouldPersistTaps="handled"
       style={styles.strip}
       contentContainerStyle={styles.stripBody}
       accessibilityRole="radiogroup"

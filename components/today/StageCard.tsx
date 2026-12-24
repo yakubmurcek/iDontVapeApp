@@ -14,14 +14,14 @@ interface StageCardProps {
   /** false = the stage is still ahead. */
   reached: boolean
   style?: StyleProp<ViewStyle>
-  /** Two lines of text and "Read more"; the full text opens in a sheet. */
+  /** The title only; a tap opens the full text and source in a sheet. */
   compact?: boolean
   /** Compact only: the stage after this one, as "Next in 8 days: …". */
   next?: { stage: TimelineStage; in: string; /** 0..1 of the way there. */ progress: number }
 }
 
 /**
- * One timeline stage with its source. Compact: two lines, then the next stage
+ * One timeline stage with its source. Compact: the title, then the next stage
  * ("Next in 8 days: Sleep usually settles") or "Read more"; a tap opens the
  * full text in the native stage sheet (app/(main)/stage.tsx). On Today this
  * one card holds both "now" and "next" (the old separate "Next up" bar was a

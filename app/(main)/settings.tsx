@@ -65,11 +65,12 @@ export default function SettingsScreen() {
   const inFreeDays = usePaywallGateStore((s) => s.unlockedBy === 'freeWindow')
 
   const [spendText, setSpendText] = useState(user.weeklySpend ? String(user.weeklySpend) : '')
-  /** The one row that is open. */
-  const [openRow, setOpenRow] = useState<string | null>(null)
+  // Rows open on their own: closing one above would pull the tapped row away.
+  const [openRows, setOpenRows] = useState<string[]>([])
   const fold = (id: string) => ({
-    open: openRow === id,
-    onToggle: () => setOpenRow((was) => (was === id ? null : id)),
+    open: openRows.includes(id),
+    onToggle: () =>
+      setOpenRows((was) => (was.includes(id) ? was.filter((r) => r !== id) : [...was, id])),
   })
   const [why, setWhy] = useState(user.motivation)
 
@@ -237,7 +238,6 @@ export default function SettingsScreen() {
             placeholderTextColor={Colors.textFaint}
             style={[styles.input, styles.multi]}
             accessibilityLabel="Your reason"
-            // The reason is quoted in the scheduled craving-time pushes.
             onEndEditing={() => void syncNotifications()}
           />
         </Fold>
@@ -503,13 +503,6 @@ function LinkRow({ title, onPress, last }: { title: string; onPress: () => void;
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   card: { marginTop: 16 },
-  label: {
-    color: Colors.textMuted,
-    fontSize: 14,
-    fontWeight: '600',
-    marginTop: 18,
-    marginBottom: 10,
-  },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stepButton: {
     width: 44,

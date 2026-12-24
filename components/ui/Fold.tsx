@@ -5,7 +5,7 @@
 import { Colors, Rounded } from '@/constants/Colors'
 import { ChevronDown } from 'lucide-react-native'
 import React from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 
 interface FoldProps {
@@ -19,6 +19,8 @@ interface FoldProps {
 }
 
 export function Fold({ title, value, open, onToggle, last = false, children }: FoldProps) {
+  // Large text: the value goes under the title instead of being squeezed out.
+  const stacked = useWindowDimensions().fontScale > 1.35
   return (
     <View style={!last && styles.border}>
       <Pressable
@@ -28,13 +30,15 @@ export function Fold({ title, value, open, onToggle, last = false, children }: F
         accessibilityState={{ expanded: open }}
         style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
       >
-        <Text style={styles.title}>{title}</Text>
-        <Text
-          style={styles.value}
-          numberOfLines={1}
-        >
-          {value}
-        </Text>
+        <View style={[styles.words, stacked && styles.stacked]}>
+          <Text style={styles.title}>{title}</Text>
+          <Text
+            style={[styles.value, stacked && styles.valueStacked]}
+            numberOfLines={1}
+          >
+            {value}
+          </Text>
+        </View>
         <View style={open && styles.flipped}>
           <ChevronDown
             size={18}
@@ -57,6 +61,8 @@ export function Fold({ title, value, open, onToggle, last = false, children }: F
 const styles = StyleSheet.create({
   border: { borderBottomWidth: 1, borderBottomColor: Colors.border },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54 },
+  words: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 2, paddingVertical: 10 },
   title: { color: Colors.text, fontSize: 16 },
   value: {
     ...Rounded,
@@ -66,6 +72,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'right',
   },
+  valueStacked: { flex: 0, textAlign: 'left' },
   flipped: { transform: [{ rotate: '180deg' }] },
   body: { paddingTop: 4, paddingBottom: 18 },
 })

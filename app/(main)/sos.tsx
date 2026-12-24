@@ -19,12 +19,13 @@ import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy
 import { Breather } from '@/components/sos/Breather'
 import { CalmLines, type CalmLine } from '@/components/sos/CalmLines'
 import { CravingSea } from '@/components/sos/CravingSea'
+import { HeaderPill } from '@/components/sheet/HeaderPill'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Orb, OrbStrip, OrbTile } from '@/components/ui/OrbTile'
 import { PressableScale } from '@/components/ui/PressableScale'
 import { Colors, Night, Rounded, TABULAR } from '@/constants/Colors'
-import { HELP_ART, TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
+import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
 import { useScreenReader } from '@/hooks/useScreenReader'
 import { useNow } from '@/hooks/useQuit'
 import {
@@ -227,6 +228,13 @@ export default function Sos() {
   return (
     <SheetScreen
       title="Ride it out"
+      action={
+        <HeaderPill
+          title="Free help"
+          spoken="More than an app can do: free support and medicine"
+          onPress={() => router.push('/(main)/help')}
+        />
+      }
       contentStyle={styles.body}
       footer={
         // Side by side, so the pictures above keep their room.
@@ -300,13 +308,14 @@ export default function Sos() {
                 >
                   What set it off?
                 </Text>
-                {reading && trigger ? (
+                {/* A pick moves on by itself; with VoiceOver on, Next does. */}
+                {reading || !trigger ? (
                   <Pressable
                     onPress={() => setStep('try')}
                     accessibilityRole="button"
                     hitSlop={12}
                   >
-                    <Text style={styles.next}>Next</Text>
+                    <Text style={styles.next}>{trigger ? 'Next' : 'Skip'}</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -364,12 +373,6 @@ export default function Sos() {
                     }}
                   />
                 ))}
-                <OrbTile
-                  art={HELP_ART}
-                  label="Free support"
-                  hint="More than an app can do: free support and medicine"
-                  onPress={() => router.push('/(main)/help')}
-                />
               </OrbStrip>
             </Animated.View>
           )}
@@ -408,13 +411,13 @@ const styles = StyleSheet.create({
   },
   q: {
     ...Rounded,
-    flexShrink: 1,
+    flex: 1,
     color: Colors.text,
     fontSize: 18,
     lineHeight: 23,
     fontWeight: '800',
   },
-  next: { ...Rounded, color: Colors.accent, fontSize: 16, fontWeight: '800' },
+  next: { ...Rounded, color: Colors.textFaint, fontSize: 16, fontWeight: '800' },
   made: { alignItems: 'center', paddingTop: 24 },
   madeNumber: { alignItems: 'center', justifyContent: 'center', minWidth: 160, minHeight: 110 },
   madeBig: { ...Rounded, color: Colors.success, fontSize: 80, fontWeight: '900' },
