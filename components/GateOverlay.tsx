@@ -11,6 +11,7 @@
  *   again and Restore Purchases, so a subscriber is never stuck.
  * - Otherwise a spinner while StoreKit answers.
  */
+import { CloudBuddy } from '@/components/cloud/CloudBuddy'
 import { Paywall } from '@/components/paywall/Paywall'
 import { Button } from '@/components/ui/Button'
 import { Colors } from '@/constants/Colors'
@@ -56,6 +57,7 @@ export function GateOverlay() {
   if (gateTimedOut) {
     content = (
       <View style={styles.box}>
+        <WaitingCloud />
         <Text style={styles.text}>
           We couldn&apos;t check your subscription. Check your connection and try again.
         </Text>
@@ -74,6 +76,7 @@ export function GateOverlay() {
   } else if (paywallDeclined) {
     content = (
       <View style={styles.box}>
+        <WaitingCloud />
         <Text style={styles.text}>Your days stay saved on your phone.</Text>
         <Button
           title="See plans"
@@ -102,6 +105,22 @@ export function GateOverlay() {
   )
 }
 
+/** Keeps you company over the lock. Decoration: the text says what to do. */
+function WaitingCloud() {
+  return (
+    <View
+      style={styles.cloud}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <CloudBuddy
+        size={132}
+        mood="calm"
+      />
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
@@ -109,6 +128,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(13, 29, 73, 0.35)',
   },
+  cloud: { alignItems: 'center' },
   box: { width: '82%', gap: 12 },
   text: { color: Colors.text, fontSize: 16, lineHeight: 23, textAlign: 'center', marginBottom: 8 },
 })

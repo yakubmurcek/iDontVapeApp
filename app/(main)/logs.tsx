@@ -2,6 +2,7 @@
  * The log: every check-in, craving beaten and slip, newest first, grouped by
  * day. Tap an entry to delete it. "I slipped" is always at the bottom.
  */
+import { CloudBuddy } from '@/components/cloud/CloudBuddy'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Colors, Night, Rounded, TABULAR } from '@/constants/Colors'
@@ -139,9 +140,12 @@ export default function Logs() {
         keyExtractor={(l) => l.id}
         contentContainerStyle={styles.list}
         ListEmptyComponent={
-          <Text style={styles.empty}>
-            Nothing yet. Check-ins, cravings you beat and slips show up here.
-          </Text>
+          <View style={styles.emptyBox}>
+            <CloudBuddy size={150} />
+            <Text style={styles.empty}>
+              Nothing yet. Check-ins, cravings you beat and slips show up here.
+            </Text>
+          </View>
         }
         ItemSeparatorComponent={() => <View style={styles.sep} />}
         renderItem={({ item, section }) => {
@@ -186,7 +190,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   noPad: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
   list: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 },
-  empty: { color: Colors.textMuted, fontSize: 15, lineHeight: 21, marginTop: 24 },
+  emptyBox: { alignItems: 'center', marginTop: 48, gap: 18 },
+  empty: { color: Colors.textMuted, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   day: {
     ...Rounded,
     color: Colors.textMuted,
