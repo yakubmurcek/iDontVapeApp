@@ -29,6 +29,8 @@ import {
   warp,
 } from '@/utils/softBody'
 
+import { forceOld } from '@/components/FrameMeterTemp'
+
 import { ART_SIZE, FACE_PLACE } from './faceShapes'
 import type { SoftBody } from './useSoftBody'
 
@@ -59,7 +61,7 @@ const LIGHT_AT_REST = [0, 0, 0.4]
 function usePlace(place: () => number[], start = AT_REST): SharedValue<number[]> {
   const steady = useSharedValue(start)
   useAnimatedReaction(place, (now, was) => {
-    if (!was || now.some((n, i) => n !== was[i])) steady.value = now
+    if (forceOld.value || !was || now.some((n, i) => n !== was[i])) steady.value = now
   })
   return steady
 }

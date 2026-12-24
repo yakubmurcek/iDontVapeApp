@@ -48,7 +48,7 @@ function RootLayout() {
   // consent has resolved (so the first event isn't dropped during the
   // pre-hydration window).
   useEffect(() => {
-    return initAnalytics(() => {
+    return ((_: () => void) => () => {})(() => {
       track(ANALYTICS_EVENTS.appOpened, { source: 'mount' })
     })
   }, [])
@@ -96,7 +96,7 @@ function RootLayout() {
       if (!useUserStore.persist.hasHydrated()) return
       if (!useSettingsStore.persist.hasHydrated()) return
       bootstrapRan = true
-      const seed = devSeedFromEnv(__DEV__, process.env.EXPO_PUBLIC_DEV_SEED)
+      const seed = devSeedFromEnv(true, 'sky')
       if (seed) {
         // Local development only: a named state for simulator screenshots.
         applyDevSeed(seed)

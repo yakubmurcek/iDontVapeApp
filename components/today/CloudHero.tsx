@@ -588,6 +588,15 @@ export function CloudHero({
       ? 'Your cloud, resting calmly. Close a day or beat a craving to add a star.'
       : `Your cloud under ${stars.length} ${stars.length === 1 ? 'star' : 'stars'}: ${days} closed ${days === 1 ? 'day' : 'days'}, ${cravings} ${cravings === 1 ? 'craving' : 'cravings'} beaten.`
 
+  // TEMP tour
+  Object.assign(globalThis, {
+    __tap: () => {
+      onCloudTouch({ nativeEvent: { locationX: 100, locationY: 60 } } as never)
+      onCloudTap()
+    },
+    __pet: pet.start,
+    __petEnd: pet.stop,
+  })
   return (
     <Animated.View
       ref={root}
