@@ -7,8 +7,9 @@ export interface NotificationBootstrapSettings extends ScheduleInput {
 
 /**
  * Cold start, settings change, slip: bring the schedule in line with the
- * profile. Never shows the permission prompt; that is asked once, after the
- * first check-in, where the user can see why.
+ * profile. Never shows the permission prompt; that is asked at the end of
+ * onboarding, right after "Commit to today" (with the first check-in as the
+ * fallback for anyone who said "Not now"), where the user can see why.
  */
 export async function initializeNotificationBootstrap(
   settings: NotificationBootstrapSettings,

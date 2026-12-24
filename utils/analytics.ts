@@ -48,7 +48,17 @@ export const ANALYTICS_EVENTS = {
 
   // Engagement
   checkInLogged: 'check_in_logged',
+  /** "Today, I don't vape" (or "Commit to tomorrow" after a slip). */
+  commitMade: 'commit_made',
+  /** First check-in of a local day: the day is closed (the daily loop's end). */
+  dayClosed: 'day_closed',
   sosOpened: 'sos_opened',
+  /** "Extra help" opened; props: region (US / UK / other). */
+  helpOpened: 'help_opened',
+  /** A call or text button there; props: item id only, never a number typed or texted. */
+  helpActionTapped: 'help_action_tapped',
+  /** A source link there; props: item id. */
+  helpSourceOpened: 'help_source_opened',
   breathingStarted: 'breathing_started',
   breathingCompleted: 'breathing_completed',
   cravingResisted: 'craving_resisted',
@@ -173,6 +183,17 @@ export function register(properties: AnalyticsProperties): void {
     void c.register(properties as Record<string, never>)
   } catch (err) {
     if (__DEV__) console.warn('[analytics] register failed:', err)
+  }
+}
+
+/** Remove a super-property registered by an earlier build. */
+export function unregister(property: string): void {
+  const c = getClient()
+  if (!c) return
+  try {
+    void c.unregister(property)
+  } catch (err) {
+    if (__DEV__) console.warn('[analytics] unregister failed:', err)
   }
 }
 

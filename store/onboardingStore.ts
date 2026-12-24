@@ -1,4 +1,5 @@
-import type { CravingTrigger } from '@/store/logsStore'
+import type { CravingTrigger, Tactic } from '@/store/logsStore'
+import { type Plans, withPlan } from '@/utils/plans'
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
@@ -25,8 +26,11 @@ export const RISK_WINDOWS: RiskWindow[] = [
 
 export const ONBOARDING_MOTIVATION_MAX_LENGTH = 280
 
-/** Order of the onboarding questions after Welcome. */
-export const ONBOARDING_STEPS = ['last-vape', 'spend', 'why', 'triggers', 'when'] as const
+/**
+ * Order of the onboarding steps after Welcome: five questions, then "Commit
+ * to today" with the reminder ask (docs/PLAYBOOK_APPLIED.md §2, F15, F11).
+ */
+export const ONBOARDING_STEPS = ['last-vape', 'spend', 'why', 'triggers', 'when', 'commit'] as const
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number]
 
 /**
@@ -41,6 +45,8 @@ interface OnboardingDraft {
   currency: string | null
   motivation: string
   triggers: CravingTrigger[]
+  /** If-then plans for the top triggers (utils/plans.ts). */
+  plans: Plans
   riskWindow: RiskWindow | null
 }
 
@@ -50,6 +56,7 @@ interface OnboardingState extends OnboardingDraft {
   setCurrency: (currency: string) => void
   setMotivation: (motivation: string) => void
   setTriggers: (triggers: CravingTrigger[]) => void
+  setPlan: (trigger: CravingTrigger, tactic: Tactic | null) => void
   setRiskWindow: (window: RiskWindow | null) => void
   reset: () => void
 }
@@ -60,12 +67,13 @@ const EMPTY_DRAFT: OnboardingDraft = {
   currency: null,
   motivation: '',
   triggers: [],
+  plans: {},
   riskWindow: null,
 }
 
 export const useOnboardingStore = create<OnboardingState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...EMPTY_DRAFT,
       setLastVapeDaysAgo: (days) =>
         set({ lastVapeDaysAgo: Math.max(0, Math.min(3650, Math.round(days))) }),
@@ -75,6 +83,7 @@ export const useOnboardingStore = create<OnboardingState>()(
       setMotivation: (motivation) =>
         set({ motivation: motivation.slice(0, ONBOARDING_MOTIVATION_MAX_LENGTH) }),
       setTriggers: (triggers) => set({ triggers }),
+      setPlan: (trigger, tactic) => set({ plans: withPlan(get().plans, trigger, tactic) }),
       setRiskWindow: (riskWindow) => set({ riskWindow }),
       reset: () => set({ ...EMPTY_DRAFT }),
     }),
@@ -91,6 +100,7 @@ export const useOnboardingStore = create<OnboardingState>()(
         currency: s.currency,
         motivation: s.motivation,
         triggers: s.triggers,
+        plans: s.plans,
         riskWindow: s.riskWindow,
       }),
     },

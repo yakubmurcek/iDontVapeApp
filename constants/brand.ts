@@ -18,5 +18,5 @@ export const BRAND = {
    * went with the 3D body in the 2026-11 remake: the app no longer shows a
    * body it cannot measure.
    */
-  tagline: 'Quit vaping, one craving at a time.',
+  tagline: "I don't vape. One craving at a time.",
 } as const

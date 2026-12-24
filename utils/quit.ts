@@ -76,6 +76,28 @@ export function computeQuitStats(input: {
   return { currentRunMs, longestRunMs, totalVapeFreeMs, slipDays }
 }
 
+/**
+ * The highest total vape-free time ever reached: now, or just before any
+ * slip. A slip takes back up to a day of the total (that day's time before
+ * it), so anything that must never go backwards after a slip (the cloud's
+ * stage art) keys on this instead of the live total.
+ */
+export function peakTotalVapeFreeMs(input: {
+  quitDate: string | null
+  slipDates: string[]
+  now?: Date
+}): number {
+  const now = input.now ?? new Date()
+  let peak = computeQuitStats({ ...input, now }).totalVapeFreeMs
+  for (const iso of input.slipDates) {
+    const ms = toMs(iso)
+    if (ms === null || ms > now.getTime()) continue
+    const before = computeQuitStats({ ...input, now: new Date(ms - 1) }).totalVapeFreeMs
+    peak = Math.max(peak, before)
+  }
+  return peak
+}
+
 /** Money not spent on vaping over the given vape-free time. */
 export function moneySaved(weeklySpend: number, vapeFreeMs: number): number {
   if (!Number.isFinite(weeklySpend) || weeklySpend <= 0) return 0
@@ -148,4 +170,44 @@ export function freeHoursLeft(onboardedAt: string | null, now: Date = new Date()
   if (!isInFreeWindow(onboardedAt, now)) return 0
   const end = freeWindowEndsAt(onboardedAt) as number
   return Math.ceil((end - now.getTime()) / MS_PER_HOUR)
+}
+
+/** The earliest of several ISO timestamps; invalid and empty values are ignored. */
+export function earliestIso(...values: (string | null | undefined)[]): string | null {
+  let best: { iso: string; ms: number } | null = null
+  for (const iso of values) {
+    const ms = toMs(iso)
+    if (ms === null) continue
+    if (!best || ms < best.ms) best = { iso: iso as string, ms }
+  }
+  return best ? best.iso : null
+}
+
+/** Day counts the home screen's day ring fills toward, in order. */
+export const DAY_MILESTONES = [1, 3, 7, 14, 21, 30, 60, 90, 180, 365] as const
+/** Beaten-craving counts the craving ring fills toward, in order. */
+export const CRAVING_MILESTONES = [1, 3, 5, 10, 25, 50, 100, 250, 500, 1000] as const
+
+/**
+ * The next milestone strictly above `value` from `steps`. Past the last step
+ * it keeps adding the last step (365 → 730 → 1095 days).
+ */
+export function nextMilestone(value: number, steps: readonly number[]): number {
+  const found = steps.find((s) => s > value)
+  if (found !== undefined) return found
+  const last = steps[steps.length - 1] ?? 1
+  return (Math.floor(value / last) + 1) * last
+}
+
+/** The next "round" money amount above `value`: 1, 2, 5, 10, 20, 50, 100, ... */
+export function nextRoundAmount(value: number): number {
+  if (!(value > 0)) return 10
+  if (!Number.isFinite(value)) return value
+  let magnitude = 10 ** Math.floor(Math.log10(value))
+  for (;;) {
+    for (const m of [1, 2, 5]) {
+      if (m * magnitude > value) return m * magnitude
+    }
+    magnitude *= 10
+  }
 }

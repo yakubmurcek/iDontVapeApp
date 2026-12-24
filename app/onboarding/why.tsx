@@ -23,7 +23,7 @@ export default function Why() {
   return (
     <StepScreen
       step="why"
-      title="Why are you quitting?"
+      title="Why are you done with vaping?"
       subtitle="In your own words. When a craving hits, this is the first thing you'll see."
       continueDisabled={motivation.trim().length === 0}
       onContinue={next}
@@ -39,7 +39,7 @@ export default function Why() {
         returnKeyType="done"
         submitBehavior="blurAndSubmit"
         style={styles.input}
-        accessibilityLabel="Why you are quitting"
+        accessibilityLabel="Your reason"
       />
       <Text style={styles.count}>
         {motivation.length}/{ONBOARDING_MOTIVATION_MAX_LENGTH}

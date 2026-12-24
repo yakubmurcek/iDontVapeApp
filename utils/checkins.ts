@@ -25,11 +25,21 @@ export interface CravingDay {
  * Local noon `n` calendar days before `date`. Stepping by 24 h breaks on
  * daylight-saving days (a day repeats or is skipped near midnight).
  */
-function daysBefore(date: Date, n: number): Date {
+export function daysBefore(date: Date, n: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() - n, 12)
 }
 
-const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+export const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+
+/** Local noon of each of the last seven days, oldest first (safe across DST). */
+export function lastSevenDays(now: Date): Date[] {
+  return Array.from({ length: 7 }, (_, i) => daysBefore(now, 6 - i))
+}
+
+/** How many of the last seven local days (today included) have a check-in (a closed day). */
+export function checkInsThisWeek(logs: VapingLog[], now: Date): number {
+  return lastSevenDays(now).filter((d) => checkInForDay(logs, d)).length
+}
 
 /** The last `days` local days, oldest first, with that day's craving bucket. */
 export function cravingSeries(

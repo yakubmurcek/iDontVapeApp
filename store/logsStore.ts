@@ -14,8 +14,19 @@ import { createJSONStorage, persist } from 'zustand/middleware'
  *   "Started" and otherwise ignored.
  * - `cravingResisted`: the user rode out a craving in SOS.
  * - `relapse`: a slip. Restarts the current run only.
+ * - `commit`: "Today, I don't vape" (daily loop, 2026-12). One per local
+ *   day, keyed by `day`, which can be tomorrow ("Commit to tomorrow" at the
+ *   end of the slip flow). Never counts toward time, money or stars; the logs
+ *   screen hides it.
  */
-export type LogEntryType = 'checkIn' | 'dailyCheckIn' | 'cravingResisted' | 'relapse'
+export const LOG_ENTRY_TYPES = [
+  'checkIn',
+  'dailyCheckIn',
+  'cravingResisted',
+  'relapse',
+  'commit',
+] as const
+export type LogEntryType = (typeof LOG_ENTRY_TYPES)[number]
 
 /** Cravings today, as a bucket: 0 = none, 1 = 1-2, 2 = 3-5, 3 = 6+. */
 export type CravingBucket = 0 | 1 | 2 | 3
@@ -51,6 +62,33 @@ export const TACTICS = [
 export type Tactic = (typeof TACTICS)[number]
 
 /**
+ * A tactic as something to do, for if-then plans ("When stress hits, I'll
+ * take a walk"). The TACTICS labels are past tense because they log what
+ * worked; a plan needs the action.
+ */
+export const TACTIC_ACTION: Record<Tactic, string> = {
+  Breathing: 'breathe slowly',
+  'Cold water': 'drink cold water',
+  'A walk': 'take a walk',
+  'Gum or mints': 'chew gum or a mint',
+  'Texted someone': 'text someone',
+  'Brushed teeth': 'brush my teeth',
+  'Waited it out': 'wait it out',
+}
+
+const TACTIC_SET: ReadonlySet<string> = new Set(TACTICS)
+
+export function isTactic(value: unknown): value is Tactic {
+  return typeof value === 'string' && TACTIC_SET.has(value)
+}
+
+/** The action with a capital letter, for chips. */
+export function tacticChip(t: Tactic): string {
+  const a = TACTIC_ACTION[t]
+  return a.charAt(0).toUpperCase() + a.slice(1)
+}
+
+/**
  * Retired entry type: nothing in the UI ever wrote it (the relapse flow covers
  * slips), so it could never hold real data. Kept only so rehydration can
  * purge rows older builds might still have sitting in AsyncStorage.
@@ -65,9 +103,33 @@ export function purgeLegacyCravingLostLogs(logs: VapingLog[]): VapingLog[] {
   return logs.filter((log) => (log.entryType as string) !== RETIRED_ENTRY_TYPE)
 }
 
+const KNOWN_ENTRY_TYPES: ReadonlySet<string> = new Set(LOG_ENTRY_TYPES)
+
+/**
+ * Keeps only rows whose entry type this build knows. A newer build can write
+ * types an older one has no title for (after a rollback, its log screen would
+ * crash on them), so every load drops them. It runs in persist's `merge`, on
+ * every rehydrate, so it needs no version bump to take effect.
+ */
+export function dropUnknownLogTypes(logs: unknown): VapingLog[] {
+  if (!Array.isArray(logs)) return []
+  return logs.filter(
+    (log): log is VapingLog =>
+      log != null && typeof log === 'object' && KNOWN_ENTRY_TYPES.has((log as VapingLog).entryType),
+  )
+}
+
 /**
  * Craving triggers. Kept as a static enum (not free-text) so we can compute
  * trend patterns on the dashboard without needing NLP.
+ *
+ * Labels are in vapers' own words (2026-12, round 2 research: drink,
+ * hands/mouth, stress, driving or a work break, waking). The ids are stored
+ * in logs and profiles, so an id never changes meaning by much: `routine`
+ * ("Habit loop") became "A break or the drive", the same moment named the
+ * way people say it. New moments get new ids.
+ *
+ * `moment` finishes "When …, I'll …" (if-then plans, docs/psychology.md).
  */
 export type CravingTrigger =
   | 'stress'
@@ -76,19 +138,33 @@ export type CravingTrigger =
   | 'boredom'
   | 'alcohol'
   | 'routine'
+  | 'waking'
+  | 'handsMouth'
   | 'emotional'
   | 'other'
 
-export const CRAVING_TRIGGERS: { id: CravingTrigger; label: string }[] = [
-  { id: 'stress', label: 'Stress' },
-  { id: 'afterMeal', label: 'After meal' },
-  { id: 'social', label: 'Social' },
-  { id: 'boredom', label: 'Boredom' },
-  { id: 'alcohol', label: 'Alcohol' },
-  { id: 'routine', label: 'Habit loop' },
-  { id: 'emotional', label: 'Emotional' },
-  { id: 'other', label: 'Other' },
+export const CRAVING_TRIGGERS: { id: CravingTrigger; label: string; moment: string }[] = [
+  { id: 'stress', label: 'Stress', moment: 'stress hits' },
+  { id: 'alcohol', label: 'Drinking', moment: "I'm drinking" },
+  { id: 'social', label: 'Friends who vape', moment: "I'm with friends who vape" },
+  { id: 'routine', label: 'A break or the drive', moment: "I'm on a break or driving" },
+  { id: 'waking', label: 'Waking up', moment: 'I wake up' },
+  { id: 'handsMouth', label: 'Hands want something', moment: 'my hands want something' },
+  { id: 'boredom', label: 'Bored', moment: "I'm bored" },
+  { id: 'afterMeal', label: 'After eating', moment: 'I finish eating' },
+  { id: 'emotional', label: 'Low or upset', moment: "I'm low or upset" },
+  { id: 'other', label: 'Other', moment: 'a craving hits' },
 ]
+
+const TRIGGER_IDS: ReadonlySet<string> = new Set(CRAVING_TRIGGERS.map((t) => t.id))
+
+export function isCravingTrigger(value: unknown): value is CravingTrigger {
+  return typeof value === 'string' && TRIGGER_IDS.has(value)
+}
+
+export function triggerInfo(id: CravingTrigger) {
+  return CRAVING_TRIGGERS.find((t) => t.id === id) ?? CRAVING_TRIGGERS[CRAVING_TRIGGERS.length - 1]
+}
 
 /**
  * HALT check — brief self-assessment capturing the user's state at the moment
@@ -115,8 +191,10 @@ export interface VapingLog {
   cravings?: CravingBucket
   /** checkIn only */
   mood?: Mood
-  /** cravingResisted only */
+  /** cravingResisted: what helped. commit: the plan for next time (from the slip flow). */
   tactic?: Tactic
+  /** commit only: the local day (YYYY-MM-DD) the commitment is for. */
+  day?: string
 }
 
 export interface AddLogOptions {
@@ -136,6 +214,11 @@ interface LogsState {
   addLog: (type: LogEntryType, options?: AddLogOptions) => void
   /** Today's check-in replaces an earlier one from the same local day. */
   saveCheckIn: (cravings: CravingBucket, mood: Mood) => void
+  /**
+   * Commit to a local day (YYYY-MM-DD). A second commit for the same day
+   * replaces the first, keeping a plan the new one does not carry.
+   */
+  saveCommit: (day: string, plan?: Tactic) => void
   removeLog: (id: string) => void
   clearLogs: () => void
 
@@ -194,6 +277,20 @@ export const useLogsStore = create<LogsState>()(
         }))
       },
 
+      saveCommit: (day, plan) => {
+        const previous = get().logs.find((l) => l.entryType === 'commit' && l.day === day)
+        const log: VapingLog = {
+          id: generateId(),
+          timestamp: new Date().toISOString(),
+          entryType: 'commit',
+          day,
+          tactic: plan ?? previous?.tactic,
+        }
+        set((state) => ({
+          logs: [log, ...state.logs.filter((l) => !(l.entryType === 'commit' && l.day === day))],
+        }))
+      },
+
       removeLog: (id) => {
         set((state) => ({ logs: state.logs.filter((l) => l.id !== id) }))
       },
@@ -241,6 +338,11 @@ export const useLogsStore = create<LogsState>()(
         if (!Array.isArray(state.logs)) return state
         return { ...state, logs: purgeLegacyCravingLostLogs(state.logs) }
       },
+      // Every load, after any migration: only rows this build can show.
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<LogsState>
+        return { ...current, ...saved, logs: dropUnknownLogTypes(saved.logs ?? current.logs) }
+      },
       storage: createJSONStorage(() => asyncStorageAdapter),
     },
   ),
@@ -256,5 +358,7 @@ export function getLogTitle(type: LogEntryType): string {
       return 'Craving beaten'
     case 'relapse':
       return 'Slip'
+    case 'commit':
+      return 'Commitment'
   }
 }

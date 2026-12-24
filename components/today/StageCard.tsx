@@ -1,21 +1,34 @@
 import { Card } from '@/components/ui/Card'
-import { Colors } from '@/constants/Colors'
+import { Colors, Night, Radius, Rounded } from '@/constants/Colors'
 import { formatStageTime, type TimelineStage } from '@/constants/timeline'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import * as WebBrowser from 'expo-web-browser'
+import { PressableScale } from '@/components/ui/PressableScale'
+import { useRouter } from 'expo-router'
 import { ExternalLink } from 'lucide-react-native'
 import React from 'react'
-import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native'
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 
 interface StageCardProps {
   stage: TimelineStage | undefined
   /** false = the stage is still ahead. */
   reached: boolean
   style?: StyleProp<ViewStyle>
+  /** Two lines of text and "Read more"; the full text opens in a sheet. */
+  compact?: boolean
+  /** Compact only: the stage after this one, as "Next in 8 days: …". */
+  next?: { stage: TimelineStage; in: string }
 }
 
-/** One timeline stage with its source, tappable to read the source. */
-export function StageCard({ stage, reached, style }: StageCardProps) {
+/**
+ * One timeline stage with its source. Compact: two lines, then the next stage
+ * ("Next in 8 days: Sleep usually settles") or "Read more"; a tap opens the
+ * full text in the native stage sheet (app/(main)/stage.tsx). On Today this
+ * one card holds both "now" and "next" (the old separate "Next up" bar was a
+ * clock in costume, PLAYBOOK_APPLIED §3).
+ */
+export function StageCard({ stage, reached, style, compact = false, next }: StageCardProps) {
+  const router = useRouter()
   if (!stage) return null
   const label = reached
     ? stage.kind === 'body'
@@ -23,23 +36,73 @@ export function StageCard({ stage, reached, style }: StageCardProps) {
       : 'Now in your head'
     : `Coming up at ${formatStageTime(stage.hours)}`
 
+  if (!compact) {
+    return (
+      <Card
+        label={label}
+        style={style}
+      >
+        <Text style={styles.title}>{stage.title}</Text>
+        <Text style={styles.body}>{stage.body}</Text>
+        <SourceLink stage={stage} />
+      </Card>
+    )
+  }
+
   return (
-    <Card
-      label={label}
-      style={style}
+    <PressableScale
+      onPress={() => router.push({ pathname: '/(main)/stage', params: { id: stage.id } })}
+      haptic="selection"
+      scaleTo={0.97}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${stage.title}.${next ? ` Next in ${next.in}: ${next.stage.title}.` : ''}`}
+      accessibilityHint="Opens the full text and its source"
     >
-      <Text style={styles.title}>{stage.title}</Text>
-      <Text style={styles.body}>{stage.body}</Text>
-      <SourceLink stage={stage} />
-    </Card>
+      <Card
+        label={label}
+        style={style}
+      >
+        <Text style={[styles.title, Rounded]}>{stage.title}</Text>
+        <Text
+          style={styles.body}
+          numberOfLines={2}
+        >
+          {stage.body}
+        </Text>
+        {next ? (
+          <View style={styles.next}>
+            <Text style={[styles.nextWhen, Rounded]}>Next in {next.in}</Text>
+            <Text
+              style={[styles.nextTitle, Rounded]}
+              numberOfLines={1}
+            >
+              {next.stage.title}
+            </Text>
+          </View>
+        ) : (
+          <Text style={[styles.more, Rounded]}>Read more</Text>
+        )}
+      </Card>
+    </PressableScale>
   )
 }
 
-export function SourceLink({ stage }: { stage: TimelineStage }) {
+/** A tappable source line; takes a timeline stage or any item with a source. */
+export function SourceLink({
+  stage,
+  kind = 'stage',
+  lines = 1,
+}: {
+  stage: Pick<TimelineStage, 'id' | 'sourceName' | 'sourceUrl'>
+  /** Which list the source belongs to, so analytics can tell them apart. */
+  kind?: 'stage' | 'help'
+  lines?: number
+}) {
   return (
     <Pressable
       onPress={() => {
-        track(ANALYTICS_EVENTS.citationOpened, { stage_id: stage.id })
+        if (kind === 'help') track(ANALYTICS_EVENTS.helpSourceOpened, { item: stage.id })
+        else track(ANALYTICS_EVENTS.citationOpened, { stage_id: stage.id })
         void WebBrowser.openBrowserAsync(stage.sourceUrl).catch(() => {})
       }}
       accessibilityRole="link"
@@ -53,7 +116,7 @@ export function SourceLink({ stage }: { stage: TimelineStage }) {
       />
       <Text
         style={styles.sourceText}
-        numberOfLines={1}
+        numberOfLines={lines}
       >
         {stage.sourceName}
       </Text>
@@ -62,8 +125,29 @@ export function SourceLink({ stage }: { stage: TimelineStage }) {
 }
 
 const styles = StyleSheet.create({
-  title: { color: Colors.text, fontSize: 19, fontWeight: '600' },
+  title: { color: Colors.text, fontSize: 19, fontWeight: '800' },
   body: { color: Colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 6 },
   source: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
-  sourceText: { color: Colors.textFaint, fontSize: 13, flex: 1 },
+  sourceText: { color: Colors.textFaint, fontSize: 13, flexShrink: 1 },
+  more: { color: Colors.accent, fontSize: 15, fontWeight: '800', marginTop: 10 },
+  next: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.border,
+  },
+  nextWhen: {
+    color: Night.pink,
+    fontSize: 13,
+    fontWeight: '800',
+    backgroundColor: 'rgba(255, 179, 209, 0.14)',
+    borderRadius: Radius.pill,
+    overflow: 'hidden',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  nextTitle: { color: Colors.text, fontSize: 15, fontWeight: '700', flex: 1 },
 })

@@ -4,12 +4,12 @@
  */
 import { CravingChart } from '@/components/progress/CravingChart'
 import { ShareCard } from '@/components/share/ShareCard'
+import { CloudPeek } from '@/components/cloud/CloudPeek'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
-import { SourceLink } from '@/components/today/StageCard'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { Colors, Radius, TABULAR } from '@/constants/Colors'
-import { TIMELINE, formatStageTime } from '@/constants/timeline'
+import { Colors, Night, Radius, Rounded, TABULAR } from '@/constants/Colors'
+import { TIMELINE, formatStageTime, nextStage } from '@/constants/timeline'
 import { useQuit } from '@/hooks/useQuit'
 import { CRAVING_TRIGGERS, useLogsStore } from '@/store/logsStore'
 import { useUserStore } from '@/store/userStore'
@@ -20,9 +20,21 @@ import { parseAmount } from '@/utils/format'
 import { deviceLocale } from '@/utils/locale'
 import { MS_PER_DAY, MS_PER_HOUR, formatMoney } from '@/utils/quit'
 import { useRouter } from 'expo-router'
-import { Check, ChevronRight } from 'lucide-react-native'
+import { LinearGradient } from 'expo-linear-gradient'
+import {
+  CalendarHeart,
+  Check,
+  ChevronRight,
+  CloudRain,
+  ShieldCheck,
+  Sparkles,
+  Trophy,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react-native'
 import React, { useMemo, useRef, useState } from 'react'
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import Animated, { FadeInDown } from 'react-native-reanimated'
 
 export default function Progress() {
   const router = useRouter()
@@ -39,6 +51,7 @@ export default function Progress() {
   const beaten = logs.filter((l) => l.entryType === 'cravingResisted').length
   const checkIns = logs.filter((l) => l.entryType === 'checkIn').length
   const runHours = quit.currentRunMs / MS_PER_HOUR
+  const nextId = nextStage(runHours)?.id
   /** Whole days, or hours while still under a day, so day one isn't a row of zeros. */
   const days = (ms: number) =>
     ms >= MS_PER_DAY ? String(Math.floor(ms / MS_PER_DAY)) : `${Math.floor(ms / MS_PER_HOUR)}h`
@@ -63,7 +76,8 @@ export default function Progress() {
   const saveGoal = () => {
     if (!parsedGoal || !goalLabel.trim()) return
     setMoneyGoal({ label: goalLabel.trim(), amount: parsedGoal })
-    track(ANALYTICS_EVENTS.quitFundGoalSet, { amount: parsedGoal })
+    // The amount stays on the device (privacy policy, section 1).
+    track(ANALYTICS_EVENTS.quitFundGoalSet, {})
     setEditingGoal(false)
   }
 
@@ -73,21 +87,47 @@ export default function Progress() {
       ? Math.ceil((moneyGoal.amount - quit.saved) / (quit.weeklySpend / 7))
       : null
 
+  const sameRun =
+    days(quit.currentRunMs) === days(quit.longestRunMs) &&
+    days(quit.longestRunMs) === days(quit.totalVapeFreeMs)
+
   return (
     <SheetScreen title="Progress">
+      <CloudPeek
+        mood="proud"
+        line="Look how far you've come."
+      />
       <View style={styles.tiles}>
-        <Tile
-          value={days(quit.currentRunMs)}
-          label="current run"
-        />
-        <Tile
-          value={days(quit.longestRunMs)}
-          label="longest run"
-        />
-        <Tile
-          value={days(quit.totalVapeFreeMs)}
-          label="vape-free in total"
-        />
+        {sameRun ? (
+          // Early on (no slip yet) all three are the same number: show it once.
+          <Tile
+            value={days(quit.totalVapeFreeMs)}
+            label="vape-free, your longest run yet"
+            color={Colors.success}
+            icon={CalendarHeart}
+          />
+        ) : (
+          <>
+            <Tile
+              value={days(quit.currentRunMs)}
+              label="current run"
+              color={Colors.accent}
+              icon={Sparkles}
+            />
+            <Tile
+              value={days(quit.longestRunMs)}
+              label="longest run"
+              color={Colors.warm}
+              icon={Trophy}
+            />
+            <Tile
+              value={days(quit.totalVapeFreeMs)}
+              label="vape-free in total"
+              color={Colors.success}
+              icon={CalendarHeart}
+            />
+          </>
+        )}
       </View>
       <Button
         title="Share my progress"
@@ -110,7 +150,7 @@ export default function Progress() {
         />
       </View>
       <Text style={styles.fine}>
-        Total counts all the time since you quit, minus a day for each day with a slip.
+        Total counts all the time since your start date, minus a day for each day with a slip.
       </Text>
 
       <Card
@@ -141,11 +181,11 @@ export default function Progress() {
       >
         {quit.weeklySpend > 0 ? (
           <>
-            <Text style={[styles.big, TABULAR]}>
+            <Text style={[styles.big, TABULAR, { color: Colors.success }]}>
               {formatMoney(quit.saved, quit.currency, locale)}
             </Text>
             <Text style={styles.muted}>
-              not spent, at {formatMoney(quit.weeklySpend, quit.currency, locale)} a week
+              saved, at {formatMoney(quit.weeklySpend, quit.currency, locale)} a week
             </Text>
           </>
         ) : (
@@ -166,7 +206,12 @@ export default function Progress() {
               </Text>
             </View>
             <View style={styles.track}>
-              <View style={[styles.fill, { width: `${goalProgress * 100}%` }]} />
+              <LinearGradient
+                colors={[Colors.success, Colors.accent]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={[styles.fill, { width: `${Math.max(4, goalProgress * 100)}%` }]}
+              />
             </View>
             <Text style={styles.fine}>
               {goalProgress >= 1
@@ -237,18 +282,26 @@ export default function Progress() {
         <Row
           label="Cravings beaten"
           value={String(beaten)}
+          color={Night.pink}
+          icon={ShieldCheck}
         />
         <Row
           label="Most common trigger (30 days)"
+          color={Colors.warm}
+          icon={Zap}
           value={top ? (CRAVING_TRIGGERS.find((t) => t.id === top.trigger)?.label ?? '—') : '—'}
         />
         <Row
           label="What worked last"
           value={worked ?? '—'}
+          color={Colors.accent}
+          icon={Sparkles}
         />
         <Row
           label="Slip days"
           value={String(quit.slipDays)}
+          color={Night.cloudGrey}
+          icon={CloudRain}
           last
         />
       </Card>
@@ -265,34 +318,58 @@ export default function Progress() {
         />
       </Pressable>
 
-      <Text style={styles.section}>What happens when you stop</Text>
+      <Text style={styles.section}>What happens after your last vape</Text>
       <Text style={styles.fine}>
         From studies of people who quit nicotine, many of them vapers. Everyone is different; these
         are typical times, not promises.
       </Text>
       <View style={styles.timeline}>
-        {TIMELINE.map((stage) => {
+        <View style={styles.spine} />
+        {TIMELINE.map((stage, i) => {
           const reached = stage.hours <= runHours
+          const isNext = stage.id === nextId
           return (
-            <View
+            <Animated.View
               key={stage.id}
-              style={styles.stage}
+              entering={FadeInDown.delay(200 + Math.min(i, 8) * 55)
+                .springify()
+                .damping(18)}
             >
-              <View style={[styles.marker, reached && styles.markerOn]}>
-                {reached ? (
-                  <Check
-                    size={12}
-                    color={Colors.onAccent}
-                  />
-                ) : null}
-              </View>
-              <View style={styles.flex}>
-                <Text style={styles.stageTime}>{formatStageTime(stage.hours)}</Text>
-                <Text style={[styles.stageTitle, !reached && styles.dim]}>{stage.title}</Text>
-                <Text style={styles.stageBody}>{stage.body}</Text>
-                <SourceLink stage={stage} />
-              </View>
-            </View>
+              <Pressable
+                style={({ pressed }) => [styles.stage, pressed && styles.pressed]}
+                onPress={() => router.push({ pathname: '/(main)/stage', params: { id: stage.id } })}
+                accessibilityRole="button"
+                accessibilityLabel={`${formatStageTime(stage.hours)}: ${stage.title}${reached ? ', reached' : ''}`}
+                accessibilityHint="Opens the full text and its source"
+              >
+                <View
+                  style={[styles.marker, reached && styles.markerOn, isNext && styles.markerNext]}
+                >
+                  {reached ? (
+                    <Check
+                      size={13}
+                      color={Colors.onAccent}
+                      strokeWidth={3}
+                    />
+                  ) : null}
+                </View>
+                <View style={styles.flex}>
+                  <View style={styles.stageHead}>
+                    <Text style={[styles.stageTime, reached && styles.stageTimeOn]}>
+                      {formatStageTime(stage.hours)}
+                    </Text>
+                    {isNext ? <Text style={styles.nextPill}>Next</Text> : null}
+                  </View>
+                  <Text style={[styles.stageTitle, !reached && styles.dim]}>{stage.title}</Text>
+                  <Text
+                    style={styles.stageBody}
+                    numberOfLines={2}
+                  >
+                    {stage.body}
+                  </Text>
+                </View>
+              </Pressable>
+            </Animated.View>
           )
         })}
       </View>
@@ -300,18 +377,54 @@ export default function Progress() {
   )
 }
 
-function Tile({ value, label }: { value: string; label: string }) {
+function Tile({
+  value,
+  label,
+  color,
+  icon: Icon,
+}: {
+  value: string
+  label: string
+  color: string
+  icon: LucideIcon
+}) {
   return (
     <View style={styles.tile}>
-      <Text style={[styles.tileValue, TABULAR]}>{value}</Text>
+      <View style={[styles.tileIcon, { backgroundColor: `${color}26` }]}>
+        <Icon
+          size={18}
+          color={color}
+          strokeWidth={2.4}
+        />
+      </View>
+      <Text style={[styles.tileValue, TABULAR, { color }]}>{value}</Text>
       <Text style={styles.tileLabel}>{label}</Text>
     </View>
   )
 }
 
-function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
+function Row({
+  label,
+  value,
+  last,
+  color,
+  icon: Icon,
+}: {
+  label: string
+  value: string
+  last?: boolean
+  color: string
+  icon: LucideIcon
+}) {
   return (
     <View style={[styles.row, !last && styles.rowBorder]}>
+      <View style={[styles.rowIcon, { backgroundColor: `${color}26` }]}>
+        <Icon
+          size={16}
+          color={color}
+          strokeWidth={2.4}
+        />
+      </View>
       <Text style={styles.rowLabel}>{label}</Text>
       <Text style={styles.rowValue}>{value}</Text>
     </View>
@@ -332,25 +445,33 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
   },
-  tileValue: { color: Colors.text, fontSize: 32, fontWeight: '700' },
-  tileLabel: { color: Colors.textFaint, fontSize: 12, marginTop: 2 },
+  tileIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  tileValue: { ...Rounded, color: Colors.text, fontSize: 30, fontWeight: '900' },
+  tileLabel: { ...Rounded, color: Colors.textMuted, fontSize: 12, fontWeight: '600', marginTop: 2 },
   fine: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 8 },
   card: { marginTop: 16 },
   muted: { color: Colors.textMuted, fontSize: 15, lineHeight: 21 },
   trend: { color: Colors.text, fontSize: 15, marginTop: 14 },
-  big: { color: Colors.text, fontSize: 34, fontWeight: '700' },
+  big: { ...Rounded, color: Colors.text, fontSize: 36, fontWeight: '900' },
   goal: { marginTop: 18 },
   goalHead: { flexDirection: 'row', justifyContent: 'space-between' },
-  goalLabel: { color: Colors.text, fontSize: 16, fontWeight: '600' },
+  goalLabel: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
   goalAmount: { color: Colors.textMuted, fontSize: 16 },
   track: {
-    height: 8,
+    height: 12,
     borderRadius: Radius.pill,
     backgroundColor: Colors.surfaceRaised,
     marginTop: 10,
     overflow: 'hidden',
   },
-  fill: { height: '100%', backgroundColor: Colors.accent },
+  fill: { height: '100%', borderRadius: Radius.pill },
   goalForm: { marginTop: 16, gap: 10 },
   formRow: { flexDirection: 'row', gap: 8 },
   goalButton: { marginTop: 16 },
@@ -362,10 +483,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, gap: 12 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    gap: 12,
+  },
+  rowIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: Colors.border },
   rowLabel: { color: Colors.textMuted, fontSize: 15, flex: 1 },
-  rowValue: { color: Colors.text, fontSize: 15, fontWeight: '600' },
+  rowValue: { ...Rounded, color: Colors.text, fontSize: 15, fontWeight: '800' },
   logLink: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -377,23 +511,54 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  logLinkText: { color: Colors.text, fontSize: 16, fontWeight: '600' },
-  section: { color: Colors.text, fontSize: 20, fontWeight: '700', marginTop: 32 },
-  timeline: { marginTop: 16, gap: 22 },
+  logLinkText: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
+  section: { ...Rounded, color: Colors.text, fontSize: 22, fontWeight: '900', marginTop: 32 },
+  timeline: { marginTop: 18, gap: 20 },
+  spine: {
+    position: 'absolute',
+    left: 12,
+    top: 14,
+    bottom: 14,
+    width: 2,
+    borderRadius: 1,
+    backgroundColor: Colors.border,
+  },
   stage: { flexDirection: 'row', gap: 14 },
+  pressed: { opacity: 0.7 },
   marker: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     borderWidth: 2,
     borderColor: Colors.borderStrong,
+    backgroundColor: Night.ground,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
   },
-  markerOn: { backgroundColor: Colors.accent, borderColor: Colors.accent },
-  stageTime: { color: Colors.accent, fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
-  stageTitle: { color: Colors.text, fontSize: 17, fontWeight: '600', marginTop: 2 },
+  markerOn: { backgroundColor: Colors.success, borderColor: Colors.success },
+  markerNext: { borderColor: Night.pink, borderWidth: 3 },
+  stageHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  stageTime: {
+    ...Rounded,
+    color: Colors.textFaint,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  stageTimeOn: { color: Colors.success },
+  nextPill: {
+    ...Rounded,
+    color: Night.pink,
+    fontSize: 11,
+    fontWeight: '800',
+    backgroundColor: 'rgba(255, 179, 209, 0.14)',
+    borderRadius: Radius.pill,
+    overflow: 'hidden',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  stageTitle: { ...Rounded, color: Colors.text, fontSize: 17, fontWeight: '800', marginTop: 2 },
   dim: { color: Colors.textMuted },
   stageBody: { color: Colors.textMuted, fontSize: 14, lineHeight: 20, marginTop: 4 },
 })

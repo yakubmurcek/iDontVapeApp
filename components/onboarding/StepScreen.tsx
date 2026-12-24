@@ -3,7 +3,8 @@
  * footer with Continue (and Skip where the answer is optional).
  */
 import { Button } from '@/components/ui/Button'
-import { Colors, Radius } from '@/constants/Colors'
+import { Sky } from '@/components/ui/Sky'
+import { Colors, Radius, Rounded } from '@/constants/Colors'
 import { ONBOARDING_STEPS, type OnboardingStep } from '@/store/onboardingStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { useRouter } from 'expo-router'
@@ -30,6 +31,15 @@ interface StepScreenProps {
   continueDisabled?: boolean
   /** Shown only for optional questions. */
   onSkip?: () => void
+  /** Label of the skip button (default "Skip"). */
+  skipLabel?: string
+  /** Hide the back arrow (a step that has already saved something). */
+  hideBack?: boolean
+  /**
+   * The step name in analytics, when one step shows two screens (the commit
+   * step's reminder ask), so the funnel counts each screen once.
+   */
+  analyticsStep?: string
 }
 
 export function StepScreen({
@@ -41,37 +51,46 @@ export function StepScreen({
   continueLabel = 'Continue',
   continueDisabled = false,
   onSkip,
+  skipLabel = 'Skip',
+  hideBack = false,
+  analyticsStep,
 }: StepScreenProps) {
   const router = useRouter()
   const index = ONBOARDING_STEPS.indexOf(step)
   const progress = (index + 1) / ONBOARDING_STEPS.length
+  const eventStep = analyticsStep ?? step
 
   useEffect(() => {
-    track(ANALYTICS_EVENTS.onboardingStepViewed, { step, index })
-  }, [step, index])
+    track(ANALYTICS_EVENTS.onboardingStepViewed, { step: eventStep, index })
+  }, [eventStep, index])
 
   return (
     <SafeAreaView
       style={styles.safe}
       edges={['top', 'bottom']}
     >
+      <Sky />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.header}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            style={styles.back}
-          >
-            <ChevronLeft
-              size={26}
-              color={Colors.textMuted}
-            />
-          </Pressable>
+          {hideBack ? (
+            <View style={styles.back} />
+          ) : (
+            <Pressable
+              onPress={() => router.back()}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              style={styles.back}
+            >
+              <ChevronLeft
+                size={26}
+                color={Colors.textMuted}
+              />
+            </Pressable>
+          )}
           <View
             style={styles.track}
             accessibilityRole="progressbar"
@@ -103,7 +122,7 @@ export function StepScreen({
           <Button
             title={continueLabel}
             onPress={() => {
-              track(ANALYTICS_EVENTS.onboardingStepCompleted, { step, index })
+              track(ANALYTICS_EVENTS.onboardingStepCompleted, { step: eventStep, index })
               onContinue()
             }}
             disabled={continueDisabled}
@@ -111,10 +130,10 @@ export function StepScreen({
           />
           {onSkip ? (
             <Button
-              title="Skip"
+              title={skipLabel}
               variant="ghost"
               onPress={() => {
-                track(ANALYTICS_EVENTS.onboardingStepSkipped, { step, index })
+                track(ANALYTICS_EVENTS.onboardingStepSkipped, { step: eventStep, index })
                 onSkip()
               }}
             />
@@ -138,14 +157,14 @@ const styles = StyleSheet.create({
   back: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   track: {
     flex: 1,
-    height: 4,
+    height: 8,
     borderRadius: Radius.pill,
     backgroundColor: Colors.surfaceRaised,
     overflow: 'hidden',
   },
   fill: { height: '100%', backgroundColor: Colors.accent, borderRadius: Radius.pill },
   body: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24 },
-  title: { color: Colors.text, fontSize: 30, fontWeight: '700', lineHeight: 36 },
+  title: { ...Rounded, color: Colors.text, fontSize: 32, fontWeight: '800', lineHeight: 38 },
   subtitle: { color: Colors.textMuted, fontSize: 16, lineHeight: 23, marginTop: 10 },
   content: { marginTop: 28 },
   footer: { paddingHorizontal: 24, paddingBottom: 8, gap: 4 },

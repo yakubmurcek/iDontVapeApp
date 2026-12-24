@@ -4,7 +4,7 @@
  */
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
-import { Colors, Radius } from '@/constants/Colors'
+import { Colors, Night, Rounded } from '@/constants/Colors'
 import {
   CRAVING_BUCKETS,
   CRAVING_TRIGGERS,
@@ -17,8 +17,8 @@ import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { relativeTime } from '@/utils/format'
 import { syncNotifications } from '@/utils/notificationSync'
 import { useRouter } from 'expo-router'
-import { CalendarCheck, Flag, RotateCcw, Shield } from 'lucide-react-native'
-import React, { useEffect } from 'react'
+import { CalendarCheck, Flag, RotateCcw, ShieldCheck, type LucideIcon } from 'lucide-react-native'
+import React, { useEffect, useMemo } from 'react'
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 
 function detail(log: VapingLog): string {
@@ -42,43 +42,35 @@ function detail(log: VapingLog): string {
   }
 }
 
+/** Each kind of entry keeps the colour it has everywhere else in the app. */
+const TYPE_LOOK: Record<VapingLog['entryType'], { icon: LucideIcon; color: string }> = {
+  checkIn: { icon: CalendarCheck, color: Colors.success },
+  dailyCheckIn: { icon: CalendarCheck, color: Colors.success },
+  cravingResisted: { icon: ShieldCheck, color: Night.pink },
+  relapse: { icon: RotateCcw, color: Colors.warm },
+  commit: { icon: Flag, color: Night.lilac },
+}
+
 function Icon({ type }: { type: VapingLog['entryType'] }) {
-  const props = { size: 18 }
-  switch (type) {
-    case 'checkIn':
-      return (
-        <CalendarCheck
-          {...props}
-          color={Colors.textMuted}
-        />
-      )
-    case 'cravingResisted':
-      return (
-        <Shield
-          {...props}
-          color={Colors.accent}
-        />
-      )
-    case 'relapse':
-      return (
-        <RotateCcw
-          {...props}
-          color={Colors.warm}
-        />
-      )
-    default:
-      return (
-        <Flag
-          {...props}
-          color={Colors.textMuted}
-        />
-      )
-  }
+  const look = TYPE_LOOK[type] ?? { icon: Flag, color: Night.cloudGrey }
+  const Glyph = look.icon
+  return (
+    <View style={[styles.icon, { backgroundColor: `${look.color}26` }]}>
+      <Glyph
+        size={18}
+        color={look.color}
+        strokeWidth={2.4}
+      />
+    </View>
+  )
 }
 
 export default function Logs() {
   const router = useRouter()
-  const logs = useLogsStore((s) => s.logs)
+  const allLogs = useLogsStore((s) => s.logs)
+  // Daily commitments are a one-tap ritual, not something to review or
+  // delete; listing one per day would bury the check-ins and slips.
+  const logs = useMemo(() => allLogs.filter((l) => l.entryType !== 'commit'), [allLogs])
   const removeLog = useLogsStore((s) => s.removeLog)
 
   useEffect(() => {
@@ -98,7 +90,10 @@ export default function Logs() {
           style: 'destructive',
           onPress: () => {
             removeLog(log.id)
-            if (log.entryType === 'relapse') void syncNotifications()
+            // A slip moves the run; a check-in decides tonight's "close the day".
+            if (log.entryType === 'relapse' || log.entryType === 'checkIn') {
+              void syncNotifications()
+            }
           },
         },
       ],
@@ -138,9 +133,7 @@ export default function Logs() {
               accessibilityHint="Long press to delete"
               style={styles.row}
             >
-              <View style={styles.icon}>
-                <Icon type={item.entryType} />
-              </View>
+              <Icon type={item.entryType} />
               <View style={styles.flex}>
                 <Text style={styles.title}>{getLogTitle(item.entryType)}</Text>
                 {d ? (
@@ -171,12 +164,11 @@ const styles = StyleSheet.create({
   icon: {
     width: 36,
     height: 36,
-    borderRadius: Radius.sm,
-    backgroundColor: Colors.surface,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { color: Colors.text, fontSize: 16, fontWeight: '500' },
+  title: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
   detail: { color: Colors.textFaint, fontSize: 13, marginTop: 2 },
   time: { color: Colors.textFaint, fontSize: 13 },
 })

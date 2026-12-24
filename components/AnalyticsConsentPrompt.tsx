@@ -6,7 +6,7 @@
  * have hydrated. Everywhere else analytics defaults to on (opt-out) and this
  * never renders. Mounted once in the root layout.
  */
-import { Colors } from '@/constants/Colors'
+import { Colors, Night } from '@/constants/Colors'
 import { PRIVACY_POLICY_URL } from '@/constants/links'
 import { useSettingsStore } from '@/store/settingsStore'
 import { shouldPromptForConsent } from '@/utils/consent'
@@ -43,10 +43,10 @@ export function AnalyticsConsentPrompt() {
         <View style={styles.card}>
           <Text style={styles.title}>Help improve the app?</Text>
           <Text style={styles.body}>
-            We use anonymous analytics and crash reports to learn where the app helps people quit,
-            where it falls short, and what breaks. It&apos;s fully anonymous: no name, no email, no
-            location. Your check-ins, notes and your why never leave your device. You can change
-            this anytime in Settings.
+            We use anonymous analytics and crash reports to learn where the app helps people stop
+            vaping, where it falls short, and what breaks. It&apos;s fully anonymous: no name, no
+            email, no location. Your check-ins, notes and your why never leave your device. You can
+            change this anytime in Settings.
           </Text>
           <TouchableOpacity
             onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL).catch(() => {})}
@@ -81,15 +81,15 @@ export function AnalyticsConsentPrompt() {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: 'rgba(5, 8, 28, 0.7)',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 28,
   },
   card: {
     width: '100%',
-    backgroundColor: Colors.surface,
-    borderRadius: 20,
+    backgroundColor: Night.sky,
+    borderRadius: 28,
     padding: 24,
     borderWidth: 1,
     borderColor: Colors.border,

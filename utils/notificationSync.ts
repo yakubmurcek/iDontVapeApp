@@ -8,11 +8,20 @@
  * each cancel before the other scheduled and leave duplicates. Calls made
  * while a run is in flight collapse into one more run that reads the latest
  * state.
+ *
+ * Pushes never land on the paywall: without an active subscription nothing
+ * is scheduled past the end of the free window (`pushDeadline`). The root
+ * layout re-syncs when the subscription status changes, so a purchase re-arms
+ * the full schedule and an expiry trims it.
  */
+import { useLogsStore } from '@/store/logsStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { getRunStartDate, getSlipDates, useUserStore } from '@/store/userStore'
+import { checkInForDay } from '@/utils/checkins'
 import { initializeNotificationBootstrap } from '@/utils/notificationBootstrap'
+import { pushDeadline } from '@/utils/notificationPlan'
 import { cancelAllNotifications } from '@/utils/notifications'
+import { useSuperwallStore } from 'expo-superwall'
 
 async function runSync(): Promise<void> {
   const settings = useSettingsStore.getState()
@@ -21,11 +30,16 @@ async function runSync(): Promise<void> {
     await cancelAllNotifications().catch(() => {})
     return
   }
+  const now = new Date()
+  const entitled = useSuperwallStore.getState().subscriptionStatus?.status === 'ACTIVE'
   await initializeNotificationBootstrap({
     notificationsEnabled: settings.notificationsEnabled,
     reminderTime: settings.dailyReminderTime,
     riskWindow: user.riskWindow,
     runStart: user.hasCompletedOnboarding ? getRunStartDate(user.quitDate, getSlipDates()) : null,
+    onboardedAt: user.onboardedAt,
+    until: pushDeadline(entitled, user.onboardedAt, now),
+    closedToday: Boolean(checkInForDay(useLogsStore.getState().logs, now)),
   })
 }
 

@@ -2,20 +2,47 @@
  * Logging a slip, without shame: the current run restarts, the total
  * vape-free days and the money saved stay. Optional trigger and a one line
  * note, so the pattern shows up in Progress.
+ *
+ * Voice (docs/psychology.md): the slip is an event, not who they are ("a
+ * slip, not a switch"), and the screen protects confidence by naming the
+ * days they already did: across repeated lapses, a drop in confidence
+ * predicted the next one (Kirchner, Shiffman & Wileyto 2012, smokers).
+ *
+ * It ends with one next step, not a dead end (F13: restorative coping after a
+ * lapse): "Next time [trigger], I'll…", one pick, then "Commit to
+ * tomorrow". The pick rides on tomorrow's commitment, shows on the Today
+ * card, and becomes their if-then plan for that trigger (utils/plans.ts).
+ *
+ * The cloud stays with them: a gentle face while they log it, a happy wiggle
+ * when they pick a plan, a proud hop when they commit to tomorrow.
  */
+import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
-import { Colors, Radius, TABULAR } from '@/constants/Colors'
+import { Colors, Radius, Rounded, TABULAR } from '@/constants/Colors'
 import { useQuit } from '@/hooks/useQuit'
-import { CRAVING_TRIGGERS, type CravingTrigger } from '@/store/logsStore'
+import {
+  CRAVING_TRIGGERS,
+  TACTICS,
+  type CravingTrigger,
+  type Tactic,
+  tacticChip,
+  useLogsStore,
+} from '@/store/logsStore'
+import { planPrompt } from '@/utils/plans'
 import { useUserStore } from '@/store/userStore'
+import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
+import { lastWorkingTactic } from '@/utils/checkins'
+import { commitToTomorrowKey } from '@/utils/dailyLoop'
 import { deviceLocale } from '@/utils/locale'
 import { syncNotifications } from '@/utils/notificationSync'
 import { MS_PER_DAY, computeQuitStats, formatMoney, moneySaved } from '@/utils/quit'
 import { useRouter } from 'expo-router'
-import React, { useState } from 'react'
+import * as Haptics from 'expo-haptics'
+import React, { useEffect, useRef, useState } from 'react'
+import { useReducedMotion } from 'react-native-reanimated'
 import { StyleSheet, Text, TextInput, View } from 'react-native'
 
 export default function Slip() {
@@ -24,9 +51,19 @@ export default function Slip() {
   const recordSlip = useUserStore((s) => s.recordSlip)
   const userTriggers = useUserStore((s) => s.triggers)
   const quitDate = useUserStore((s) => s.quitDate)
+  const setPlanFor = useUserStore((s) => s.setPlan)
+  const savedPlans = useUserStore((s) => s.plans)
   const [trigger, setTrigger] = useState<CravingTrigger | null>(null)
   const [note, setNote] = useState('')
   const [saved, setSaved] = useState(false)
+  const [plan, setPlan] = useState<Tactic | null>(null)
+  const saveCommit = useLogsStore((s) => s.saveCommit)
+  const worked = useLogsStore((s) => lastWorkingTactic(s.logs))
+  const cloud = useRef<CloudBuddyHandle>(null)
+  const reduceMotion = useReducedMotion()
+  const [committing, setCommitting] = useState(false)
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => void (closeTimer.current && clearTimeout(closeTimer.current)), [])
 
   // What the totals will be once this slip is saved: the part of today before
   // the slip stops counting, so show the after numbers, not the current ones.
@@ -41,7 +78,14 @@ export default function Slip() {
     ...CRAVING_TRIGGERS.filter((t) => userTriggers.includes(t.id)),
     ...CRAVING_TRIGGERS.filter((t) => !userTriggers.includes(t.id)),
   ]
-  const close = () => router.replace('/(main)')
+  // Once: the header close, "Not now" and the delayed close can race.
+  const closed = useRef(false)
+  const close = () => {
+    if (closed.current) return
+    closed.current = true
+    if (closeTimer.current) clearTimeout(closeTimer.current)
+    router.replace('/(main)')
+  }
 
   const save = () => {
     recordSlip({ trigger: trigger ?? undefined, note })
@@ -49,26 +93,92 @@ export default function Slip() {
     setSaved(true)
   }
 
+  const commitToTomorrow = () => {
+    if (committing) return
+    saveCommit(commitToTomorrowKey(new Date()), plan ?? undefined)
+    // The pick is also their if-then plan for this trigger from now on.
+    // "Other" has no moment to plan for (Settings does not list it either).
+    if (trigger && trigger !== 'other' && plan) setPlanFor(trigger, plan)
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
+    // Only that a plan was picked: the pick itself stays on the device.
+    track(ANALYTICS_EVENTS.commitMade, { source: 'slip', has_plan: plan !== null })
+    if (reduceMotion) {
+      close()
+      return
+    }
+    // A proud hop before the sheet goes.
+    setCommitting(true)
+    cloud.current?.cheer('proud')
+    closeTimer.current = setTimeout(close, 1100)
+  }
+
   if (saved) {
+    // Their existing plan for this trigger first, then what worked last.
+    const first = (trigger && savedPlans[trigger]) || worked
+    const plans = first ? [first, ...TACTICS.filter((t) => t !== first)] : TACTICS
     return (
       <SheetScreen
         title="Logged"
         onClose={close}
         footer={
-          <Button
-            title="Start again"
-            size="lg"
-            onPress={close}
-          />
+          <>
+            <Button
+              title="Commit to tomorrow"
+              size="lg"
+              onPress={commitToTomorrow}
+              disabled={committing}
+            />
+            <Button
+              title="Not now"
+              variant="ghost"
+              onPress={close}
+            />
+          </>
         }
       >
         <View style={styles.done}>
+          <CloudBuddy
+            ref={cloud}
+            size={130}
+            mood={plan ? 'happy' : 'calm'}
+            style={styles.cloud}
+          />
           <Text style={styles.doneTitle}>Your new run starts now.</Text>
           <Text style={styles.doneText}>
-            Everything before it still counts. The next time a craving hits, tap &quot;I&apos;m
-            craving&quot; first.
+            {totalDays > 0
+              ? `Everything before it still counts: ${totalDays} vape-free ${totalDays === 1 ? 'day' : 'days'}. You know how to do this.`
+              : 'Everything before it still counts.'}
           </Text>
         </View>
+        <Text style={styles.q}>
+          {trigger
+            ? `Next time ${planPrompt(trigger).replace(/^When /, '')}`
+            : "Next time a craving hits, I'll…"}
+        </Text>
+        <View
+          style={styles.row}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={trigger ? planPrompt(trigger) : 'Your plan for next time'}
+        >
+          {plans.map((t) => (
+            <Chip
+              key={t}
+              kind="radio"
+              label={tacticChip(t)}
+              selected={plan === t}
+              onPress={() => {
+                if (committing) return
+                setPlan(plan === t ? null : t)
+                if (plan !== t) cloud.current?.wiggle('happy')
+              }}
+            />
+          ))}
+        </View>
+        <Text style={styles.hint}>
+          {trigger
+            ? 'It will be on Today tomorrow, and in "I\'m craving" whenever this comes up again.'
+            : 'It will be on Today tomorrow. When a craving hits, tap "I\'m craving" first.'}
+        </Text>
       </SheetScreen>
     )
   }
@@ -92,9 +202,16 @@ export default function Slip() {
         </>
       }
     >
-      <Text style={styles.lead}>
-        A slip doesn&apos;t erase what you did. Here is what stays and what restarts.
-      </Text>
+      <View style={styles.hello}>
+        <CloudBuddy
+          size={110}
+          mood="soft"
+        />
+        <Text style={[styles.lead, styles.flex]}>
+          A slip, not a switch. You&apos;re still someone who doesn&apos;t vape. Here is what stays
+          and what restarts.
+        </Text>
+      </View>
 
       <View style={styles.compare}>
         <View style={[styles.box, styles.keep]}>
@@ -108,7 +225,7 @@ export default function Slip() {
               <Text style={[styles.boxValue, styles.gap, TABULAR]}>
                 {formatMoney(savedAfter, quit.currency, deviceLocale())}
               </Text>
-              <Text style={styles.boxSub}>not spent</Text>
+              <Text style={styles.boxSub}>saved</Text>
             </>
           ) : null}
         </View>
@@ -153,26 +270,37 @@ export default function Slip() {
 
 const styles = StyleSheet.create({
   lead: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
+  hello: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  flex: { flex: 1 },
+  cloud: { alignSelf: 'center', marginBottom: 8 },
   compare: { flexDirection: 'row', gap: 12, marginTop: 20 },
   box: { flex: 1, borderRadius: Radius.lg, padding: 16, borderWidth: 1 },
-  keep: { backgroundColor: Colors.accentDim, borderColor: 'rgba(126, 217, 184, 0.3)' },
-  restart: { backgroundColor: Colors.warmDim, borderColor: 'rgba(240, 179, 106, 0.3)' },
+  keep: { backgroundColor: 'rgba(142, 240, 200, 0.12)', borderColor: 'rgba(142, 240, 200, 0.35)' },
+  restart: { backgroundColor: Colors.warmDim, borderColor: 'rgba(255, 201, 168, 0.35)' },
   boxLabel: {
-    color: Colors.accent,
+    color: Colors.success,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
     marginBottom: 8,
   },
-  boxValue: { color: Colors.text, fontSize: 20, fontWeight: '700' },
+  boxValue: { ...Rounded, color: Colors.text, fontSize: 21, fontWeight: '900' },
   boxSub: { color: Colors.textMuted, fontSize: 13, marginTop: 2 },
   gap: { marginTop: 12 },
-  q: { color: Colors.textMuted, fontSize: 15, fontWeight: '600', marginTop: 28, marginBottom: 12 },
+  q: {
+    ...Rounded,
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: '800',
+    marginTop: 28,
+    marginBottom: 12,
+  },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { marginTop: 24 },
   input: { color: Colors.text, fontSize: 16, paddingVertical: 4 },
-  done: { paddingTop: 40, gap: 12 },
-  doneTitle: { color: Colors.text, fontSize: 24, fontWeight: '700' },
+  done: { paddingTop: 24, gap: 8 },
+  hint: { color: Colors.textFaint, fontSize: 14, lineHeight: 20, marginTop: 18 },
+  doneTitle: { ...Rounded, color: Colors.text, fontSize: 24, fontWeight: '900' },
   doneText: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
 })

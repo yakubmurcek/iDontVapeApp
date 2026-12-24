@@ -67,7 +67,7 @@ offer_, not product quality.
 - A **Stripe account (or Lemon Squeezy / Gumroad) can be live within 48 hours**
   and the founder can legally collect payment.
 - You can ship a **one-page landing site with a buy button** in days 1–3 (the
-  current `docs/idontvapeweb/index.html` is a support page — it becomes the
+  current `docs/legal-site/support.html` is a support page — it becomes the
   sales page).
 - You are willing to **sell a lifetime deal and/or a coaching service** rather
   than protect long-term ARPU. For first cash, LTV optimization is the enemy.
@@ -265,7 +265,7 @@ Daily non-negotiable from day 1: **founder posts ≥1 piece of content and sends
   `Lifetime Founding Member — $39` and `30-Day Quit Challenge — $59`. Add a
   30-day money-back guarantee to both (kills purchase fear, refund rate on
   genuine quit-buyers is low).
-- Day 1–3: Convert `docs/idontvapeweb/index.html` into a **sales page**: hero =
+- Day 1–3: Convert `docs/legal-site/support.html` into a **sales page**: hero =
   a 10-second Bio-Twin scan screen-recording (GIF/video), headline **"See
   yourself heal,"** the founder story, the two buy buttons, guarantee, and a
   "first 100 founding members" counter. Ship it on a real domain.

@@ -1,18 +1,11 @@
 /**
- * Button: one primary style (mint), a quiet secondary, a text-only ghost and a
+ * Button: one primary style (lilac), a quiet secondary, a text-only ghost and a
  * destructive variant. Big hit targets; haptic on press.
  */
-import { Colors, Radius } from '@/constants/Colors'
-import * as Haptics from 'expo-haptics'
+import { Colors, Radius, Rounded } from '@/constants/Colors'
+import { PressableScale } from '@/components/ui/PressableScale'
 import React from 'react'
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'warm'
 
@@ -44,25 +37,21 @@ export function Button({
   const isDisabled = disabled || loading
   const palette = PALETTES[variant]
 
-  const handlePress = () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
-    onPress()
-  }
-
   return (
-    <Pressable
-      onPress={handlePress}
+    <PressableScale
+      onPress={onPress}
+      haptic="light"
+      scaleTo={0.95}
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       testID={testID}
-      style={({ pressed }) => [
+      style={[
         styles.base,
         size === 'lg' && styles.large,
         { backgroundColor: palette.bg, borderColor: palette.border },
-        pressed && !isDisabled && styles.pressed,
         isDisabled && styles.disabled,
         style,
       ]}
@@ -83,7 +72,7 @@ export function Button({
           </Text>
         </>
       )}
-    </Pressable>
+    </PressableScale>
   )
 }
 
@@ -91,24 +80,24 @@ const PALETTES: Record<ButtonVariant, { bg: string; fg: string; border: string }
   primary: { bg: Colors.accent, fg: Colors.onAccent, border: Colors.accent },
   secondary: { bg: Colors.surfaceRaised, fg: Colors.text, border: Colors.border },
   ghost: { bg: 'transparent', fg: Colors.textMuted, border: 'transparent' },
-  danger: { bg: 'transparent', fg: Colors.danger, border: 'rgba(232, 104, 93, 0.4)' },
-  warm: { bg: Colors.warmDim, fg: Colors.warm, border: 'rgba(240, 179, 106, 0.3)' },
+  danger: { bg: 'transparent', fg: Colors.danger, border: 'rgba(255, 138, 128, 0.4)' },
+  // Solid, like primary: a dim fill read as a disabled button.
+  warm: { bg: Colors.warm, fg: Colors.onAccent, border: Colors.warm },
 }
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 52,
-    paddingHorizontal: 20,
-    borderRadius: Radius.md,
+    minHeight: 54,
+    paddingHorizontal: 22,
+    borderRadius: Radius.pill,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  large: { minHeight: 60, borderRadius: Radius.lg },
-  pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
+  large: { minHeight: 62 },
   disabled: { opacity: 0.4 },
-  text: { fontSize: 16, fontWeight: '600' },
-  textLarge: { fontSize: 18 },
+  text: { ...Rounded, fontSize: 17, fontWeight: '800' },
+  textLarge: { fontSize: 19 },
 })

@@ -2,10 +2,11 @@
  * Settings: the quit profile (date, spend, why, craving time), reminders,
  * subscription (restore, manage), privacy and legal, and reset.
  */
+import { CloudPeek } from '@/components/cloud/CloudPeek'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Card } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
-import { Colors, Radius, TABULAR } from '@/constants/Colors'
+import { Colors, Radius, TABULAR, Rounded } from '@/constants/Colors'
 import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants/links'
 import { useRestorePurchases } from '@/hooks/useRestorePurchases'
 import { RISK_WINDOWS, ONBOARDING_MOTIVATION_MAX_LENGTH } from '@/store/onboardingStore'
@@ -22,7 +23,25 @@ import { useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
 import { Minus, Plus } from 'lucide-react-native'
 import React, { useState } from 'react'
-import { Alert, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
+import {
+  ActionSheetIOS,
+  Alert,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
+import {
+  CRAVING_TRIGGERS,
+  TACTICS,
+  TACTIC_ACTION,
+  type CravingTrigger,
+  tacticChip,
+} from '@/store/logsStore'
+import { planPrompt } from '@/utils/plans'
 
 const REMINDER_TIMES = ['18:00', '19:00', '20:00', '21:00', '22:00']
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'CZK', 'PLN']
@@ -81,7 +100,7 @@ export default function SettingsScreen() {
   const confirmReset = () => {
     Alert.alert(
       'Reset all data?',
-      'This permanently clears your quit date, check-ins, slips and settings on this device. It cannot be undone. Your subscription is not affected.',
+      'This permanently clears your start date, check-ins, slips and settings on this device. It cannot be undone. Your subscription is not affected.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -101,8 +120,9 @@ export default function SettingsScreen() {
 
   return (
     <SheetScreen title="Settings">
-      <Card label="Your quit">
-        <Text style={styles.label}>Quit date</Text>
+      <CloudPeek line="Change anything here. I'll keep up." />
+      <Card label="Your start">
+        <Text style={styles.label}>Start date</Text>
         <View style={styles.stepper}>
           <StepButton
             label="One day earlier"
@@ -146,12 +166,12 @@ export default function SettingsScreen() {
             returnKeyType="done"
             placeholder="0"
             placeholderTextColor={Colors.textFaint}
-            style={[styles.input, styles.flex, TABULAR]}
+            style={[styles.input, styles.inRow, styles.flex, TABULAR]}
             accessibilityLabel="Weekly spend"
           />
           <Text style={styles.code}>{user.currency}</Text>
         </View>
-        <View style={styles.chips}>
+        <View style={[styles.chips, styles.afterInput]}>
           {(CURRENCIES.includes(user.currency) ? CURRENCIES : [user.currency, ...CURRENCIES]).map(
             (c) => (
               <Chip
@@ -165,7 +185,7 @@ export default function SettingsScreen() {
           )}
         </View>
 
-        <Text style={styles.label}>Why you&apos;re quitting</Text>
+        <Text style={styles.label}>Your reason</Text>
         <TextInput
           value={why}
           onChangeText={(text) => {
@@ -179,7 +199,9 @@ export default function SettingsScreen() {
           placeholder="Shown first when a craving hits"
           placeholderTextColor={Colors.textFaint}
           style={[styles.input, styles.multi]}
-          accessibilityLabel="Why you are quitting"
+          accessibilityLabel="Your reason"
+          // The reason is quoted in the scheduled craving-time pushes.
+          onEndEditing={() => void syncNotifications()}
         />
 
         <Text style={styles.label}>When cravings usually hit</Text>
@@ -188,7 +210,9 @@ export default function SettingsScreen() {
             <Chip
               key={w.label}
               kind="radio"
-              label={`${w.label} ${formatHourRange(w.start, w.end)}`}
+              label={w.label}
+              sub={formatHourRange(w.start, w.end)}
+              containerStyle={styles.half}
               selected={user.riskWindow?.label === w.label}
               onPress={() => {
                 user.updateProfile({ riskWindow: w })
@@ -199,6 +223,8 @@ export default function SettingsScreen() {
           <Chip
             kind="radio"
             label="No fixed time"
+            sub="Any time"
+            containerStyle={styles.half}
             selected={user.riskWindow === null}
             onPress={() => {
               user.updateProfile({ riskWindow: null })
@@ -207,6 +233,8 @@ export default function SettingsScreen() {
           />
         </View>
       </Card>
+
+      <PlansCard />
 
       <Card
         label="Reminders"
@@ -243,6 +271,17 @@ export default function SettingsScreen() {
             </View>
           </>
         ) : null}
+      </Card>
+
+      <Card
+        label="Support"
+        style={styles.card}
+      >
+        <LinkRow
+          title="Extra help: free support and medicine"
+          onPress={() => router.push('/(main)/help')}
+          last
+        />
       </Card>
 
       <Card
@@ -333,6 +372,67 @@ function StepButton({
   )
 }
 
+/**
+ * If-then plans (utils/plans.ts): one row per trigger they picked, tap to
+ * change the action. Triggers without a plan show "Add a plan".
+ */
+function PlansCard() {
+  const triggers = useUserStore((s) => s.triggers)
+  const plans = useUserStore((s) => s.plans)
+  const setPlan = useUserStore((s) => s.setPlan)
+  const rows = CRAVING_TRIGGERS.map((t) => t.id).filter(
+    (id) => id !== 'other' && (triggers.includes(id) || plans[id] !== undefined),
+  )
+  if (rows.length === 0) return null
+
+  const pick = (trigger: CravingTrigger) => {
+    // "No plan" only when there is one to clear.
+    const hasPlan = plans[trigger] !== undefined
+    const options = [...TACTICS.map(tacticChip), ...(hasPlan ? ['No plan'] : []), 'Cancel']
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: planPrompt(trigger),
+        options,
+        cancelButtonIndex: options.length - 1,
+        destructiveButtonIndex: hasPlan ? options.length - 2 : undefined,
+      },
+      (i) => {
+        if (i < TACTICS.length) setPlan(trigger, TACTICS[i])
+        else if (hasPlan && i === TACTICS.length) setPlan(trigger, null)
+      },
+    )
+  }
+
+  return (
+    <Card
+      label="Your plans"
+      style={styles.card}
+    >
+      {rows.map((id, i) => {
+        const tactic = plans[id]
+        return (
+          <Pressable
+            key={id}
+            onPress={() => pick(id)}
+            accessibilityRole="button"
+            accessibilityHint="Change what you'll do"
+            style={({ pressed }) => [
+              styles.linkRow,
+              i < rows.length - 1 && styles.rowBorder,
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            <Text style={styles.rowTitle}>{planPrompt(id).replace('…', '')}</Text>
+            <Text style={[styles.hint, tactic ? styles.planSet : undefined]}>
+              {tactic ? TACTIC_ACTION[tactic] : 'Add a plan'}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </Card>
+  )
+}
+
 function LinkRow({ title, onPress, last }: { title: string; onPress: () => void; last?: boolean }) {
   return (
     <Pressable
@@ -369,7 +469,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   disabled: { opacity: 0.35 },
-  date: { color: Colors.text, fontSize: 18, fontWeight: '600' },
+  date: { ...Rounded, color: Colors.text, fontSize: 18, fontWeight: '800' },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -385,15 +485,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
+  /** Inside inputRow, which already draws the field's background. */
+  inRow: { backgroundColor: 'transparent' },
   multi: { minHeight: 72, textAlignVertical: 'top' },
   code: { color: Colors.textMuted, fontSize: 15, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  afterInput: { marginTop: 12 },
+  /** Two per row; flexGrow lets the pair fill the card exactly. */
+  half: { flexBasis: '40%', flexGrow: 1 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowTitle: { color: Colors.text, fontSize: 16, fontWeight: '500' },
   hint: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 3 },
   linkRow: { paddingVertical: 14 },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: Colors.border },
   linkText: { color: Colors.text, fontSize: 16 },
+  planSet: { color: Colors.success, fontSize: 15, fontWeight: '700' },
   disclaimer: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 20 },
   reset: { alignSelf: 'flex-start', paddingVertical: 14, marginTop: 8 },
   resetText: { color: Colors.danger, fontSize: 16, fontWeight: '500' },

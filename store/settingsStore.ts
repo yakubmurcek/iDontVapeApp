@@ -29,9 +29,10 @@ interface SettingsState {
   /** One-shot guard so `app_installed` fires once per install. */
   installTracked: boolean
   /**
-   * When this install first finished onboarding. Survives "Reset all data" on
-   * purpose, so wiping the app does not restart the 72 hour free window.
-   * Not personal data: a single timestamp, gone when the app is deleted.
+   * When this iPhone first finished onboarding. Survives "Reset all data" on
+   * purpose, so wiping the app does not restart the 72 hour free window, and
+   * is mirrored to the Keychain (utils/freeWindowAnchor.ts) so deleting and
+   * reinstalling does not either. Not personal data: a single timestamp.
    */
   firstOnboardedAt: string | null
 
@@ -42,6 +43,8 @@ interface SettingsState {
   setInstallTracked: () => void
   /** Sets it once; later calls keep the first value. */
   recordFirstOnboarding: (iso: string) => string
+  /** Overwrite, for the Keychain anchor only. */
+  setFirstOnboardedAt: (iso: string) => void
   resetSettings: () => void
 }
 
@@ -69,6 +72,7 @@ export const useSettingsStore = create<SettingsState>()(
         set({ firstOnboardedAt: iso })
         return iso
       },
+      setFirstOnboardedAt: (iso) => set({ firstOnboardedAt: iso }),
       // A wipe resets the analytics identity too, so consent and the install
       // event run again as for a fresh user. `firstOnboardedAt` stays.
       resetSettings: () => set({ ...DEFAULTS }),
