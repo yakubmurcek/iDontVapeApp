@@ -145,7 +145,7 @@ export default function Sos() {
       ) : undefined,
     },
     ...(motivation.trim()
-      ? [{ id: 'why', label: 'You said', text: `“${motivation.trim()}”` }]
+      ? [{ id: 'why', label: 'You said', text: `“${motivation.trim()}”`, maxLines: 3 }]
       : []),
     {
       id: 'ride',

@@ -381,7 +381,7 @@ export default function SettingsScreen() {
 
       <Card
         label="Reminders"
-        style={styles.card}
+        style={[styles.card, styles.cardOfRows]}
       >
         <View style={styles.switchRow}>
           <View style={styles.flex}>
@@ -620,6 +620,8 @@ function LinkRow({ title, onPress, last }: { title: string; onPress: () => void;
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   card: { marginTop: 16 },
+  // Its last row brings its own space below.
+  cardOfRows: { paddingBottom: 6 },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stepButton: {
     width: 44,

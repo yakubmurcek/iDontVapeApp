@@ -314,7 +314,7 @@ export default function CheckIn() {
         >
           Log a slip
         </Text>
-        . Your total days and money saved stay.
+        .{'\n'}Your total days and money saved stay.
       </Text>
     </SheetScreen>
   )

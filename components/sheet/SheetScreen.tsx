@@ -28,6 +28,8 @@ interface SheetScreenProps {
   title: string
   children: React.ReactNode
   footer?: React.ReactNode
+  /** With `scroll` off and a list of its own inside, which should fade out above the footer. */
+  fadeAboveFooter?: boolean
   /** Replaces the default close (router.back). */
   onClose?: () => void
   contentStyle?: StyleProp<ViewStyle>
@@ -40,6 +42,7 @@ export function SheetScreen({
   title,
   children,
   footer,
+  fadeAboveFooter = false,
   onClose,
   contentStyle,
   scroll = true,
@@ -135,7 +138,18 @@ export function SheetScreen({
             style={[styles.fade, { height: 28 + insets.bottom }]}
           />
         ) : null}
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
+        {footer ? (
+          <View style={styles.footer}>
+            {scroll || fadeAboveFooter ? (
+              <LinearGradient
+                pointerEvents="none"
+                colors={[`${sky.bottom}00`, sky.bottom]}
+                style={styles.footerFade}
+              />
+            ) : null}
+            {footer}
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
@@ -176,5 +190,6 @@ const styles = StyleSheet.create({
   },
   body: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  footerFade: { position: 'absolute', left: 0, right: 0, top: -24, height: 24 },
   footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, gap: 8 },
 })

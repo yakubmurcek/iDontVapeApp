@@ -470,5 +470,5 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   slip: { alignSelf: 'center', marginTop: 24, padding: 12 },
-  slipText: { ...Rounded, color: Night.textFaint, fontSize: 15, textDecorationLine: 'underline' },
+  slipText: { ...Rounded, color: Night.textMuted, fontSize: 15, textDecorationLine: 'underline' },
 })
