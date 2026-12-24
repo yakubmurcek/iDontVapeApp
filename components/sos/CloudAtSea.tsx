@@ -260,8 +260,7 @@ export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaP
             size={cloudW}
             mood={inhaling ? 'breatheIn' : 'breatheOut'}
             float={false}
-            glances={false}
-            active={active}
+            lively={false}
             onPress={dunk}
           />
         </Animated.View>

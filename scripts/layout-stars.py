@@ -10,7 +10,7 @@ stores percent, so wider screens only spread the stars further apart.
 How it works:
   1. The cloud's outline (cloud-body.png alpha above 5%) is drawn at rest and
      at the far ends of its motion (utils/cloudArt.ts CLOUD_REACH: lifted
-     10 pt, 6% taller, 7% wider, from the contact point) and merged. A star's
+     10 pt, 7% taller, 8% wider, from the contact point) and merged. A star's
      tips stay STAR_CLOUD_CLEARANCE_PT clear of that.
   2. Each slot has a fixed kind and size (days take the even slots, cravings
      the odd ones; the first FULL_PER_KIND of each kind are full size, later
@@ -45,7 +45,7 @@ GAP_PT = 5.0
 CLEARANCE_PT = 4.0
 SKY = {"left": 4.0, "right": 96.0, "top": 6.0, "bottom": 40.0}  # star centres, percent
 EDGE_PT = 3.0  # star tips stay this far inside the hero's left and right edges
-REACH = {"lift": 10.0, "stretch": 1.06, "widen": 1.07}
+REACH = {"lift": 10.0, "stretch": 1.07, "widen": 1.08}
 CONTACT = (0.489, 0.742)
 SAFETY_PT = 0.4  # slack for rounding positions to 0.1%
 PX = 4  # raster pixels per point

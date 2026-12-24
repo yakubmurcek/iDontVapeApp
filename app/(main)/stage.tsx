@@ -3,13 +3,14 @@
  * fits its content (opened from the Today stage card and the Progress
  * timeline). Params: `id` of the stage.
  */
+import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { SourceLink } from '@/components/today/StageCard'
 import { Colors, Night, Rounded } from '@/constants/Colors'
 import { TIMELINE, formatStageTime } from '@/constants/timeline'
 import { useQuit } from '@/hooks/useQuit'
 import { MS_PER_HOUR } from '@/utils/quit'
 import { Redirect, useLocalSearchParams } from 'expo-router'
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 
@@ -33,10 +34,13 @@ export default function StageSheetScreen() {
       showsVerticalScrollIndicator={false}
     >
       <Animated.View entering={FadeInDown.duration(380).delay(80)}>
-        <View style={[styles.pill, reached ? styles.pillReached : styles.pillAhead]}>
-          <Text style={[styles.pillText, { color: reached ? Colors.success : Night.pink }]}>
-            {label}
-          </Text>
+        <View style={styles.head}>
+          <View style={[styles.pill, reached ? styles.pillReached : styles.pillAhead]}>
+            <Text style={[styles.pillText, { color: reached ? Colors.success : Night.pink }]}>
+              {label}
+            </Text>
+          </View>
+          <StageCloud reached={reached} />
         </View>
         <Text
           style={styles.title}
@@ -51,11 +55,34 @@ export default function StageSheetScreen() {
   )
 }
 
+/** Happy with you about a stage you have reached; curious about one ahead. */
+function StageCloud({ reached }: { reached: boolean }) {
+  const cloud = useRef<CloudBuddyHandle>(null)
+  useEffect(() => {
+    if (!reached) return
+    const t = setTimeout(() => cloud.current?.cheer('proud'), 900)
+    return () => clearTimeout(t)
+  }, [reached])
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <CloudBuddy
+        ref={cloud}
+        size={96}
+        mood={reached ? 'proud' : 'calm'}
+      />
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   scroll: { flexGrow: 0 },
-  body: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 40 },
+  body: { paddingHorizontal: 24, paddingTop: 40, paddingBottom: 40 },
   pill: {
-    alignSelf: 'flex-start',
+    flexShrink: 1,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 5,

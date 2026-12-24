@@ -8,6 +8,8 @@
  * every few seconds and, with `glances`, now and then look aside. With
  * `still` (Reduce Motion) a mood change is instant and nothing blinks.
  * `blinks={false}` pauses the blink and glance timers (a screen out of view).
+ * `look` turns the face towards a touch (components/cloud/gaze.ts): the whole
+ * face slides that way like a turned head, and the glints run ahead in the eyes.
  */
 import React, { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -35,6 +37,7 @@ import {
   openness,
   TONGUE,
 } from './faceShapes'
+import type { Look } from './gaze'
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
 const AnimatedEllipse = Animated.createAnimatedComponent(Ellipse)
@@ -51,18 +54,25 @@ const BLINK = { top: 0.05, bottom: 0.2 }
 const SPRING = { stiffness: 220, damping: 18, mass: 0.7 }
 /** How far a glance moves the face, in art pixels (x aside, y up). */
 const GLANCE = { x: 9, y: 3 }
+/** And how far looking at a touch does: further, it is a real turn. */
+const TURN = { x: 17, y: 9 }
+/** How far the glints run ahead of the face, as a share of an eye. */
+const GLINT_LEAD = 0.2
 
 export function CloudFace({
   mood,
   still = false,
   blinks = true,
   glances = false,
+  look,
 }: {
   mood: CloudMood
   still?: boolean
   blinks?: boolean
   /** Look aside now and then while the eyes are open (idle life). */
   glances?: boolean
+  /** Where a touch pulls it, -1..1 each way (y down). */
+  look?: Look
 }) {
   const target = MOODS[mood]
   const eyeTop = useSharedValue(target.eye.top)
@@ -170,12 +180,18 @@ export function CloudFace({
   }, [blinks, eyesOpen, glances, lookX, lookY, still])
   const [width, setWidth] = useState(0)
   const px = width / ART_SIZE.width
+  const turnX = useDerivedValue(() => (look ? look.x.value : 0))
+  const turnY = useDerivedValue(() => (look ? look.y.value : 0))
   const gaze = useAnimatedStyle(() => ({
     transform: [
-      { translateX: lookX.value * GLANCE.x * px },
-      { translateY: -lookY.value * GLANCE.y * px },
+      { translateX: (lookX.value * GLANCE.x + turnX.value * TURN.x) * px },
+      { translateY: (turnY.value * TURN.y - lookY.value * GLANCE.y) * px },
+      // A turned face is a little narrower.
+      { scaleX: 1 - 0.05 * Math.abs(turnX.value) },
     ],
   }))
+  const leadX = useDerivedValue(() => (turnX.value + lookX.value * 0.6) * GLINT_LEAD)
+  const leadY = useDerivedValue(() => turnY.value * GLINT_LEAD)
 
   return (
     <View
@@ -229,6 +245,8 @@ export function CloudFace({
                 top={eyeT}
                 bottom={eyeB}
                 scale={eyeScale}
+                leadX={leadX}
+                leadY={leadY}
               />
             ))}
             <AnimatedPath
@@ -253,11 +271,16 @@ function Eye({
   top,
   bottom,
   scale,
+  leadX,
+  leadY,
 }: {
   place: { x: number; y: number; r: number }
   top: SharedValue<number>
   bottom: SharedValue<number>
   scale: SharedValue<number>
+  /** How far the glints sit off their place, in eye radii. */
+  leadX: Readonly<SharedValue<number>>
+  leadY: Readonly<SharedValue<number>>
 }) {
   const lens = useAnimatedProps(() => ({
     d: lensPath(place.x, place.y, place.r * scale.value, 1, top.value, bottom.value),
@@ -267,8 +290,8 @@ function Eye({
     const r = place.r * scale.value
     const open = openness(top.value, bottom.value)
     return {
-      cx: place.x - r * 0.3,
-      cy: place.y + top.value * r * 0.42,
+      cx: place.x - r * (0.3 - leadX.value),
+      cy: place.y + top.value * r * 0.42 + leadY.value * r,
       rx: r * 0.24,
       ry: r * 0.24 * Math.max(0.2, open),
       opacity: open * 0.95,
@@ -279,8 +302,8 @@ function Eye({
     const r = place.r * scale.value
     const open = openness(top.value, bottom.value)
     return {
-      cx: place.x + r * 0.32,
-      cy: place.y + bottom.value * r * 0.38,
+      cx: place.x + r * (0.32 + leadX.value),
+      cy: place.y + bottom.value * r * 0.38 + leadY.value * r,
       rx: r * 0.11,
       ry: r * 0.11 * Math.max(0.2, open),
       opacity: Math.max(0, open - 0.35) * 1.3,

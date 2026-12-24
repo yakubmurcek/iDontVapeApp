@@ -14,7 +14,6 @@ import { Sky } from '@/components/ui/Sky'
 import { Colors, Radius, Rounded } from '@/constants/Colors'
 import { ONBOARDING_STEPS, type OnboardingStep } from '@/store/onboardingStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
-import { useIsFocused } from '@react-navigation/native'
 import { useRouter } from 'expo-router'
 import { ChevronLeft } from 'lucide-react-native'
 import React, { useEffect } from 'react'
@@ -84,7 +83,6 @@ export function StepScreen({
 }: StepScreenProps) {
   const router = useRouter()
   // Earlier steps stay mounted under this one: their clouds rest.
-  const focused = useIsFocused()
   // Large accessibility text: the cloud goes above the question, so the
   // question keeps the full width (as on the Extra help screen).
   const stacked = useWindowDimensions().fontScale > 1.5
@@ -159,7 +157,6 @@ export function StepScreen({
                   ref={cloudRef}
                   size={CLOUD_SIZE}
                   mood={cloudMood}
-                  active={focused}
                 />
               </View>
             )}

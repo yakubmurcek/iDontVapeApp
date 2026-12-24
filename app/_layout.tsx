@@ -3,6 +3,7 @@
  */
 
 import { AnalyticsConsentPrompt } from '@/components/AnalyticsConsentPrompt'
+import { touchWatch } from '@/components/cloud/gaze'
 import { SubscriptionTracker } from '@/components/SubscriptionTracker'
 import { Colors } from '@/constants/Colors'
 import { useSettingsStore } from '@/store/settingsStore'
@@ -175,7 +176,10 @@ function RootLayout() {
   return (
     <SafeAreaProvider>
       <GestureHandlerRootView style={styles.container}>
-        <View style={styles.container}>
+        <View
+          style={styles.container}
+          {...touchWatch}
+        >
           <StatusBar style="light" />
           <Stack
             screenOptions={{
