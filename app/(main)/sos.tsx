@@ -416,7 +416,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   next: { ...Rounded, color: Colors.textFaint, fontSize: 16, fontWeight: '800' },
-  made: { alignItems: 'center', paddingTop: 24 },
+  // Room for the cheer: the list clips what jumps over its top.
+  made: { alignItems: 'center', paddingTop: 64 },
   madeNumber: { alignItems: 'center', justifyContent: 'center', minWidth: 160, minHeight: 110 },
   madeBig: { ...Rounded, color: Colors.success, fontSize: 80, fontWeight: '900' },
   madeText: {

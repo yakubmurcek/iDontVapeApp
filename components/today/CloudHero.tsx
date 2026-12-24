@@ -18,10 +18,13 @@
  * shows sky over the rock's clean top edge. A tap makes it boing: it squashes,
  * hops up stretched, lands with a squish and a soft haptic, and bounces once
  * more, smaller. When an earned star lands it does the same, gentler.
- * Held, it purrs (soft haptics, a slow squish, eyes squeezed happy) and
+ * Held, it purrs (soft haptics, a slow squish, eyes squeezed happy, hearts) and
  * giggles when let go; "I'm in" on the Today card makes it cheer
  * (`cheerKey`). Its face wakes up when the app opens and glances about.
- * Off screen (`active` false, a sheet on top) its loops and face timers rest.
+ * Its body is soft (components/cloud/CloudBody.tsx, within HERO_SOFT), it looks
+ * at your finger, fidgets by itself, lights up from behind when it is happy, and
+ * is startled when the list is pulled down.
+ * Off screen (another screen or a sheet on top, or `active` false) its loops and face timers rest.
  * With Reduce Motion the cloud stays still (stars still land, haptics stay).
  *
  * The stage picture is keyed to the highest TOTAL vape-free days ever
@@ -31,11 +34,17 @@
  * renders (day 1 → day 90) arrive; then they go into `STAGE_ART`, split into
  * layers by the script (a stage without layers shows its flat picture).
  */
+import { CloudBody } from '@/components/cloud/CloudBody'
 import { CloudFace } from '@/components/cloud/CloudFace'
+import { SPARKLE_PATH, useCloudFx } from '@/components/cloud/CloudFx'
+import { useGaze } from '@/components/cloud/gaze'
+import { useFidgets } from '@/components/cloud/useFidgets'
 import { usePet } from '@/components/cloud/usePet'
+import { useSoftBody } from '@/components/cloud/useSoftBody'
 import type { CloudMood } from '@/components/cloud/faceShapes'
 import { Night } from '@/constants/Colors'
 import {
+  CLOUD_MOTION,
   CLOUD_REACH,
   INTERIM_CLOUD,
   resolveStageArt,
@@ -43,11 +52,32 @@ import {
   type StageArt,
   type StageArtName,
 } from '@/utils/cloudArt'
+import type { Fidget } from '@/utils/cloudLife'
 import type { StarSpec } from '@/utils/dailyLoop'
+import { HERO_SOFT, heightOf } from '@/utils/softBody'
+import { useIsFocused } from '@react-navigation/native'
 import * as Haptics from 'expo-haptics'
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState, Image, type ImageSourcePropType, Pressable, StyleSheet } from 'react-native'
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg'
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  AppState,
+  type GestureResponderEvent,
+  Image,
+  type ImageSourcePropType,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native'
+import Svg, {
+  Circle,
+  Defs,
+  Image as SvgImage,
+  LinearGradient,
+  Mask,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg'
 import Animated, {
   cancelAnimation,
   Easing,
@@ -55,6 +85,7 @@ import Animated, {
   interpolate,
   runOnJS,
   type SharedValue,
+  useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
   useReducedMotion,
@@ -89,16 +120,16 @@ const FLOAT_HALF_MS = 1750
 /** Breathing runs a little slower than the float, so they never lock in step. */
 const BREATH_HALF_MS = 2300
 /** Squash and stretch, each way from rest (2.5% peak to peak). */
-const BREATH_AMOUNT = 0.0125
+const BREATH_AMOUNT = CLOUD_MOTION.breath
 /**
  * A boing (tap, star landing): how much a full squash widens and flattens the
  * cloud, and how much a full hop stretches it. Squash never goes below rest, so
  * the cloud is never narrower than its breath: a narrower cloud would uncover
  * the filled-in hole in the backdrop (scripts/cut-cloud-layers.py).
  */
-const SQUASH_WIDEN = 0.055
+const SQUASH_WIDEN = CLOUD_MOTION.squashWiden
 const SQUASH_FLATTEN = 0.08
-const HOP_STRETCH = 0.045
+const HOP_STRETCH = CLOUD_MOTION.hopStretch
 /**
  * How high a full hop goes from rest. It shrinks as the float rises, so the
  * cloud never lifts more than 10 pt: the cut-out art was only checked up to
@@ -120,6 +151,11 @@ if (
 const BOING = { press: 90, rise: 230, fall: 210, land: 70, settle: 150, rise2: 130, fall2: 130 }
 /** A whole boing, from the press to the end of the second bounce. */
 const BOING_MS = BOING.press + BOING.rise + BOING.fall + BOING.land + BOING.rise2 + BOING.fall2
+/** The halo behind the cloud, at rest. */
+const GLOW_REST = 0.14
+/** A pull this far down startles it. */
+const PULL_PT = 56
+const HEART_MS = 380
 const landHaptic = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {})
 
 /** Where a new star starts its flight: the top of the cloud, in percent. */
@@ -128,9 +164,6 @@ const ARRIVE_DELAY_MS = 350
 const ARRIVE_MS = 950
 const POP_MS = 420
 
-/** A four-point sparkle in a 24 x 24 box (concave sides, sharp tips). */
-const SPARKLE =
-  'M12 0C12.9 7.2 16.8 11.1 24 12C16.8 12.9 12.9 16.8 12 24C11.1 16.8 7.2 12.9 0 12C7.2 11.1 11.1 7.2 12 0Z'
 /** How much wider than the star its glow is. */
 const HALO = 2.2
 const STAR_LOOK = {
@@ -148,7 +181,9 @@ export function CloudHero({
   stageIndex = 0,
   mood = 'calm',
   cheerKey = 0,
-  active = true,
+  active: activeProp = true,
+  dragging,
+  softSides = false,
 }: {
   width: number
   scrollY?: SharedValue<number>
@@ -160,9 +195,14 @@ export function CloudHero({
   mood?: CloudMood
   /** Bump it to make the cloud cheer (the user just committed to today). */
   cheerKey?: number
-  /** False while the screen is covered: loops and face timers rest. */
+  /** False while something in its own screen covers it. A screen or sheet on top it sees itself. */
   active?: boolean
+  /** A finger is dragging the list: only then does a pull startle it. */
+  dragging?: SharedValue<boolean>
+  /** Fade the scene out at its left and right, for a hero narrower than the screen. */
+  softSides?: boolean
 }) {
+  const active = useIsFocused() && activeProp
   const reduceMotion = useReducedMotion()
   const art = resolveStageArt(STAGE_ART, stageIndex)
   const layered = art.kind === 'layers'
@@ -177,12 +217,45 @@ export function CloudHero({
   const breath = useSharedValue(0)
   // Layered: the cloud's own motion. 0..1 each; see the constants above.
   const float = useSharedValue(0)
-  const sway = useSharedValue(0)
+  const breathing = useSharedValue(0)
   const squash = useSharedValue(0)
   const hop = useSharedValue(0)
   // Until when a star's boing is scheduled or playing: a tap then only buzzes,
   // so it never replaces the cloud's reaction to the star.
   const starBoingUntil = React.useRef(0)
+  /** Until when a moment plays: it does not fidget over one. */
+  const busyUntil = useRef(0)
+
+  const root = useRef<View>(null)
+  const pxPerPt = 852 / width
+  const lift = useDerivedValue(() =>
+    Math.min(
+      CLOUD_REACH.liftPt,
+      FLOAT_PT * float.value + HOP_PT * hop.value * (1 - (1 - HOP_AT_TOP) * float.value),
+    ),
+  )
+  const rise = useDerivedValue(() => lift.value * pxPerPt)
+  const look = useGaze(root, active && layered && !reduceMotion)
+  const soft = useSoftBody({
+    limits: HERO_SOFT,
+    active: active && layered,
+    still: reduceMotion,
+    rise,
+    look: look.x,
+  })
+  const { pokeAt, sway } = soft
+  const glow = useSharedValue(GLOW_REST)
+  const cloudWidth = (place.right - place.left) * width
+  const { play: fx, behind, front } = useCloudFx(cloudWidth, reduceMotion || !layered)
+  const shine = useCallback(
+    (ms = 900) => {
+      glow.value = withSequence(
+        withTiming(0.95, { duration: 240 }),
+        withDelay(ms, withTiming(GLOW_REST, { duration: 800 })),
+      )
+    },
+    [glow],
+  )
 
   /**
    * A boing at `strength` (0..1), after `delay` ms: squash, hop up stretched,
@@ -228,18 +301,18 @@ export function CloudHero({
       withRepeat(withTiming(1, { duration: half, easing: Easing.inOut(Easing.sin) }), -1, true)
     if (layered) {
       float.value = loop(FLOAT_HALF_MS)
-      sway.value = withDelay(500, loop(BREATH_HALF_MS))
+      breathing.value = withDelay(500, loop(BREATH_HALF_MS))
     } else {
       breath.value = loop(4200)
     }
     return () => {
       // Also stops a boing in flight when Reduce Motion turns on.
-      for (const v of [breath, float, sway, squash, hop]) {
+      for (const v of [breath, float, breathing, squash, hop]) {
         cancelAnimation(v)
         v.value = 0
       }
     }
-  }, [active, breath, float, hop, layered, reduceMotion, squash, sway])
+  }, [active, breath, breathing, float, hop, layered, reduceMotion, squash])
 
   // A star landing: a gentler boing as it touches down (its own haptic is the
   // star's success tap).
@@ -262,6 +335,7 @@ export function CloudHero({
       momentTimers.current.push(setTimeout(() => setMoment(m), at))
       at += ms
     }
+    busyUntil.current = Date.now() + at + 600
     momentTimers.current.push(setTimeout(() => setMoment(null), at))
   }, [])
   useEffect(() => () => momentTimers.current.forEach(clearTimeout), [])
@@ -276,8 +350,10 @@ export function CloudHero({
       ['surprised', 380],
       ['excited', 1100],
     ])
-    if (!reduceMotion && layered) boing(0.45, 1100)
-  }, [boing, layered, play, reduceMotion])
+    if (reduceMotion || !layered) return
+    boing(0.45, 1100)
+    fx('z')
+  }, [boing, fx, layered, play, reduceMotion])
   // Only on mount and on a real return from the background (not Control
   // Center, a system alert or a purchase sheet, which only go 'inactive'),
   // and only while Today is in view. Through a ref, so a Reduce Motion change
@@ -294,19 +370,40 @@ export function CloudHero({
     return () => sub.remove()
   }, [])
 
+  /** The end of a fall: a soft tap, and puffs from under the cloud. */
+  const touchDown = useCallback(() => {
+    landHaptic()
+    fx('puff', 7)
+  }, [fx])
+
   // "I'm in": a cheer, the biggest boing. Once per bump of the key.
   const cheered = useRef(cheerKey)
   useEffect(() => {
     if (!cheerKey || cheerKey === cheered.current) return
     cheered.current = cheerKey
     play([['excited', 1600]])
-    if (!reduceMotion && layered && Date.now() >= starBoingUntil.current) boing(1, 0, landHaptic)
-  }, [boing, cheerKey, layered, play, reduceMotion])
+    if (reduceMotion || !layered) return
+    shine(1100)
+    fx('spark', 10)
+    if (Date.now() >= starBoingUntil.current) boing(1, 0, touchDown)
+  }, [boing, cheerKey, fx, layered, play, reduceMotion, shine, touchDown])
 
   // Held: purr, then a giggle and a small boing when let go.
+  const petting = useRef<ReturnType<typeof setInterval> | null>(null)
+  const stopHearts = useCallback(() => {
+    if (petting.current) clearInterval(petting.current)
+    petting.current = null
+  }, [])
+  useEffect(() => stopHearts, [stopHearts])
   const pet = usePet({
     onStart: () => {
       play([['happy', 60_000]])
+      if (!reduceMotion && layered) {
+        glow.value = withTiming(0.95, { duration: 500 })
+        stopHearts()
+        fx('heart', 2)
+        petting.current = setInterval(() => fx('heart'), HEART_MS)
+      }
       // A landing star's boing keeps the body; the face still purrs.
       if (reduceMotion || !layered || Date.now() < starBoingUntil.current) return
       squash.value = withRepeat(
@@ -316,11 +413,13 @@ export function CloudHero({
       )
     },
     onEnd: () => {
+      stopHearts()
       play([['giggle', 1100]])
+      if (!reduceMotion && layered) shine(200)
       if (reduceMotion || !layered || Date.now() < starBoingUntil.current) return
       cancelAnimation(squash)
       squash.value = withTiming(0, { duration: 120 })
-      boing(0.6, 120, landHaptic)
+      boing(0.6, 120, touchDown)
     },
   })
 
@@ -328,32 +427,104 @@ export function CloudHero({
   useEffect(() => {
     if (!arrivingKey) return
     const t = setTimeout(
-      () => play([['excited', 1500]]),
+      () => {
+        play([['excited', 1500]])
+        if (reduceMotion || !layered) return
+        shine(900)
+        fx('spark', 7)
+      },
       reduceMotion ? 0 : ARRIVE_DELAY_MS + ARRIVE_MS,
     )
     return () => clearTimeout(t)
-  }, [arrivingKey, play, reduceMotion])
+  }, [arrivingKey, fx, layered, play, reduceMotion, shine])
 
   const onCloudTap = useCallback(() => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
     play([['giggle', 1300]])
     if (reduceMotion || Date.now() < starBoingUntil.current) return
-    boing(1, 0, landHaptic)
-  }, [boing, play, reduceMotion])
+    boing(1, 0, touchDown)
+  }, [boing, play, reduceMotion, touchDown])
+  /** The finger dents it where it lands, before the boing. */
+  const onCloudTouch = useCallback(
+    (e: GestureResponderEvent) => {
+      const { locationX, locationY } = e.nativeEvent
+      if (!Number.isFinite(locationX) || !Number.isFinite(locationY)) return
+      pokeAt(heightOf((place.top * height + locationY) * pxPerPt), (locationX / cloudWidth) * 2 - 1)
+    },
+    [cloudWidth, height, place.top, pokeAt, pxPerPt],
+  )
+
+  // Idle life, inside the room the scene leaves it.
+  const fidget = useCallback(
+    (f: Fidget) => {
+      const side = Math.random() < 0.5 ? -1 : 1
+      switch (f) {
+        case 'hop':
+          boing(0.5, 0, () => fx('puff', 5))
+          return
+        case 'lean':
+          play([['surprised', 500]])
+          sway(side, 1)
+          return
+        case 'stretch':
+          play([
+            ['yawn', 750],
+            ['happy', 700],
+          ])
+          boing(0.35, 750)
+          return
+        case 'hum':
+          play([['happy', 1900]])
+          sway(side, 0.7)
+          return
+        case 'blow':
+          play([
+            ['breatheIn', 700],
+            ['breatheOut', 650],
+          ])
+          momentTimers.current.push(
+            setTimeout(() => {
+              fx('blow', 1, side)
+              sway(-side, 0.8)
+            }, 720),
+          )
+      }
+    },
+    [boing, fx, play, sway],
+  )
+  useFidgets(
+    active && layered && !reduceMotion && mood !== 'soft',
+    () => Date.now() < Math.max(busyUntil.current, starBoingUntil.current),
+    fidget,
+  )
+
+  // Pulling the list down lifts the scene: it looks startled, and laughs when let go.
+  const onPull = useCallback(
+    (pulled: boolean) => {
+      if (!activeRef.current || Date.now() < starBoingUntil.current) return
+      if (pulled) play([['surprised', 60_000]])
+      else {
+        play([['giggle', 1200]])
+        boing(0.8, 0, touchDown)
+      }
+    },
+    [boing, play, touchDown],
+  )
+  const reacts = layered && !reduceMotion
+  useAnimatedReaction(
+    () => reacts && !!dragging?.value && !!scrollY && scrollY.value < -PULL_PT,
+    (pulled, before) => {
+      if (before !== null && pulled !== before) runOnJS(onPull)(pulled)
+    },
+    [dragging, reacts, scrollY, onPull],
+  )
 
   const sceneStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -4 * breath.value }, { scale: 1 + 0.012 * breath.value }],
   }))
 
-  const lift = useDerivedValue(() =>
-    Math.min(
-      CLOUD_REACH.liftPt,
-      FLOAT_PT * float.value + HOP_PT * hop.value * (1 - (1 - HOP_AT_TOP) * float.value),
-    ),
-  )
-
   const cloudStyle = useAnimatedStyle(() => {
-    const s = sway.value * 2 - 1
+    const s = breathing.value * 2 - 1
     const q = Math.max(0, squash.value)
     const h = Math.max(0, hop.value)
     return {
@@ -402,6 +573,14 @@ export function CloudHero({
     }
   })
 
+  const fxBox = {
+    position: 'absolute' as const,
+    left: place.left * width,
+    top: place.top * height,
+    width: cloudWidth,
+    height: (place.contactY - place.top) * height,
+  }
+
   const days = stars.filter((s) => s.kind === 'day').length
   const cravings = stars.length - days
   const label =
@@ -411,17 +590,26 @@ export function CloudHero({
 
   return (
     <Animated.View
+      ref={root}
       style={[{ width, height }, parallax]}
       accessibilityRole="image"
       accessibilityLabel={label}
     >
       {art.kind === 'layers' ? (
         <>
-          <Image
-            source={art.backdrop}
-            style={[StyleSheet.absoluteFill, { width, height }]}
-            resizeMode="cover"
-          />
+          {softSides ? (
+            <SoftSides
+              source={art.backdrop}
+              width={width}
+              height={height}
+            />
+          ) : (
+            <Image
+              source={art.backdrop}
+              style={[StyleSheet.absoluteFill, { width, height }]}
+              resizeMode="cover"
+            />
+          )}
           <Animated.View
             pointerEvents="none"
             style={[StyleSheet.absoluteFill, contactOrigin, shadowStyle]}
@@ -432,27 +620,34 @@ export function CloudHero({
               resizeMode="cover"
             />
           </Animated.View>
+          <View style={[fxBox, { pointerEvents: 'none' }]}>{behind}</View>
           <Animated.View
             pointerEvents="none"
             style={[StyleSheet.absoluteFill, contactOrigin, cloudStyle]}
           >
-            <Image
+            <CloudBody
               source={art.body}
-              style={{ width, height }}
-              resizeMode="cover"
-            />
-            <CloudFace
-              mood={moment ?? mood}
+              width={width}
+              soft={soft}
               still={reduceMotion}
-              blinks={active}
-              glances
-            />
+              glow={glow}
+            >
+              <CloudFace
+                mood={moment ?? mood}
+                still={reduceMotion}
+                blinks={active}
+                glances
+                look={look}
+              />
+            </CloudBody>
           </Animated.View>
+          <View style={[fxBox, { pointerEvents: 'none' }]}>{front}</View>
           {/* Decorative: the wobble adds nothing to read, so the hero stays one
               image to VoiceOver, with its label. */}
           <Pressable
             accessible={false}
             importantForAccessibility="no"
+            onPressIn={onCloudTouch}
             onPress={onCloudTap}
             onLongPress={pet.start}
             onPressOut={pet.stop}
@@ -495,7 +690,73 @@ export function CloudHero({
   )
 }
 
-function Star({
+/** How much of the width fades at each side, in a hero narrower than the screen. */
+const SIDE_FADE = 0.16
+
+/** The scene with its left and right faded out, so it has no edge on any sky. */
+function SoftSides({
+  source,
+  width,
+  height,
+}: {
+  source: ImageSourcePropType
+  width: number
+  height: number
+}) {
+  return (
+    <Svg
+      style={StyleSheet.absoluteFill}
+      width={width}
+      height={height}
+      pointerEvents="none"
+    >
+      <Defs>
+        <LinearGradient
+          id="sides"
+          x1="0"
+          y1="0"
+          x2="1"
+          y2="0"
+        >
+          <Stop
+            offset={0}
+            stopColor="#FFFFFF"
+            stopOpacity={0}
+          />
+          <Stop
+            offset={SIDE_FADE}
+            stopColor="#FFFFFF"
+          />
+          <Stop
+            offset={1 - SIDE_FADE}
+            stopColor="#FFFFFF"
+          />
+          <Stop
+            offset={1}
+            stopColor="#FFFFFF"
+            stopOpacity={0}
+          />
+        </LinearGradient>
+        <Mask id="soft">
+          <Rect
+            width={width}
+            height={height}
+            fill="url(#sides)"
+          />
+        </Mask>
+      </Defs>
+      <SvgImage
+        href={source}
+        width={width}
+        height={height}
+        preserveAspectRatio="xMidYMid slice"
+        mask="url(#soft)"
+      />
+    </Svg>
+  )
+}
+
+const Star = memo(function Star({
   spec,
   width,
   height,
@@ -622,14 +883,14 @@ function Star({
           fill={`url(#${gradientId})`}
         />
         <Path
-          d={SPARKLE}
+          d={SPARKLE_PATH}
           fill={look.fill}
           transform={`translate(${12 * (HALO - 1)} ${12 * (HALO - 1)})`}
         />
       </Svg>
     </Animated.View>
   )
-}
+})
 
 const styles = StyleSheet.create({
   star: { position: 'absolute' },

@@ -72,6 +72,8 @@ export default function Today() {
   const quitDate = useUserStore((s) => s.quitDate)
   const isLocked = usePaywallGateStore((s) => s.isLocked)
   const unlockedBy = usePaywallGateStore((s) => s.unlockedBy)
+  /** The wall covers Today completely; the blurred lock does not. */
+  const underWall = usePaywallGateStore((s) => s.isLocked && s.paywallPresented)
   const isFocused = useIsFocused()
   /** Bumped by "I'm in": the cloud cheers. */
   const [cheerKey, setCheerKey] = useState(0)
@@ -164,8 +166,18 @@ export default function Today() {
 
   // Parallax: the headline drifts up and fades as the list scrolls.
   const scrollY = useSharedValue(0)
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y
+  /** A finger is on the list (not a flick coasting into the top). */
+  const dragging = useSharedValue(false)
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      scrollY.value = e.contentOffset.y
+    },
+    onBeginDrag: () => {
+      dragging.value = true
+    },
+    onEndDrag: () => {
+      dragging.value = false
+    },
   })
   const headlineStyle = useAnimatedStyle(() => ({
     opacity: interpolate(scrollY.value, [0, 140], [1, 0], Extrapolation.CLAMP),
@@ -291,7 +303,8 @@ export default function Today() {
                 arriving={arriving}
                 stageIndex={stageIndex}
                 cheerKey={cheerKey}
-                active={isFocused}
+                active={!underWall}
+                dragging={dragging}
               />
             </Animated.View>
 

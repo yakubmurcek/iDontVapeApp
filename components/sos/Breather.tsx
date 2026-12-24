@@ -155,7 +155,7 @@ export function Breather({ size = 180, progress, top, front }: BreatherProps) {
               size={size * 1.05}
               mood={phase === 'in' ? 'breatheIn' : 'breatheOut'}
               float={false}
-              glances={false}
+              lively={false}
             />
           </Riding>
         </Animated.View>
