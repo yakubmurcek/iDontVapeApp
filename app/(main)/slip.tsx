@@ -20,8 +20,9 @@ import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { Chip } from '@/components/ui/Chip'
+import { OrbGrid, OrbTile } from '@/components/ui/OrbTile'
 import { Colors, Radius, Rounded, TABULAR } from '@/constants/Colors'
+import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
 import { useQuit } from '@/hooks/useQuit'
 import {
   CRAVING_TRIGGERS,
@@ -157,17 +158,14 @@ export default function Slip() {
             ? `Next time ${planPrompt(trigger).replace(/^When /, '')}`
             : "Next time a craving hits, I'll…"}
         </Text>
-        <View
-          style={styles.row}
-          accessibilityRole="radiogroup"
-          accessibilityLabel={trigger ? planPrompt(trigger) : 'Your plan for next time'}
-        >
+        <OrbGrid label={trigger ? planPrompt(trigger) : 'Your plan for next time'}>
           {plans.map((t) => (
-            <Chip
+            <OrbTile
               key={t}
-              kind="radio"
+              art={TACTIC_ART[t]}
               label={tacticChip(t)}
               selected={plan === t}
+              dimmed={plan !== null && plan !== t}
               onPress={() => {
                 if (committing) return
                 setPlan(plan === t ? null : t)
@@ -175,7 +173,7 @@ export default function Slip() {
               }}
             />
           ))}
-        </View>
+        </OrbGrid>
         <Text style={styles.hint}>
           {trigger
             ? 'It will be on Today tomorrow, and in "I\'m craving" whenever this comes up again.'
@@ -239,17 +237,21 @@ export default function Slip() {
       </View>
 
       <Text style={styles.q}>What set it off?</Text>
-      <View style={styles.row}>
+      <OrbGrid
+        label="What set it off?"
+        columns={5}
+      >
         {options.map((t) => (
-          <Chip
+          <OrbTile
             key={t.id}
-            kind="radio"
+            art={TRIGGER_ART[t.id]}
+            dimmed={trigger !== null && trigger !== t.id}
             label={t.label}
             selected={trigger === t.id}
             onPress={() => setTrigger(trigger === t.id ? null : t.id)}
           />
         ))}
-      </View>
+      </OrbGrid>
 
       <Card
         label="One line for future you (optional)"
@@ -298,7 +300,6 @@ const styles = StyleSheet.create({
     marginTop: 28,
     marginBottom: 12,
   },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { marginTop: 24 },
   input: { color: Colors.text, fontSize: 16, paddingVertical: 4 },
   done: { paddingTop: 24, gap: 8 },

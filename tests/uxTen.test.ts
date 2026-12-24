@@ -1,7 +1,7 @@
 import type { VapingLog } from '../store/logsStore'
 import { lastVapeAt, monthWeeks, withTimeOf } from '../utils/calendar'
 import { logsByDay } from '../utils/checkins'
-import { SOS_MS, formatCountdown, sosRemainingMs, sosStart } from '../utils/sos'
+import { SOS_MS, formatCountdown, mixHex, seaCalm, sosRemainingMs, sosStart } from '../utils/sos'
 import { describe, expect, it } from 'vitest'
 
 describe('craving countdown', () => {
@@ -70,5 +70,23 @@ describe('logsByDay', () => {
     expect(sections.map((s) => s.data.length)).toEqual([1, 2, 1])
     expect(sections.slice(0, 2).map((s) => s.title)).toEqual(['Today', 'Yesterday'])
     expect(sections[2].title).toContain('2025')
+  })
+})
+
+describe('the sea behind the countdown', () => {
+  it('starts wild, ends calm and never leaves 0..1', () => {
+    expect(seaCalm(0)).toBe(0)
+    expect(seaCalm(1)).toBe(1)
+    expect(seaCalm(2)).toBe(1)
+    expect(seaCalm(-1)).toBe(0)
+    expect(seaCalm(NaN)).toBe(0)
+    expect(seaCalm(0.3)).toBeGreaterThan(0.3)
+  })
+  it('mixes colours along the three stops', () => {
+    const stops = ['#000000', '#808080', '#ffffff'] as const
+    expect(mixHex(stops, 0)).toBe('#000000')
+    expect(mixHex(stops, 0.5)).toBe('#808080')
+    expect(mixHex(stops, 1)).toBe('#ffffff')
+    expect(mixHex(stops, 0.25)).toBe('#404040')
   })
 })

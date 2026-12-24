@@ -43,6 +43,8 @@ export const Night = {
   skyLow: '#2B3A79',
   ground: '#232B5E',
   bottom: '#1A2048',
+  /** Deep water under the waves of "I'm craving". */
+  deep: '#1B2354',
   glass: 'rgba(255, 255, 255, 0.08)',
   glassBorder: 'rgba(255, 255, 255, 0.14)',
   text: '#FFFFFF',
@@ -55,6 +57,8 @@ export const Night = {
   mint: '#8EF0C8',
   pink: '#FFB3D1',
   peach: '#FFC9A8',
+  blue: '#9CCBFF',
+  sun: '#FFDD8F',
   cloudGrey: '#B4BAE0',
 } as const
 
