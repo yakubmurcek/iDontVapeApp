@@ -67,7 +67,17 @@ import {
   StyleSheet,
   View,
 } from 'react-native'
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg'
+import Svg, {
+  Circle,
+  Defs,
+  Image as SvgImage,
+  LinearGradient,
+  Mask,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg'
 import Animated, {
   cancelAnimation,
   Easing,
@@ -173,6 +183,7 @@ export function CloudHero({
   cheerKey = 0,
   active: activeProp = true,
   dragging,
+  softSides = false,
 }: {
   width: number
   scrollY?: SharedValue<number>
@@ -188,6 +199,8 @@ export function CloudHero({
   active?: boolean
   /** A finger is dragging the list: only then does a pull startle it. */
   dragging?: SharedValue<boolean>
+  /** Fade the scene out at its left and right, for a hero narrower than the screen. */
+  softSides?: boolean
 }) {
   const active = useIsFocused() && activeProp
   const reduceMotion = useReducedMotion()
@@ -584,11 +597,19 @@ export function CloudHero({
     >
       {art.kind === 'layers' ? (
         <>
-          <Image
-            source={art.backdrop}
-            style={[StyleSheet.absoluteFill, { width, height }]}
-            resizeMode="cover"
-          />
+          {softSides ? (
+            <SoftSides
+              source={art.backdrop}
+              width={width}
+              height={height}
+            />
+          ) : (
+            <Image
+              source={art.backdrop}
+              style={[StyleSheet.absoluteFill, { width, height }]}
+              resizeMode="cover"
+            />
+          )}
           <Animated.View
             pointerEvents="none"
             style={[StyleSheet.absoluteFill, contactOrigin, shadowStyle]}
@@ -666,6 +687,72 @@ export function CloudHero({
         ))}
       </Animated.View>
     </Animated.View>
+  )
+}
+
+/** How much of the width fades at each side, in a hero narrower than the screen. */
+const SIDE_FADE = 0.16
+
+/** The scene with its left and right faded out, so it has no edge on any sky. */
+function SoftSides({
+  source,
+  width,
+  height,
+}: {
+  source: ImageSourcePropType
+  width: number
+  height: number
+}) {
+  return (
+    <Svg
+      style={StyleSheet.absoluteFill}
+      width={width}
+      height={height}
+      pointerEvents="none"
+    >
+      <Defs>
+        <LinearGradient
+          id="sides"
+          x1="0"
+          y1="0"
+          x2="1"
+          y2="0"
+        >
+          <Stop
+            offset={0}
+            stopColor="#FFFFFF"
+            stopOpacity={0}
+          />
+          <Stop
+            offset={SIDE_FADE}
+            stopColor="#FFFFFF"
+          />
+          <Stop
+            offset={1 - SIDE_FADE}
+            stopColor="#FFFFFF"
+          />
+          <Stop
+            offset={1}
+            stopColor="#FFFFFF"
+            stopOpacity={0}
+          />
+        </LinearGradient>
+        <Mask id="soft">
+          <Rect
+            width={width}
+            height={height}
+            fill="url(#sides)"
+          />
+        </Mask>
+      </Defs>
+      <SvgImage
+        href={source}
+        width={width}
+        height={height}
+        preserveAspectRatio="xMidYMid slice"
+        mask="url(#soft)"
+      />
+    </Svg>
   )
 }
 

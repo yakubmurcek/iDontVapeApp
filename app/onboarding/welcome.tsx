@@ -18,12 +18,20 @@ import { useRouter } from 'expo-router'
 import React, { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 /** The cloud never shrinks below this share of its full height. */
 const MIN_HERO_SHARE = 0.55
-/** body paddingTop + paddingBottom + bleed marginBottom. */
-const BODY_PAD_Y = 8 + 16 + 4
+/**
+ * How much taller than its slot the scene is drawn: its top is empty sky, which
+ * may slide up under the status bar. On most iPhones that keeps it as wide as
+ * the screen; a scene that still ends up narrower gets soft sides.
+ */
+const HERO_OVERLAP = 1.14
+/** Above the scene, under the status bar. */
+const BODY_PAD_TOP = 8
+/** That, plus body paddingBottom and bleed marginBottom. */
+const BODY_PAD_Y = BODY_PAD_TOP + 16 + 4
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
@@ -34,15 +42,20 @@ export default function Welcome() {
   const { fontScale } = useWindowDimensions()
   const router = useRouter()
   const { width } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
   // Height the scroll area gets, and the height of everything under the cloud.
   const [boxHeight, setBoxHeight] = useState(0)
   const [textHeight, setTextHeight] = useState(0)
   const fullHeroHeight = width / HERO_RATIO
   const heroHeight =
     boxHeight && textHeight
-      ? clamp(boxHeight - textHeight - BODY_PAD_Y, fullHeroHeight * MIN_HERO_SHARE, fullHeroHeight)
+      ? clamp(
+          boxHeight - insets.top - textHeight - BODY_PAD_Y,
+          fullHeroHeight * MIN_HERO_SHARE,
+          fullHeroHeight,
+        )
       : fullHeroHeight
-  const heroWidth = heroHeight * HERO_RATIO
+  const drawnHeight = Math.min(fullHeroHeight, heroHeight * HERO_OVERLAP)
   // Set when this iPhone has onboarded before (kept through a data reset and,
   // via the Keychain, through a reinstall). Say so before the questions, not
   // after them at the wall.
@@ -55,19 +68,23 @@ export default function Welcome() {
   return (
     <SafeAreaView
       style={styles.safe}
-      edges={['top', 'bottom']}
+      // The scroll area reaches the top of the screen: the scene slides under the status bar.
+      edges={['bottom']}
     >
       <Sky />
       <ScrollView
-        contentContainerStyle={styles.body}
+        contentContainerStyle={[styles.body, { paddingTop: insets.top + BODY_PAD_TOP }]}
         showsVerticalScrollIndicator={false}
         onLayout={(e) => setBoxHeight(e.nativeEvent.layout.height)}
       >
         <Animated.View
           entering={FadeInDown.duration(600)}
-          style={styles.bleed}
+          style={[styles.bleed, { marginTop: heroHeight - drawnHeight }]}
         >
-          <CloudHero width={heroWidth} />
+          <CloudHero
+            width={drawnHeight * HERO_RATIO}
+            softSides={drawnHeight < fullHeroHeight}
+          />
         </Animated.View>
         <View onLayout={(e) => setTextHeight(e.nativeEvent.layout.height)}>
           <Animated.View entering={FadeInDown.duration(500).delay(100)}>
@@ -124,7 +141,7 @@ export default function Welcome() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.bg },
-  body: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16 },
+  body: { paddingHorizontal: 24, paddingBottom: 16 },
   bleed: { marginHorizontal: -24, marginBottom: 4, alignItems: 'center' },
   brand: {
     ...Rounded,
