@@ -2,7 +2,10 @@
  * Settings: the quit profile (date, spend, why, craving time), reminders,
  * subscription (restore, manage), privacy and legal, and reset.
  */
-import { CloudPeek } from '@/components/cloud/CloudPeek'
+import { CloudBuddy } from '@/components/cloud/CloudBuddy'
+import { CalendarPage, Coins, DayDial, PlanPair } from '@/components/settings/pictures'
+import { SettingRow, SettingTile } from '@/components/settings/SettingTile'
+import { PressableScale } from '@/components/ui/PressableScale'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Card } from '@/components/ui/Card'
 import { Fold } from '@/components/ui/Fold'
@@ -32,7 +35,7 @@ import { writeToJakub } from '@/utils/support'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { Minus, Plus } from 'lucide-react-native'
+import { ChevronRight, Minus, Plus } from 'lucide-react-native'
 import React, { useState } from 'react'
 import {
   ActionSheetIOS,
@@ -71,16 +74,28 @@ export default function SettingsScreen() {
   const inFreeDays = usePaywallGateStore((s) => s.unlockedBy === 'freeWindow')
 
   const [spendText, setSpendText] = useState(user.weeklySpend ? String(user.weeklySpend) : '')
-  // Rows open on their own: closing one above would pull the tapped row away.
-  const [openRows, setOpenRows] = useState<string[]>([])
-  const fold = (id: string) => ({
-    open: openRows.includes(id),
-    onToggle: () =>
-      setOpenRows((was) => (was.includes(id) ? was.filter((r) => r !== id) : [...was, id])),
+  const [reasonOpen, setReasonOpen] = useState(false)
+  const [reminderOpen, setReminderOpen] = useState(false)
+  // One open per row of tiles, so a tap never pulls the tapped tile away.
+  const [topOpen, setTopOpen] = useState<'start' | 'spend' | null>(null)
+  const [lowOpen, setLowOpen] = useState<'window' | 'plans' | null>(null)
+  const topTile = (id: 'start' | 'spend') => ({
+    open: topOpen === id,
+    onPress: () => setTopOpen((was) => (was === id ? null : id)),
   })
+  const lowTile = (id: 'window' | 'plans') => ({
+    open: lowOpen === id,
+    onPress: () => setLowOpen((was) => (was === id ? null : id)),
+  })
+  // Every trigger they picked, and any that already has a plan.
+  const planIds = CRAVING_TRIGGERS.map((t) => t.id).filter(
+    (id) => id !== 'other' && (user.triggers.includes(id) || user.plans[id] !== undefined),
+  )
+  const planned = planIds.find((id) => user.plans[id])
   const [why, setWhy] = useState(user.motivation)
 
   const quitDate = user.quitDate ? new Date(user.quitDate) : new Date()
+  const daysIn = Math.max(0, Math.floor((Date.now() - quitDate.getTime()) / MS_PER_DAY))
   const atToday = Date.now() - quitDate.getTime() < MS_PER_DAY
 
   const moveQuitDate = (deltaDays: number) => {
@@ -139,149 +154,229 @@ export default function SettingsScreen() {
 
   return (
     <SheetScreen title="Settings">
-      <CloudPeek line="Change anything here. I'll keep up." />
-      <Card>
-        <Fold
-          title="Start date"
-          value={quitDate.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
-          {...fold('start')}
-        >
-          <View style={styles.stepper}>
-            <StepButton
-              label="One day earlier"
-              onPress={() => moveQuitDate(-1)}
-            >
-              <Minus
-                size={18}
-                color={Colors.text}
-              />
-            </StepButton>
-            <Text style={[styles.date, TABULAR]}>
-              {quitDate.toLocaleDateString(undefined, {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              })}
-            </Text>
-            <StepButton
-              label="One day later"
-              onPress={() => moveQuitDate(1)}
-              disabled={atToday}
-            >
-              <Plus
-                size={18}
-                color={Colors.text}
-              />
-            </StepButton>
+      {/* Why they are doing this comes first, as the cloud's words. */}
+      <View style={styles.hero}>
+        <CloudBuddy
+          size={140}
+          mood="calm"
+        />
+        {/* While editing, the field takes the quote's place. */}
+        {reasonOpen ? (
+          <View style={styles.reasonField}>
+            <TextInput
+              value={why}
+              onChangeText={(text) => {
+                setWhy(text)
+                user.updateProfile({ motivation: text })
+              }}
+              multiline
+              maxLength={ONBOARDING_MOTIVATION_MAX_LENGTH}
+              returnKeyType="done"
+              submitBehavior="blurAndSubmit"
+              placeholder="Shown first when a craving hits"
+              placeholderTextColor={Colors.textFaint}
+              style={[styles.input, styles.multi]}
+              accessibilityLabel="Your reason"
+              onEndEditing={() => void syncNotifications()}
+            />
           </View>
-          <MonthCalendar
-            // Follows the day arrows into another month.
-            key={`${quitDate.getFullYear()}-${quitDate.getMonth()}`}
-            value={quitDate}
-            onChange={(day) => {
-              user.setQuitDate(withTimeOf(day, quitDate))
-              void syncNotifications()
-            }}
-          />
-        </Fold>
-        <Fold
-          title="Weekly vape spend"
+        ) : null}
+        <PressableScale
+          onPress={() => setReasonOpen((open) => !open)}
+          haptic="selection"
+          scaleTo={0.98}
+          accessibilityRole="button"
+          accessibilityLabel={
+            reasonOpen ? 'Done' : why.trim() ? `Your reason: ${why.trim()}` : 'Add your reason'
+          }
+          accessibilityHint={reasonOpen ? 'Closes the field' : 'Shows a field to change it'}
+          accessibilityState={{ expanded: reasonOpen }}
+          style={styles.reason}
+        >
+          {reasonOpen ? null : (
+            <Text
+              style={styles.quote}
+              numberOfLines={5}
+              lineBreakStrategyIOS="push-out"
+            >
+              {why.trim() ? `“${why.trim()}”` : 'What are you quitting for?'}
+            </Text>
+          )}
+          <Text style={[styles.reasonLabel, reasonOpen && styles.done]}>
+            {reasonOpen ? 'Done' : why.trim() ? 'Your reason' : 'Add your reason'}
+          </Text>
+        </PressableScale>
+      </View>
+
+      <SettingRow
+        controls={
+          topOpen === 'start' ? (
+            <>
+              <View style={styles.stepper}>
+                <StepButton
+                  label="One day earlier"
+                  onPress={() => moveQuitDate(-1)}
+                >
+                  <Minus
+                    size={18}
+                    color={Colors.text}
+                  />
+                </StepButton>
+                <Text style={[styles.date, TABULAR]}>
+                  {quitDate.toLocaleDateString(undefined, {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </Text>
+                <StepButton
+                  label="One day later"
+                  onPress={() => moveQuitDate(1)}
+                  disabled={atToday}
+                >
+                  <Plus
+                    size={18}
+                    color={Colors.text}
+                  />
+                </StepButton>
+              </View>
+              <MonthCalendar
+                // Follows the day arrows into another month.
+                key={`${quitDate.getFullYear()}-${quitDate.getMonth()}`}
+                value={quitDate}
+                onChange={(day) => {
+                  user.setQuitDate(withTimeOf(day, quitDate))
+                  void syncNotifications()
+                }}
+              />
+            </>
+          ) : topOpen === 'spend' ? (
+            <>
+              <View style={styles.inputRow}>
+                <TextInput
+                  value={spendText}
+                  onChangeText={(text) => {
+                    // Saved as typed: a decimal pad has no return key, and closing
+                    // the sheet does not reliably end editing first.
+                    setSpendText(text)
+                    user.updateProfile({ weeklySpend: parseAmount(text) ?? 0 })
+                  }}
+                  keyboardType="decimal-pad"
+                  returnKeyType="done"
+                  placeholder="0"
+                  placeholderTextColor={Colors.textFaint}
+                  style={[styles.input, styles.inRow, styles.flex, TABULAR]}
+                  accessibilityLabel="Weekly spend"
+                />
+                <Text style={styles.code}>{user.currency}</Text>
+              </View>
+              <View style={[styles.chips, styles.afterInput]}>
+                {(CURRENCIES.includes(user.currency)
+                  ? CURRENCIES
+                  : [user.currency, ...CURRENCIES]
+                ).map((c) => (
+                  <Chip
+                    key={c}
+                    kind="radio"
+                    label={c}
+                    selected={user.currency === c}
+                    onPress={() => user.updateProfile({ currency: c })}
+                  />
+                ))}
+              </View>
+            </>
+          ) : null
+        }
+      >
+        <SettingTile
+          picture={<CalendarPage date={quitDate} />}
+          label="Since you started"
+          value={daysIn === 0 ? 'Today' : daysIn === 1 ? '1 day' : `${daysIn} days`}
+          spoken={quitDate.toLocaleDateString(undefined, {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          })}
+          {...topTile('start')}
+        />
+        <SettingTile
+          picture={
+            <Coins
+              currency={user.currency}
+              locale={deviceLocale()}
+            />
+          }
+          label="A week on vapes"
           value={
             user.weeklySpend
               ? formatMoney(user.weeklySpend, user.currency, deviceLocale())
               : 'Not set'
           }
-          {...fold('spend')}
-        >
-          <View style={styles.inputRow}>
-            <TextInput
-              value={spendText}
-              onChangeText={(text) => {
-                // Saved as typed: a decimal pad has no return key, and closing
-                // the sheet does not reliably end editing first.
-                setSpendText(text)
-                user.updateProfile({ weeklySpend: parseAmount(text) ?? 0 })
-              }}
-              keyboardType="decimal-pad"
-              returnKeyType="done"
-              placeholder="0"
-              placeholderTextColor={Colors.textFaint}
-              style={[styles.input, styles.inRow, styles.flex, TABULAR]}
-              accessibilityLabel="Weekly spend"
-            />
-            <Text style={styles.code}>{user.currency}</Text>
-          </View>
-          <View style={[styles.chips, styles.afterInput]}>
-            {(CURRENCIES.includes(user.currency) ? CURRENCIES : [user.currency, ...CURRENCIES]).map(
-              (c) => (
+          {...topTile('spend')}
+        />
+      </SettingRow>
+      <SettingRow
+        controls={
+          lowOpen === 'window' ? (
+            <>
+              <View style={styles.chips}>
+                {RISK_WINDOWS.map((w) => (
+                  <Chip
+                    key={w.label}
+                    kind="radio"
+                    label={w.label}
+                    sub={formatHourRange(w.start, w.end)}
+                    containerStyle={styles.half}
+                    selected={user.riskWindow?.label === w.label}
+                    onPress={() => {
+                      user.updateProfile({ riskWindow: w })
+                      void syncNotifications()
+                    }}
+                  />
+                ))}
                 <Chip
-                  key={c}
                   kind="radio"
-                  label={c}
-                  selected={user.currency === c}
-                  onPress={() => user.updateProfile({ currency: c })}
+                  label="No fixed time"
+                  sub="Any time"
+                  containerStyle={styles.half}
+                  selected={user.riskWindow === null}
+                  onPress={() => {
+                    user.updateProfile({ riskWindow: null })
+                    void syncNotifications()
+                  }}
                 />
-              ),
-            )}
-          </View>
-        </Fold>
-        <Fold
-          title="Your reason"
-          value={why.trim() || 'Not set'}
-          {...fold('reason')}
-        >
-          <TextInput
-            value={why}
-            onChangeText={(text) => {
-              setWhy(text)
-              user.updateProfile({ motivation: text })
-            }}
-            multiline
-            maxLength={ONBOARDING_MOTIVATION_MAX_LENGTH}
-            returnKeyType="done"
-            submitBehavior="blurAndSubmit"
-            placeholder="Shown first when a craving hits"
-            placeholderTextColor={Colors.textFaint}
-            style={[styles.input, styles.multi]}
-            accessibilityLabel="Your reason"
-            onEndEditing={() => void syncNotifications()}
-          />
-        </Fold>
-        <Fold
-          title="Craving time"
-          value={user.riskWindow?.label ?? 'No fixed time'}
-          {...fold('window')}
-        >
-          <View style={styles.chips}>
-            {RISK_WINDOWS.map((w) => (
-              <Chip
-                key={w.label}
-                kind="radio"
-                label={w.label}
-                sub={formatHourRange(w.start, w.end)}
-                containerStyle={styles.half}
-                selected={user.riskWindow?.label === w.label}
-                onPress={() => {
-                  user.updateProfile({ riskWindow: w })
-                  void syncNotifications()
-                }}
-              />
-            ))}
-            <Chip
-              kind="radio"
-              label="No fixed time"
-              sub="Any time"
-              containerStyle={styles.half}
-              selected={user.riskWindow === null}
-              onPress={() => {
-                user.updateProfile({ riskWindow: null })
-                void syncNotifications()
-              }}
+              </View>
+            </>
+          ) : lowOpen === 'plans' ? (
+            <PlanRows ids={planIds} />
+          ) : null
+        }
+      >
+        <SettingTile
+          picture={
+            <DayDial
+              start={user.riskWindow?.start}
+              end={user.riskWindow?.end}
             />
-          </View>
-        </Fold>
-        <PlansFold {...fold('plans')} />
-      </Card>
+          }
+          label="Cravings hit"
+          value={user.riskWindow?.label ?? 'Any time'}
+          {...lowTile('window')}
+        />
+        {planIds.length > 0 ? (
+          <SettingTile
+            picture={
+              <PlanPair
+                trigger={planned ?? planIds[0]}
+                tactic={planned ? user.plans[planned] : undefined}
+              />
+            }
+            label={planIds.length === 1 ? 'Your plan' : 'Your plans'}
+            value={`${planIds.filter((id) => user.plans[id]).length} of ${planIds.length} set`}
+            {...lowTile('plans')}
+          />
+        ) : null}
+      </SettingRow>
 
       <Card
         label="Reminders"
@@ -290,9 +385,7 @@ export default function SettingsScreen() {
         <View style={styles.switchRow}>
           <View style={styles.flex}>
             <Text style={styles.rowTitle}>Notifications</Text>
-            <Text style={styles.hint}>
-              Evening check-in, a heads-up before your craving time, new stages.
-            </Text>
+            <Text style={styles.hint}>Check-ins, craving times, new stages</Text>
           </View>
           <Switch
             value={notificationsEnabled}
@@ -307,7 +400,8 @@ export default function SettingsScreen() {
             <Fold
               title="Check-in reminder"
               value={reminderTime}
-              {...fold('reminder')}
+              open={reminderOpen}
+              onToggle={() => setReminderOpen((open) => !open)}
               last
             >
               <View style={styles.chips}>
@@ -381,7 +475,7 @@ export default function SettingsScreen() {
       >
         <View style={styles.switchRow}>
           <View style={styles.flex}>
-            <Text style={styles.rowTitle}>Anonymous analytics and crash reports</Text>
+            <Text style={styles.rowTitle}>Anonymous analytics</Text>
             <Text style={styles.hint}>
               Which screens get used and when the app crashes. Never your notes or your why.
             </Text>
@@ -452,14 +546,9 @@ function StepButton({
  * If-then plans (utils/plans.ts): one row per trigger they picked, tap to
  * change the action. Triggers without a plan show "Add a plan".
  */
-function PlansFold({ open, onToggle }: { open: boolean; onToggle: () => void }) {
-  const triggers = useUserStore((s) => s.triggers)
+function PlanRows({ ids }: { ids: CravingTrigger[] }) {
   const plans = useUserStore((s) => s.plans)
   const setPlan = useUserStore((s) => s.setPlan)
-  const rows = CRAVING_TRIGGERS.map((t) => t.id).filter(
-    (id) => id !== 'other' && (triggers.includes(id) || plans[id] !== undefined),
-  )
-  if (rows.length === 0) return null
 
   const pick = (trigger: CravingTrigger) => {
     // "No plan" only when there is one to clear.
@@ -480,14 +569,8 @@ function PlansFold({ open, onToggle }: { open: boolean; onToggle: () => void }) 
   }
 
   return (
-    <Fold
-      title="Your plans"
-      value={`${rows.filter((id) => plans[id]).length} of ${rows.length} set`}
-      open={open}
-      onToggle={onToggle}
-      last
-    >
-      {rows.map((id, i) => {
+    <>
+      {ids.map((id, i) => {
         const tactic = plans[id]
         return (
           <Pressable
@@ -497,7 +580,7 @@ function PlansFold({ open, onToggle }: { open: boolean; onToggle: () => void }) 
             accessibilityHint="Change what you'll do"
             style={({ pressed }) => [
               styles.linkRow,
-              i < rows.length - 1 && styles.rowBorder,
+              i < ids.length - 1 && styles.rowBorder,
               pressed && { opacity: 0.6 },
             ]}
           >
@@ -508,7 +591,7 @@ function PlansFold({ open, onToggle }: { open: boolean; onToggle: () => void }) 
           </Pressable>
         )
       })}
-    </Fold>
+    </>
   )
 }
 
@@ -519,11 +602,16 @@ function LinkRow({ title, onPress, last }: { title: string; onPress: () => void;
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.linkRow,
+        styles.inRowCenter,
         !last && styles.rowBorder,
         pressed && { opacity: 0.6 },
       ]}
     >
-      <Text style={styles.linkText}>{title}</Text>
+      <Text style={[styles.linkText, styles.flex]}>{title}</Text>
+      <ChevronRight
+        size={18}
+        color={Colors.textFaint}
+      />
     </Pressable>
   )
 }
@@ -569,6 +657,20 @@ const styles = StyleSheet.create({
   rowTitle: { color: Colors.text, fontSize: 16, fontWeight: '500' },
   hint: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 3 },
   linkRow: { paddingVertical: 14 },
+  inRowCenter: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  hero: { alignItems: 'center', marginTop: 4, marginBottom: 8 },
+  reason: { alignItems: 'center', paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6 },
+  quote: {
+    ...Rounded,
+    color: Colors.text,
+    fontSize: 22,
+    lineHeight: 29,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  reasonLabel: { color: Colors.textFaint, fontSize: 14, marginTop: 6 },
+  done: { ...Rounded, color: Colors.accent, fontSize: 16, fontWeight: '800' },
+  reasonField: { alignSelf: 'stretch', marginTop: 12 },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: Colors.border },
   linkText: { color: Colors.text, fontSize: 16 },
   planSet: { color: Colors.success, fontSize: 15, fontWeight: '700' },

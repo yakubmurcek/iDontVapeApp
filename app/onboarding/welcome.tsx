@@ -74,7 +74,7 @@ export default function Welcome() {
               style={styles.title}
               accessibilityRole="header"
             >
-              Let&apos;s get you off the vape.
+              {"Let's get you\noff the vape."}
             </Text>
           </Animated.View>
 
@@ -82,14 +82,23 @@ export default function Welcome() {
             entering={FadeInDown.duration(500).delay(250)}
             style={styles.note}
           >
-            <Text style={styles.noteText}>
+            <Text
+              style={styles.noteText}
+              lineBreakStrategyIOS="push-out"
+            >
               Hey, I&apos;m Jakub. Vaping left me with a sharp pain in my chest that never went
               away.
             </Text>
-            <Text style={styles.noteText}>
+            <Text
+              style={styles.noteText}
+              lineBreakStrategyIOS="push-out"
+            >
               The quit apps I tried felt generic, or like they mostly wanted my money.
             </Text>
-            <Text style={styles.noteText}>
+            <Text
+              style={styles.noteText}
+              lineBreakStrategyIOS="push-out"
+            >
               So I made the one I wanted: a clock for your vape-free time, a plan for when a craving
               hits, and nothing made up about your body.
             </Text>

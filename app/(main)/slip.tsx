@@ -216,10 +216,15 @@ export default function Slip() {
           size={110}
           mood="soft"
         />
-        <Text style={[styles.lead, styles.flex]}>
-          A slip, not a switch. You&apos;re still someone who doesn&apos;t vape. Here is what stays
-          and what restarts.
-        </Text>
+        <View style={styles.flex}>
+          <Text style={styles.leadTitle}>A slip, not a switch.</Text>
+          <Text
+            style={styles.lead}
+            lineBreakStrategyIOS="push-out"
+          >
+            You&apos;re still someone who doesn&apos;t vape. Here is what stays and what restarts.
+          </Text>
+        </View>
       </View>
 
       <View style={styles.compare}>
@@ -278,6 +283,7 @@ export default function Slip() {
 }
 
 const styles = StyleSheet.create({
+  leadTitle: { ...Rounded, color: Colors.text, fontSize: 18, fontWeight: '800', marginBottom: 4 },
   lead: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
   hello: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   flex: { flex: 1 },

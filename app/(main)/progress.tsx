@@ -136,7 +136,7 @@ export default function Progress() {
     >
       <CloudPeek
         mood="proud"
-        line="Look how far you've come."
+        line={"Look how far\nyou've come."}
       />
       <View style={styles.tiles}>
         {sameRun ? (
@@ -230,7 +230,7 @@ export default function Progress() {
                   value={String(beaten)}
                 />
                 <Row
-                  label="Most common trigger (30 days)"
+                  label="Top trigger, 30 days"
                   value={
                     top
                       ? (CRAVING_TRIGGERS.find((t) => t.id === top.trigger)?.label ?? 'Other')

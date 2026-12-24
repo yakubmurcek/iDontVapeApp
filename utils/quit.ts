@@ -138,6 +138,21 @@ export function formatMoney(amount: number, currency: string, locale?: string): 
   }
 }
 
+/** "$", "Kč", "zł"; the code itself when there is no symbol. */
+export function currencySymbol(currency: string, locale?: string): string {
+  try {
+    // Not formatToParts: Hermes on iOS does not have it.
+    const zero = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      currencyDisplay: 'narrowSymbol',
+    }).format(0)
+    return zero.replace(/[\d\s.,]/g, '') || currency
+  } catch {
+    return currency
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Free window before the paywall
 // ---------------------------------------------------------------------------

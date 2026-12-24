@@ -363,9 +363,7 @@ export default function Sos() {
                     key={t}
                     art={TACTIC_ART[t]}
                     label={tacticChip(t)}
-                    tag={
-                      t === planned ? 'Your plan' : t === worked ? 'Worked last time' : undefined
-                    }
+                    tag={t === planned ? 'Your plan' : t === worked ? 'It worked' : undefined}
                     selected={tactic === t}
                     onPress={() => {
                       tacticFromPlan.current = false
