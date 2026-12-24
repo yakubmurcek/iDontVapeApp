@@ -9,7 +9,12 @@ import { Fold } from '@/components/ui/Fold'
 import { Chip } from '@/components/ui/Chip'
 import { MonthCalendar } from '@/components/ui/MonthCalendar'
 import { Colors, Radius, TABULAR, Rounded } from '@/constants/Colors'
-import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants/links'
+import {
+  MANAGE_SUBSCRIPTIONS_URL,
+  PRIVACY_POLICY_URL,
+  SUPPORT_EMAIL,
+  TERMS_OF_USE_URL,
+} from '@/constants/links'
 import { useRestorePurchases } from '@/hooks/useRestorePurchases'
 import { RISK_WINDOWS, ONBOARDING_MOTIVATION_MAX_LENGTH } from '@/store/onboardingStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
@@ -23,6 +28,7 @@ import { requestPermissions } from '@/utils/notifications'
 import { deviceLocale } from '@/utils/locale'
 import { syncNotifications } from '@/utils/notificationSync'
 import { formatMoney, MS_PER_DAY } from '@/utils/quit'
+import { writeToJakub } from '@/utils/support'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
@@ -321,13 +327,35 @@ export default function SettingsScreen() {
       </Card>
 
       <Card
-        label="Help and subscription"
+        label="Support"
         style={styles.card}
       >
         <LinkRow
           title="Extra help: free support and medicine"
           onPress={() => router.push('/(main)/help')}
         />
+        <LinkRow
+          title="Write to Jakub"
+          onPress={() => void writeToJakub('settings')}
+          last
+        />
+        <Text style={styles.hint}>
+          I make this app on my own and read these myself, but I can&apos;t always answer fast. For
+          support right now, use Extra help.
+        </Text>
+        {/* Mail without an account opens its own setup, so the address is here too. */}
+        <Text
+          selectable
+          style={styles.hint}
+        >
+          {SUPPORT_EMAIL}
+        </Text>
+      </Card>
+
+      <Card
+        label="Subscription"
+        style={styles.card}
+      >
         {/* The price is never a surprise on day 4, and App Review can reach it
             without waiting out the free days (Guideline 3.1.2). */}
         {inFreeDays ? (

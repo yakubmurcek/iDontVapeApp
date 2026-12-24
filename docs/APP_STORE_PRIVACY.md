@@ -43,7 +43,9 @@ anonymous crash diagnostics (Sentry), and purchase/subscription handling
 - **Health & Fitness** — vaping/nicotine history and recovery data: **on-device
   only**, never transmitted.
 - **User Content** (journal/notes/logs): **on-device only**, never transmitted.
-- **Contact Info** (name, email, phone): not collected — the app has no accounts.
+- **Contact Info** (name, email, phone): not collected by the app, which has no accounts.
+  "Write to Jakub" opens the user's own mail app; an email they choose to send is outside the
+  app's data collection. Re-check this against Apple's optional-disclosure rules at submission.
 - **Location**: not collected. We explicitly disable PostHog IP geolocation
   (`$geoip_disable`), so no coarse/precise location or region is gathered.
 - _(Diagnostics is now declared above — Sentry captures anonymous crash/error
