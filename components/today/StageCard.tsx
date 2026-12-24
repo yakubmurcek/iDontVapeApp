@@ -14,14 +14,14 @@ interface StageCardProps {
   /** false = the stage is still ahead. */
   reached: boolean
   style?: StyleProp<ViewStyle>
-  /** Two lines of text and "Read more"; the full text opens in a sheet. */
+  /** The title only; a tap opens the full text and source in a sheet. */
   compact?: boolean
   /** Compact only: the stage after this one, as "Next in 8 days: …". */
   next?: { stage: TimelineStage; in: string; /** 0..1 of the way there. */ progress: number }
 }
 
 /**
- * One timeline stage with its source. Compact: two lines, then the next stage
+ * One timeline stage with its source. Compact: the title, then the next stage
  * ("Next in 8 days: Sleep usually settles") or "Read more"; a tap opens the
  * full text in the native stage sheet (app/(main)/stage.tsx). On Today this
  * one card holds both "now" and "next" (the old separate "Next up" bar was a
@@ -62,13 +62,8 @@ export function StageCard({ stage, reached, style, compact = false, next }: Stag
         label={label}
         style={style}
       >
+        {/* The full text and its source open on a tap. */}
         <Text style={[styles.title, Rounded]}>{stage.title}</Text>
-        <Text
-          style={styles.body}
-          numberOfLines={2}
-        >
-          {stage.body}
-        </Text>
         {next ? (
           <View style={styles.nextBlock}>
             <View style={styles.track}>
@@ -102,11 +97,14 @@ export function SourceLink({
   stage,
   kind = 'stage',
   lines = 1,
+  short = false,
 }: {
   stage: Pick<TimelineStage, 'id' | 'sourceName' | 'sourceUrl'>
   /** Which list the source belongs to, so analytics can tell them apart. */
   kind?: 'stage' | 'help'
   lines?: number
+  /** Only who says it ("HSE"); the link and the spoken name stay the same. */
+  short?: boolean
 }) {
   return (
     <Pressable
@@ -128,7 +126,7 @@ export function SourceLink({
         style={styles.sourceText}
         numberOfLines={lines}
       >
-        {stage.sourceName}
+        {short ? `Source: ${stage.sourceName.split(/[ :]/)[0]}` : stage.sourceName}
       </Text>
     </Pressable>
   )

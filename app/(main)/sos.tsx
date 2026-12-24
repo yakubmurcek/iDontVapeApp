@@ -19,9 +19,10 @@ import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy
 import { Breather } from '@/components/sos/Breather'
 import { CalmLines, type CalmLine } from '@/components/sos/CalmLines'
 import { CravingSea } from '@/components/sos/CravingSea'
+import { HeaderPill } from '@/components/sheet/HeaderPill'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
-import { Orb, OrbGrid, OrbTile } from '@/components/ui/OrbTile'
+import { Orb, OrbStrip, OrbTile } from '@/components/ui/OrbTile'
 import { PressableScale } from '@/components/ui/PressableScale'
 import { Colors, Night, Rounded, TABULAR } from '@/constants/Colors'
 import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
@@ -46,7 +47,6 @@ import { SOS_MS, formatCountdown, sosRemainingMs, sosStart } from '@/utils/sos'
 import * as Haptics from 'expo-haptics'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
-import { ArrowRight, LifeBuoy } from 'lucide-react-native'
 import React, { useEffect, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Animated, { FadeIn, FadeInRight, ZoomIn, useReducedMotion } from 'react-native-reanimated'
@@ -57,8 +57,9 @@ import { TIMELINE } from '@/constants/timeline'
 /** HSE, "Individual cravings usually pass in 3 to 5 minutes" (constants/timeline.ts). */
 const CRAVING_SOURCE = TIMELINE.find((s) => s.id === 'cravingsComeAndGo')
 
-/** Smaller cloud on a small phone, so the pictures to tap still fit under it. */
-const heroSize = (windowHeight: number) => Math.round(Math.min(150, windowHeight * 0.165))
+/** The cloud gets whatever height the text, the strip and the buttons leave. */
+const heroSize = (windowHeight: number) =>
+  Math.round(Math.min(214, Math.max(110, windowHeight - 620)))
 
 export default function Sos() {
   const router = useRouter()
@@ -135,7 +136,12 @@ export default function Sos() {
       text: finished
         ? 'Fifteen minutes. The urge has most likely passed.'
         : 'Most cravings pass within minutes. Stay with this for 15.',
-      extra: CRAVING_SOURCE ? <SourceLink stage={CRAVING_SOURCE} /> : undefined,
+      extra: CRAVING_SOURCE ? (
+        <SourceLink
+          stage={CRAVING_SOURCE}
+          short
+        />
+      ) : undefined,
     },
     ...(motivation.trim()
       ? [{ id: 'why', label: 'You said', text: `“${motivation.trim()}”` }]
@@ -222,6 +228,13 @@ export default function Sos() {
   return (
     <SheetScreen
       title="Ride it out"
+      action={
+        <HeaderPill
+          title="Free help"
+          spoken="More than an app can do: free support and medicine"
+          onPress={() => router.push('/(main)/help')}
+        />
+      }
       contentStyle={styles.body}
       footer={
         // Side by side, so the pictures above keep their room.
@@ -253,7 +266,7 @@ export default function Sos() {
           progress={progress}
           top={
             <Text
-              style={[styles.timer, TABULAR]}
+              style={[styles.timer, TABULAR, hero < 150 && styles.timerSmall]}
               maxFontSizeMultiplier={1.2}
               accessibilityLabel={
                 finished
@@ -295,94 +308,56 @@ export default function Sos() {
                 >
                   What set it off?
                 </Text>
-                <Pressable
-                  onPress={() => setStep('try')}
-                  accessibilityRole="button"
-                  hitSlop={12}
-                >
-                  <Text style={styles.skip}>{trigger ? 'Next' : 'Skip'}</Text>
-                </Pressable>
+                {/* A pick moves on by itself; with VoiceOver on, Next does. */}
+                {reading || !trigger ? (
+                  <Pressable
+                    onPress={() => setStep('try')}
+                    accessibilityRole="button"
+                    hitSlop={12}
+                  >
+                    <Text style={styles.next}>{trigger ? 'Next' : 'Skip'}</Text>
+                  </Pressable>
+                ) : null}
               </View>
-              <OrbGrid
-                label="What set it off?"
-                columns={5}
-              >
+              <OrbStrip label="What set it off?">
                 {triggerOptions.map((t) => (
                   <OrbTile
                     key={t.id}
                     art={TRIGGER_ART[t.id]}
                     label={t.label}
                     selected={trigger === t.id}
-                    dimmed={trigger !== null && trigger !== t.id}
                     onPress={() => pickTrigger(t.id)}
                   />
                 ))}
-              </OrbGrid>
+              </OrbStrip>
             </Animated.View>
           ) : (
             <Animated.View
               key="try"
               entering={reduceMotion ? FadeIn : FadeInRight.springify().damping(18).stiffness(170)}
             >
-              <View style={styles.head}>
-                <Text
-                  style={styles.q}
-                  accessibilityRole="header"
-                >
-                  Try something
+              <PressableScale
+                onPress={() => setStep('trigger')}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  trigger && planned
+                    ? `Your plan. ${planSentence(trigger, planned)}`
+                    : `Set off by ${trigger ? triggerInfo(trigger).label : 'something'}. Try something`
+                }
+                accessibilityHint="Change what set it off"
+                style={styles.head}
+              >
+                {trigger ? (
+                  <Orb
+                    art={TRIGGER_ART[trigger]}
+                    size={32}
+                  />
+                ) : null}
+                <Text style={styles.q}>
+                  {trigger && planned ? planSentence(trigger, planned) : 'Try something'}
                 </Text>
-                <PressableScale
-                  onPress={() => setStep('trigger')}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    trigger
-                      ? `Set off by ${triggerInfo(trigger).label}. Change`
-                      : 'What set it off?'
-                  }
-                  hitSlop={8}
-                  style={styles.back}
-                >
-                  {trigger ? (
-                    <Orb
-                      art={TRIGGER_ART[trigger]}
-                      size={24}
-                    />
-                  ) : null}
-                  <Text
-                    style={styles.backText}
-                    maxFontSizeMultiplier={1.4}
-                  >
-                    {trigger ? triggerInfo(trigger).label : 'What set it off?'}
-                  </Text>
-                </PressableScale>
-              </View>
-
-              {trigger && planned ? (
-                <View
-                  style={styles.plan}
-                  accessible
-                  accessibilityLabel={`Your plan. ${planSentence(trigger, planned)}`}
-                >
-                  <View style={styles.planArt}>
-                    <Orb
-                      art={TRIGGER_ART[trigger]}
-                      size={44}
-                    />
-                    <ArrowRight
-                      size={20}
-                      color={Colors.textMuted}
-                      strokeWidth={3}
-                    />
-                    <Orb
-                      art={TACTIC_ART[planned]}
-                      size={44}
-                    />
-                  </View>
-                  <Text style={styles.planText}>{planSentence(trigger, planned)}</Text>
-                </View>
-              ) : null}
-
-              <OrbGrid label="Try something">
+              </PressableScale>
+              <OrbStrip label="Try something">
                 {tactics.map((t) => (
                   <OrbTile
                     key={t}
@@ -392,30 +367,15 @@ export default function Sos() {
                       t === planned ? 'Your plan' : t === worked ? 'Worked last time' : undefined
                     }
                     selected={tactic === t}
-                    dimmed={tactic !== null && tactic !== t}
                     onPress={() => {
                       tacticFromPlan.current = false
                       setTactic(tactic === t ? null : t)
                     }}
                   />
                 ))}
-              </OrbGrid>
+              </OrbStrip>
             </Animated.View>
           )}
-
-          <Pressable
-            onPress={() => router.push('/(main)/help')}
-            accessibilityRole="button"
-            accessibilityHint="Opens Extra help"
-            style={({ pressed }) => [styles.help, pressed && { opacity: 0.6 }]}
-            hitSlop={8}
-          >
-            <LifeBuoy
-              size={18}
-              color={Colors.accent}
-            />
-            <Text style={styles.helpText}>More than an app can do: free support and medicine</Text>
-          </Pressable>
         </LinearGradient>
       </View>
     </SheetScreen>
@@ -427,48 +387,37 @@ const styles = StyleSheet.create({
   // Large text: one under the other, "I made it" on top.
   stacked: { flexDirection: 'column-reverse', alignItems: 'stretch' },
   main: { flex: 1 },
-  body: { paddingBottom: 0 },
-  scene: { marginHorizontal: -20 },
+  body: { paddingBottom: 0, flexGrow: 1 },
+  scene: { marginHorizontal: -20, flexGrow: 1 },
   sea: { ...StyleSheet.absoluteFillObject },
   // Inside the breather, which is as wide as the screen; tall enough to cover the ring's foot.
   wide: { bottom: -4 },
-  under: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 },
-  timer: { ...Rounded, color: Colors.text, fontSize: 23, fontWeight: '900' },
+  // Words under the water, the strip down by the thumb, open space between.
+  under: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 20,
+  },
+  timerSmall: { fontSize: 22 },
+  timer: { ...Rounded, color: Colors.text, fontSize: 28, fontWeight: '900' },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    minHeight: 40,
-    marginTop: 8,
-    marginBottom: 8,
+    gap: 10,
+    minHeight: 44,
+    marginTop: 26,
   },
-  q: { ...Rounded, flexShrink: 1, color: Colors.text, fontSize: 19, fontWeight: '900' },
-  skip: { ...Rounded, color: Colors.textMuted, fontSize: 15, fontWeight: '700' },
-  back: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexShrink: 1,
-    borderRadius: 20,
-    minHeight: 36,
-    paddingLeft: 6,
-    paddingRight: 14,
-    backgroundColor: Colors.surfaceRaised,
-  },
-  backText: { ...Rounded, color: Colors.text, fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  plan: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 18 },
-  planArt: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  planText: {
+  q: {
     ...Rounded,
     flex: 1,
     color: Colors.text,
-    fontSize: 16,
-    lineHeight: 21,
+    fontSize: 18,
+    lineHeight: 23,
     fontWeight: '800',
   },
-  help: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20, paddingVertical: 6 },
-  helpText: { flex: 1, color: Colors.accent, fontSize: 15, fontWeight: '700' },
+  next: { ...Rounded, color: Colors.textFaint, fontSize: 16, fontWeight: '800' },
   made: { alignItems: 'center', paddingTop: 24 },
   madeNumber: { alignItems: 'center', justifyContent: 'center', minWidth: 160, minHeight: 110 },
   madeBig: { ...Rounded, color: Colors.success, fontSize: 80, fontWeight: '900' },

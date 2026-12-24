@@ -155,8 +155,6 @@ const styles = StyleSheet.create({
   box: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
     padding: 8,
     marginTop: 12,
   },

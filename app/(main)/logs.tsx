@@ -5,7 +5,7 @@
 import { CloudBuddy } from '@/components/cloud/CloudBuddy'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
-import { Colors, Night, Rounded, TABULAR } from '@/constants/Colors'
+import { Colors, Night, Rounded } from '@/constants/Colors'
 import {
   CRAVING_BUCKETS,
   CRAVING_TRIGGERS,
@@ -67,9 +67,9 @@ function Icon({ type }: { type: VapingLog['entryType'] }) {
   const look = TYPE_LOOK[type] ?? { icon: Flag, color: Night.cloudGrey }
   const Glyph = look.icon
   return (
-    <View style={[styles.icon, { backgroundColor: `${look.color}26` }]}>
+    <View style={styles.icon}>
       <Glyph
-        size={18}
+        size={22}
         color={look.color}
         strokeWidth={2.4}
       />
@@ -147,7 +147,6 @@ export default function Logs() {
             </Text>
           </View>
         }
-        ItemSeparatorComponent={() => <View style={styles.sep} />}
         renderItem={({ item, section }) => {
           const d = detail(item)
           const at = new Date(item.timestamp)
@@ -164,16 +163,13 @@ export default function Logs() {
               <Icon type={item.entryType} />
               <View style={styles.flex}>
                 <Text style={styles.title}>{getLogTitle(item.entryType)}</Text>
-                {d ? (
-                  <Text
-                    style={styles.detail}
-                    numberOfLines={2}
-                  >
-                    {d}
-                  </Text>
-                ) : null}
+                <Text
+                  style={styles.detail}
+                  numberOfLines={2}
+                >
+                  {[time, d].filter(Boolean).join(' · ')}
+                </Text>
               </View>
-              <Text style={[styles.time, TABULAR]}>{time}</Text>
               <MoreHorizontal
                 size={18}
                 color={Colors.textFaint}
@@ -197,19 +193,16 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     fontSize: 14,
     fontWeight: '800',
-    marginTop: 18,
+    marginTop: 22,
     marginBottom: 2,
   },
-  sep: { height: 1, backgroundColor: Colors.border },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 },
   icon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 26,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
   detail: { color: Colors.textFaint, fontSize: 13, marginTop: 2 },
-  time: { color: Colors.textFaint, fontSize: 13 },
 })

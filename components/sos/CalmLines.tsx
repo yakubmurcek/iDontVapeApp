@@ -104,14 +104,6 @@ export function CalmLines({
           />
         ))}
       </View>
-      <View style={styles.dots}>
-        {lines.map((l, i) => (
-          <View
-            key={l.id}
-            style={[styles.dot, i === index && styles.dotOn]}
-          />
-        ))}
-      </View>
     </View>
   )
 }
@@ -122,13 +114,10 @@ const styles = StyleSheet.create({
   label: { color: Night.pink, fontSize: 13, fontWeight: '800', marginBottom: 2 },
   text: {
     color: Colors.text,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 17,
+    lineHeight: 24,
     fontWeight: '600',
     textAlign: 'center',
     paddingHorizontal: 16,
   },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Colors.borderStrong },
-  dotOn: { width: 18, backgroundColor: Night.pink },
 })

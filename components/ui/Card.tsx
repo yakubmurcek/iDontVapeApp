@@ -4,7 +4,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 
 interface CardProps {
   children: React.ReactNode
-  /** Small caps label above the content. */
+  /** Small quiet label above the content. */
   label?: string
   style?: StyleProp<ViewStyle>
 }
@@ -22,17 +22,13 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 18,
+    padding: 20,
   },
   label: {
     ...Rounded,
     color: Colors.textFaint,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    fontSize: 14,
+    fontWeight: '700',
     marginBottom: 10,
   },
 })
