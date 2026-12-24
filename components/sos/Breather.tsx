@@ -98,12 +98,7 @@ export function Breather({ size = 180, progress, top, front }: BreatherProps) {
   }))
 
   return (
-    <View
-      style={styles.wrap}
-      accessible
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={phase === 'in' ? 'Breathe in' : 'Breathe out'}
-    >
+    <View style={styles.wrap}>
       <View style={[styles.stage, { width: size + RING_GAP, height: size + RING_GAP }]}>
         {progress !== undefined ? (
           <View style={StyleSheet.absoluteFill}>
@@ -166,7 +161,12 @@ export function Breather({ size = 180, progress, top, front }: BreatherProps) {
         </Animated.View>
       </View>
       {front}
-      <Text style={styles.label}>{phase === 'in' ? 'Breathe in' : 'Breathe out'}</Text>
+      <Text
+        style={styles.label}
+        accessibilityLiveRegion="polite"
+      >
+        {phase === 'in' ? 'Breathe in' : 'Breathe out'}
+      </Text>
     </View>
   )
 }

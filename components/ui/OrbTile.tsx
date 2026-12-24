@@ -115,7 +115,7 @@ export function OrbTile({ art, label, selected, dimmed = false, tag, onPress }: 
         style={[styles.label, selected && styles.labelOn]}
         maxFontSizeMultiplier={1.4}
       >
-        {label}
+        {art.short ?? label}
       </Text>
       {tag ? (
         <Text
@@ -147,7 +147,7 @@ export function OrbGrid({
       accessibilityLabel={label}
     >
       <Columns.Provider
-        value={fontScale > 1.1 ? Math.min(columns, fontScale > 1.3 ? 3 : 4) : columns}
+        value={fontScale > 1.1 ? Math.min(columns, fontScale > 1.2 ? 3 : 4) : columns}
       >
         {children}
       </Columns.Provider>
@@ -180,6 +180,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 5,
   },
-  labelOn: { color: Colors.text, fontWeight: '900' },
+  // Colour only: a heavier weight is wider and could wrap the word on selection.
+  labelOn: { color: Colors.text },
   tag: { ...Rounded, fontSize: 11, fontWeight: '800', textAlign: 'center', marginTop: 2 },
 })

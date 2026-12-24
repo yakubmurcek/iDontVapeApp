@@ -5,6 +5,7 @@
  * below it jumps. With VoiceOver on it waits for the tap.
  */
 import { Colors, Night } from '@/constants/Colors'
+import { useScreenReader } from '@/hooks/useScreenReader'
 import React, { useEffect, useState } from 'react'
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated'
@@ -54,26 +55,31 @@ function Line({
   )
 }
 
-export function CalmLines({ lines }: { lines: CalmLine[] }) {
+export function CalmLines({
+  lines,
+  pin,
+}: {
+  lines: CalmLine[]
+  /** Jump to this line and stay there (the countdown is over). */
+  pin?: string
+}) {
+  const reading = useScreenReader()
   const [at, setAt] = useState(0)
   const [auto, setAuto] = useState(true)
   const [heights, setHeights] = useState<Record<string, number>>({})
   const index = at % lines.length
 
+  const pinned = lines.findIndex((l) => l.id === pin)
   useEffect(() => {
-    let gone = false
-    void AccessibilityInfo.isScreenReaderEnabled().then((on) => {
-      if (on && !gone) setAuto(false)
-    })
-    return () => {
-      gone = true
-    }
-  }, [])
+    if (pinned < 0) return
+    setAt(pinned)
+    setAuto(false)
+  }, [pinned])
   useEffect(() => {
-    if (!auto || lines.length < 2) return
+    if (reading || !auto || lines.length < 2) return
     const t = setTimeout(() => setAt((i) => i + 1), NEXT_MS)
     return () => clearTimeout(t)
-  }, [auto, at, lines.length])
+  }, [auto, at, lines.length, reading])
 
   return (
     <View>
@@ -83,6 +89,8 @@ export function CalmLines({ lines }: { lines: CalmLine[] }) {
           onPress={() => {
             setAuto(false)
             setAt((i) => i + 1)
+            const next = lines[(index + 1) % lines.length]
+            if (reading) AccessibilityInfo.announceForAccessibility(next.text)
           }}
           accessibilityRole="button"
           accessibilityLabel="Next thought"

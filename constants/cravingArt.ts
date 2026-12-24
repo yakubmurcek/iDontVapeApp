@@ -29,6 +29,8 @@ import {
 export interface Art {
   Icon: LucideIcon
   color: string
+  /** A shorter word for under the picture, when the full label is too wide for a tile. */
+  short?: string
 }
 
 export const TRIGGER_ART: Record<CravingTrigger, Art> = {
@@ -37,7 +39,7 @@ export const TRIGGER_ART: Record<CravingTrigger, Art> = {
   social: { Icon: Users, color: Night.lilacStrong },
   routine: { Icon: Car, color: Night.blue },
   waking: { Icon: Sunrise, color: Night.peach },
-  handsMouth: { Icon: Hand, color: Night.mint },
+  handsMouth: { Icon: Hand, color: Night.mint, short: 'Busy hands' },
   boredom: { Icon: Armchair, color: Night.lilacStrong },
   afterMeal: { Icon: Utensils, color: Night.peach },
   emotional: { Icon: CloudRain, color: Night.blue },

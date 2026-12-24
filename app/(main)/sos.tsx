@@ -25,6 +25,7 @@ import { Orb, OrbGrid, OrbTile } from '@/components/ui/OrbTile'
 import { PressableScale } from '@/components/ui/PressableScale'
 import { Colors, Night, Rounded, TABULAR } from '@/constants/Colors'
 import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
+import { useScreenReader } from '@/hooks/useScreenReader'
 import { useNow } from '@/hooks/useQuit'
 import {
   CRAVING_TRIGGERS,
@@ -105,7 +106,9 @@ export default function Sos() {
   const toTry = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => void (toTry.current && clearTimeout(toTry.current)), [])
   const reduceMotion = useReducedMotion()
-  const hero = heroSize(useWindowDimensions().height)
+  const reading = useScreenReader()
+  const { height, fontScale } = useWindowDimensions()
+  const hero = heroSize(height)
   // The water starts under the cloud, over the foot of the ring.
   const water = hero + 56 - 78
   const planned = trigger ? plans[trigger] : undefined
@@ -114,16 +117,16 @@ export default function Sos() {
   const tactics = [...new Set([...firsts, ...TACTICS])]
 
   const pickTrigger = (id: CravingTrigger) => {
-    const next = trigger === id ? null : id
-    setTrigger(next)
+    setTrigger(id)
     // Their plan for it becomes the thing to try, unless they tapped one
     // themselves. A plan-picked tactic follows the trigger, or clears.
-    const picked = tacticForTrigger(tactic, tacticFromPlan.current, next ? plans[next] : undefined)
+    const picked = tacticForTrigger(tactic, tacticFromPlan.current, plans[id])
     tacticFromPlan.current = picked.fromPlan
     setTactic(picked.tactic)
     // Long enough to see the pick land, then on to what to do about it.
     if (toTry.current) clearTimeout(toTry.current)
-    if (next) toTry.current = setTimeout(() => setStep('try'), 450)
+    // With VoiceOver the list must not vanish under the finger: "Next" leads on.
+    if (!reading) toTry.current = setTimeout(() => setStep('try'), 450)
   }
 
   const lines: CalmLine[] = [
@@ -222,13 +225,13 @@ export default function Sos() {
       contentStyle={styles.body}
       footer={
         // Side by side, so the pictures above keep their room.
-        <View style={styles.answers}>
+        <View style={[styles.answers, fontScale > 1.35 && styles.stacked]}>
           <Button
             title="I slipped"
             variant="ghost"
             onPress={() => router.replace('/(main)/slip')}
           />
-          <View style={styles.main}>
+          <View style={fontScale > 1.35 ? undefined : styles.main}>
             <Button
               title="I made it"
               size="lg"
@@ -252,6 +255,11 @@ export default function Sos() {
             <Text
               style={[styles.timer, TABULAR]}
               maxFontSizeMultiplier={1.2}
+              accessibilityLabel={
+                finished
+                  ? 'Fifteen minutes done'
+                  : `${Math.floor(remaining / 60000)} minutes ${Math.floor((remaining % 60000) / 1000)} seconds left`
+              }
             >
               {finished ? 'Done' : formatCountdown(remaining)}
             </Text>
@@ -270,7 +278,10 @@ export default function Sos() {
           colors={[Night.deep, Night.bottom]}
           style={styles.under}
         >
-          <CalmLines lines={lines} />
+          <CalmLines
+            lines={lines}
+            pin={finished ? 'time' : undefined}
+          />
 
           {step === 'trigger' ? (
             <Animated.View
@@ -278,13 +289,18 @@ export default function Sos() {
               entering={FadeIn.duration(250)}
             >
               <View style={styles.head}>
-                <Text style={styles.q}>What set it off?</Text>
+                <Text
+                  style={styles.q}
+                  accessibilityRole="header"
+                >
+                  What set it off?
+                </Text>
                 <Pressable
                   onPress={() => setStep('try')}
                   accessibilityRole="button"
                   hitSlop={12}
                 >
-                  <Text style={styles.skip}>Skip</Text>
+                  <Text style={styles.skip}>{trigger ? 'Next' : 'Skip'}</Text>
                 </Pressable>
               </View>
               <OrbGrid
@@ -309,7 +325,12 @@ export default function Sos() {
               entering={reduceMotion ? FadeIn : FadeInRight.springify().damping(18).stiffness(170)}
             >
               <View style={styles.head}>
-                <Text style={styles.q}>Try something</Text>
+                <Text
+                  style={styles.q}
+                  accessibilityRole="header"
+                >
+                  Try something
+                </Text>
                 <PressableScale
                   onPress={() => setStep('trigger')}
                   accessibilityRole="button"
@@ -403,6 +424,8 @@ export default function Sos() {
 
 const styles = StyleSheet.create({
   answers: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  // Large text: one under the other, "I made it" on top.
+  stacked: { flexDirection: 'column-reverse', alignItems: 'stretch' },
   main: { flex: 1 },
   body: { paddingBottom: 0 },
   scene: { marginHorizontal: -20 },
@@ -420,7 +443,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 8,
   },
-  q: { ...Rounded, color: Colors.text, fontSize: 19, fontWeight: '900' },
+  q: { ...Rounded, flexShrink: 1, color: Colors.text, fontSize: 19, fontWeight: '900' },
   skip: { ...Rounded, color: Colors.textMuted, fontSize: 15, fontWeight: '700' },
   back: {
     flexDirection: 'row',
