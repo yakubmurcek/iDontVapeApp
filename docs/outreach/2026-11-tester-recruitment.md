@@ -46,15 +46,15 @@ Send from his Reddit account via "Message the mods" on the sub's sidebar.
 > craving with breathing and a 15 minute timer. No account, your logs stay on your phone
 > (anonymous usage stats, which you can switch off in Settings).
 >
-> I'm rebuilding most of it right now and I want people who are actually quitting to tell me
+> I just rebuilt most of it and I want people who are actually quitting to tell me
 > what helps and what's useless. What I need:
 >
 > - you're quitting now or about to start
 > - you have an iPhone
 > - you open it most days for two weeks and tell me honestly what you think
 >
-> It's a beta on TestFlight, Apple's testing app, so it's free while you test. You'll still see
-> a subscribe screen: TestFlight doesn't charge you, and after about a week it asks again.
+> It's a beta on TestFlight, Apple's testing app. The first 3 days are free, then you'll see a
+> subscribe screen; on TestFlight that never charges you.
 > After launch it will cost $7.99 a month or $49.99 a year, I'm not going to hide that.
 >
 > Comment or DM me and I'll send the TestFlight link. (I asked the mods before posting.)
