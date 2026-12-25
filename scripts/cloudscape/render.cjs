@@ -5,7 +5,7 @@
  *
  *   python scripts/cloudscape/scenes.py jobs.json
  *   NODE_PATH=<folder with playwright-core> node scripts/cloudscape/render.cjs out jobs.json 1.25
- *   uv run --with pillow --with numpy python scripts/cloudscape/grade.py out assets/images/sky
+ *   uv run --with pillow --with numpy --with scipy python scripts/cloudscape/grade.py out assets/images/sky
  *   uv run --with pillow --with numpy --with scipy python scripts/cloudscape/measure.py
  */
 const { chromium } = require('playwright-core'),

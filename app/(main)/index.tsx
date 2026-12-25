@@ -15,7 +15,6 @@
  * The paywall gate (mounted in the group layout) renders its blur here; this
  * is the one route a locked user may sit on.
  */
-import { DriftingCloud } from '@/components/ui/Cloudscape'
 import { Glass } from '@/components/ui/Glass'
 import { GateOverlay } from '@/components/GateOverlay'
 import { CloudHero } from '@/components/today/CloudHero'
@@ -368,14 +367,6 @@ export default function Today() {
                 style={styles.glass}
                 compact
               />
-              <DriftingCloud
-                art="puff"
-                active={!underWall}
-                width={124}
-                drift={7}
-                seconds={9}
-                style={styles.puff}
-              />
             </Animated.View>
 
             <Pressable
@@ -496,7 +487,6 @@ const makeStyles = (colors: Palette) =>
     },
     todayCard: { marginTop: 18 },
     // Tucked over the edge between the two cards.
-    puff: { right: -40, top: -26 },
     glass: {
       marginTop: 14,
     },

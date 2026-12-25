@@ -13,22 +13,19 @@ import { useColors } from '@/hooks/useColors'
 import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import React from 'react'
-import { Image, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Glint } from './GlassLight'
 import { GlassSheen } from './GlassSheen'
 import { LIQUID_GLASS } from './nativeGlass'
 
-/** Fine frost in the glass, tiled. */
-const FROST = require('@/assets/images/frost.png')
-
 export type GlassKind = 'card' | 'control' | 'inset'
 
 const MILK = {
   bright: {
-    card: ['rgba(255,255,255,0.42)', 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0.3)'],
-    control: ['rgba(255,255,255,0.46)', 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0.32)'],
-    inset: ['rgba(255,255,255,0.5)', 'rgba(255,255,255,0.24)', 'rgba(255,255,255,0.36)'],
+    card: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.42)', 'rgba(255,255,255,0.52)'],
+    control: ['rgba(255,255,255,0.66)', 'rgba(255,255,255,0.46)', 'rgba(255,255,255,0.56)'],
+    inset: ['rgba(255,255,255,0.6)', 'rgba(255,255,255,0.42)', 'rgba(255,255,255,0.5)'],
   },
   dark: {
     card: ['rgba(190,202,255,0.12)', 'rgba(150,166,240,0.05)', 'rgba(180,192,255,0.11)'],
@@ -94,18 +91,13 @@ export function Glass({
           ) : (
             <View style={[StyleSheet.absoluteFill, round, styles.clip]}>
               <BlurView
-                intensity={dark ? 20 : 24}
+                intensity={dark ? 30 : 40}
                 tint={dark ? 'dark' : 'light'}
                 style={StyleSheet.absoluteFill}
               />
               {dark ? <View style={[StyleSheet.absoluteFill, styles.ink]} /> : null}
               {dense && !dark ? <View style={[StyleSheet.absoluteFill, styles.dense]} /> : null}
               {milk}
-              <Image
-                source={FROST}
-                resizeMode="repeat"
-                style={[StyleSheet.absoluteFill, styles.frost]}
-              />
               {kind === 'card' ? <Glint dark={dark} /> : null}
             </View>
           )}
@@ -122,7 +114,6 @@ export function Glass({
 
 const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
-  frost: { width: '100%', height: '100%', opacity: 0.5 },
   // Where bright glass lies on the deep sky, its dark words need a lighter pane.
   dense: { backgroundColor: 'rgba(255,255,255,0.5)' },
   // Under the milk at night, so words stay readable when a lit cloud drifts by.

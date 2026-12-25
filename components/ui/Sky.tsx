@@ -1,8 +1,8 @@
 /**
  * The air every screen sits in: high over a sea of cloud, by day, at dawn, at
- * dusk or at night (hooks/useDaylight.ts). A rendered picture that sways very
- * slowly and slides with the list, a thin mist where words lie straight on it,
- * and one bank of cloud drifting in front. Render it first inside a screen's
+ * dusk or at night (hooks/useDaylight.ts). Large soft light and no edges, because words
+ * lie on it; it sways very slowly and slides with the list. Clouds with a shape
+ * belong to the hero and the dock. Render it first inside a screen's
  * root view; it fills the view and ignores touches.
  */
 import { AIR } from '@/constants/Air'
@@ -22,8 +22,6 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
-
-import { DriftingCloud } from './Cloudscape'
 
 const PICTURE: Record<Light, ImageSourcePropType> = {
   dawn: require('@/assets/images/sky/air-dawn.webp'),
@@ -101,17 +99,6 @@ export const Sky = memo(function Sky({
           />
         </Animated.View>
       ) : null}
-      <DriftingCloud
-        art="bank"
-        width={width * 1.7}
-        drift={-24}
-        seconds={15}
-        opacity={open ? air.clouds : air.clouds * 0.55}
-        active={active}
-        scrollY={scrollY}
-        depth={0.26}
-        style={{ left: -width * 0.45, top: height * 0.6 }}
-      />
     </View>
   )
 })

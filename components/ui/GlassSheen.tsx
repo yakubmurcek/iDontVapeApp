@@ -72,7 +72,7 @@ export function GlassSheen({ radius, dark }: { radius: number; dark: boolean }) 
               <Stop
                 offset="0"
                 stopColor="#FFFFFF"
-                stopOpacity={dark ? 0.08 : 0.75}
+                stopOpacity={dark ? 0.08 : 0.5}
               />
               <Stop
                 offset="1"
@@ -92,7 +92,7 @@ export function GlassSheen({ radius, dark }: { radius: number; dark: boolean }) 
               <Stop
                 offset="0"
                 stopColor={dark ? '#B79CFF' : '#FFC4E4'}
-                stopOpacity={dark ? 0.08 : 0.42}
+                stopOpacity={dark ? 0.08 : 0.3}
               />
               <Stop
                 offset="0.5"
@@ -123,7 +123,7 @@ export function GlassSheen({ radius, dark }: { radius: number; dark: boolean }) 
             rx={Math.min(radius, box.h / 2) - 0.75}
             fill="none"
             stroke={`url(#rim${id})`}
-            strokeWidth={1.5}
+            strokeWidth={1.2}
           />
         </Svg>
       ) : null}

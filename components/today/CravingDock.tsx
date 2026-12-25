@@ -65,7 +65,6 @@ export function CravingDock({ active, onPress, bottomInset, onHeight }: CravingD
           style={StyleSheet.absoluteFill}
         />
         <DriftingCloud
-          art="bank"
           active={active}
           width={width * 1.55}
           drift={-16}
