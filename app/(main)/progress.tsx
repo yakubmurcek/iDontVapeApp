@@ -2,6 +2,7 @@
  * Progress: runs and totals, cravings per day, money and goal, patterns, and
  * the full sourced timeline.
  */
+import { Glass } from '@/components/ui/Glass'
 import { CravingChart } from '@/components/progress/CravingChart'
 import { ShareCard } from '@/components/share/ShareCard'
 import { CloudPeek } from '@/components/cloud/CloudPeek'
@@ -10,7 +11,9 @@ import { HeaderPill } from '@/components/sheet/HeaderPill'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { Colors, Night, Radius, Rounded, TABULAR } from '@/constants/Colors'
+import { Radius, Rounded, TABULAR } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import { TIMELINE, formatStageTime, nextStage } from '@/constants/timeline'
 import { useQuit } from '@/hooks/useQuit'
 import { CRAVING_TRIGGERS, useLogsStore } from '@/store/logsStore'
@@ -49,6 +52,8 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id']
 
 export default function Progress() {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   // A forced break only while each half still fits on a line.
   const { fontScale } = useWindowDimensions()
   const router = useRouter()
@@ -142,12 +147,13 @@ export default function Progress() {
         line={`Look how far${fontScale > 1.35 ? ' ' : '\n'}you've come.`}
       />
       <View style={styles.tiles}>
+        <Glass radius={Radius.lg} />
         {sameRun ? (
           // Early on (no slip yet) all three are the same number: show it once.
           <Tile
             {...days(quit.totalVapeFreeMs)}
             label="vape-free, your longest run yet"
-            color={Colors.success}
+            color={colors.success}
             expanded={explainTotal}
             onPress={toggleTotal}
           />
@@ -165,7 +171,7 @@ export default function Progress() {
               {...days(quit.totalVapeFreeMs)}
               label="total"
               spoken="total vape-free"
-              color={Colors.success}
+              color={colors.success}
               expanded={explainTotal}
               onPress={toggleTotal}
             />
@@ -258,10 +264,14 @@ export default function Progress() {
             style={styles.logLink}
             accessibilityRole="button"
           >
+            <Glass
+              radius={Radius.lg}
+              kind="control"
+            />
             <Text style={styles.logLinkText}>Full log</Text>
             <ChevronRight
               size={18}
-              color={Colors.textMuted}
+              color={colors.textMuted}
             />
           </Pressable>
         </>
@@ -271,7 +281,7 @@ export default function Progress() {
         <Card style={styles.card}>
           {quit.weeklySpend > 0 ? (
             <>
-              <Text style={[styles.big, TABULAR, { color: Colors.success }]}>
+              <Text style={[styles.big, TABULAR, { color: colors.success }]}>
                 {formatMoney(quit.saved, quit.currency, locale)}
               </Text>
               <Text style={styles.muted}>
@@ -293,7 +303,7 @@ export default function Progress() {
                 <Text style={[styles.goalLabel, styles.flex]}>{moneyGoal.label}</Text>
                 <Pencil
                   size={14}
-                  color={Colors.textFaint}
+                  color={colors.textFaint}
                 />
                 <Text style={[styles.goalAmount, TABULAR]}>
                   {formatMoney(moneyGoal.amount, quit.currency, locale)}
@@ -301,7 +311,7 @@ export default function Progress() {
               </View>
               <View style={styles.track}>
                 <LinearGradient
-                  colors={[Colors.success, Colors.accent]}
+                  colors={[colors.fillMint, '#9C94FF']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={[styles.fill, { width: `${Math.max(4, goalProgress * 100)}%` }]}
@@ -323,7 +333,7 @@ export default function Progress() {
                 value={goalLabel}
                 onChangeText={setGoalLabel}
                 placeholder="What for? e.g. New headphones"
-                placeholderTextColor={Colors.textFaint}
+                placeholderTextColor={colors.textFaint}
                 maxLength={40}
                 style={styles.input}
                 accessibilityLabel="Goal name"
@@ -332,7 +342,7 @@ export default function Progress() {
                 value={goalAmount}
                 onChangeText={setGoalAmount}
                 placeholder={`Amount in ${quit.currency}`}
-                placeholderTextColor={Colors.textFaint}
+                placeholderTextColor={colors.textFaint}
                 keyboardType="decimal-pad"
                 maxLength={8}
                 style={styles.input}
@@ -410,7 +420,7 @@ export default function Progress() {
                       {reached ? (
                         <Check
                           size={13}
-                          color={Colors.onAccent}
+                          color={colors.onAccent}
                           strokeWidth={3}
                         />
                       ) : null}
@@ -453,7 +463,7 @@ function Tile({
   unit,
   label,
   spoken = label,
-  color = Colors.text,
+  color,
   expanded,
   onPress,
 }: {
@@ -467,6 +477,8 @@ function Tile({
   /** Shows how the number is counted. */
   onPress?: () => void
 }) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   return (
     <Pressable
       style={styles.tile}
@@ -491,7 +503,7 @@ function Tile({
         {onPress ? (
           <Info
             size={13}
-            color={Colors.textFaint}
+            color={colors.textFaint}
           />
         ) : null}
       </View>
@@ -500,6 +512,7 @@ function Tile({
 }
 
 function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
+  const styles = useStyles(makeStyles)
   return (
     <View style={[styles.row, !last && styles.rowBorder]}>
       <Text style={styles.rowLabel}>{label}</Text>
@@ -508,131 +521,132 @@ function Row({ label, value, last }: { label: string; value: string; last?: bool
   )
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  center: { textAlign: 'center' },
-  offscreen: { position: 'absolute', left: -10000, top: 0 },
-  // One card, three numbers: no box around each.
-  tiles: {
-    flexDirection: 'row',
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
-    paddingVertical: 20,
-    paddingHorizontal: 8,
-  },
-  tile: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
-  tileFoot: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  tileValue: {
-    ...Rounded,
-    color: Colors.text,
-    fontSize: 30,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  tileLabel: {
-    ...Rounded,
-    color: Colors.textMuted,
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 2,
-    textAlign: 'center',
-  },
-  tileUnit: { fontSize: 14, fontWeight: '700' },
-  fine: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 8 },
-  card: { marginTop: 12 },
-  muted: { color: Colors.textMuted, fontSize: 15, lineHeight: 21 },
-  trend: { color: Colors.text, fontSize: 15, marginTop: 14 },
-  big: { ...Rounded, color: Colors.text, fontSize: 36, fontWeight: '900' },
-  goal: { marginTop: 18 },
-  goalHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  goalLabel: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
-  goalAmount: { color: Colors.textMuted, fontSize: 16 },
-  track: {
-    height: 12,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.surfaceRaised,
-    marginTop: 10,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', borderRadius: Radius.pill },
-  goalForm: { marginTop: 16, gap: 10 },
-  formRow: { flexDirection: 'row', gap: 8 },
-  goalButton: { marginTop: 16 },
-  input: {
-    color: Colors.text,
-    fontSize: 16,
-    backgroundColor: Colors.surfaceRaised,
-    borderRadius: Radius.md,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    gap: 12,
-  },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: Colors.border },
-  rowLabel: { color: Colors.textMuted, fontSize: 15, flex: 1 },
-  rowValue: { ...Rounded, color: Colors.text, fontSize: 15, fontWeight: '800' },
-  logLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 16,
-    padding: 18,
-    borderRadius: Radius.lg,
-    backgroundColor: Colors.surface,
-  },
-  logLinkText: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
-  section: { ...Rounded, color: Colors.text, fontSize: 20, fontWeight: '800', marginTop: 16 },
-  timeline: { marginTop: 18, gap: 20 },
-  spine: {
-    position: 'absolute',
-    left: 12,
-    top: 14,
-    bottom: 14,
-    width: 2,
-    borderRadius: 1,
-    backgroundColor: Colors.border,
-  },
-  stage: { flexDirection: 'row', gap: 14 },
-  pressed: { opacity: 0.7 },
-  marker: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 2,
-    borderColor: Colors.borderStrong,
-    backgroundColor: Night.ground,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
-  markerOn: { backgroundColor: Colors.success, borderColor: Colors.success },
-  markerNext: { borderColor: Night.pink, borderWidth: 3 },
-  stageHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stageTime: {
-    ...Rounded,
-    color: Colors.textFaint,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  stageTimeOn: { color: Colors.success },
-  nextPill: {
-    ...Rounded,
-    color: Night.pink,
-    fontSize: 11,
-    fontWeight: '800',
-    backgroundColor: 'rgba(255, 179, 209, 0.14)',
-    borderRadius: Radius.pill,
-    overflow: 'hidden',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  stageTitle: { ...Rounded, color: Colors.text, fontSize: 17, fontWeight: '800', marginTop: 2 },
-  dim: { color: Colors.textMuted },
-  stageBody: { color: Colors.textMuted, fontSize: 14, lineHeight: 20, marginTop: 4 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    center: { textAlign: 'center' },
+    offscreen: { position: 'absolute', left: -10000, top: 0 },
+    // One card, three numbers: no box around each.
+    tiles: {
+      flexDirection: 'row',
+      borderRadius: Radius.lg,
+      paddingVertical: 20,
+      paddingHorizontal: 8,
+    },
+    tile: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
+    tileFoot: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+    tileValue: {
+      ...Rounded,
+      color: colors.text,
+      fontSize: 30,
+      fontWeight: '900',
+      textAlign: 'center',
+    },
+    tileLabel: {
+      ...Rounded,
+      color: colors.textMuted,
+      fontSize: 13,
+      fontWeight: '600',
+      marginTop: 2,
+      textAlign: 'center',
+    },
+    tileUnit: { fontSize: 14, fontWeight: '700' },
+    fine: { color: colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 8 },
+    card: { marginTop: 12 },
+    muted: { color: colors.textMuted, fontSize: 15, lineHeight: 21 },
+    trend: { color: colors.text, fontSize: 15, marginTop: 14 },
+    big: { ...Rounded, color: colors.text, fontSize: 36, fontWeight: '900' },
+    goal: { marginTop: 18 },
+    goalHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    goalLabel: { ...Rounded, color: colors.text, fontSize: 16, fontWeight: '800' },
+    goalAmount: { color: colors.textMuted, fontSize: 16 },
+    track: {
+      height: 12,
+      borderRadius: Radius.pill,
+      backgroundColor: colors.track,
+      marginTop: 10,
+      overflow: 'hidden',
+    },
+    fill: { height: '100%', borderRadius: Radius.pill },
+    goalForm: { marginTop: 16, gap: 10 },
+    formRow: { flexDirection: 'row', gap: 8 },
+    goalButton: { marginTop: 16 },
+    input: {
+      // In a browser an unpositioned field would sit under the glass.
+      position: 'relative',
+      color: colors.text,
+      fontSize: 16,
+      backgroundColor: colors.surfaceRaised,
+      borderRadius: Radius.md,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 12,
+      gap: 12,
+    },
+    rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
+    rowLabel: { color: colors.textMuted, fontSize: 15, flex: 1 },
+    rowValue: { ...Rounded, color: colors.text, fontSize: 15, fontWeight: '800' },
+    logLink: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 16,
+      padding: 18,
+      borderRadius: Radius.lg,
+    },
+    logLinkText: { ...Rounded, color: colors.text, fontSize: 16, fontWeight: '800' },
+    section: { ...Rounded, color: colors.text, fontSize: 20, fontWeight: '800', marginTop: 16 },
+    timeline: { marginTop: 18, gap: 20 },
+    spine: {
+      position: 'absolute',
+      left: 12,
+      top: 14,
+      bottom: 14,
+      width: 2,
+      borderRadius: 1,
+      backgroundColor: colors.border,
+    },
+    stage: { flexDirection: 'row', gap: 14 },
+    pressed: { opacity: 0.7 },
+    marker: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      borderWidth: 2,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.bg,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 2,
+    },
+    markerOn: { backgroundColor: colors.fillMint, borderColor: colors.fillMint },
+    markerNext: { borderColor: colors.fillPink, borderWidth: 3 },
+    stageHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    stageTime: {
+      ...Rounded,
+      color: colors.textFaint,
+      fontSize: 12,
+      fontWeight: '800',
+      letterSpacing: 0.6,
+    },
+    stageTimeOn: { color: colors.success },
+    nextPill: {
+      ...Rounded,
+      color: colors.pink,
+      fontSize: 11,
+      fontWeight: '800',
+      backgroundColor: 'rgba(255, 140, 190, 0.2)',
+      borderRadius: Radius.pill,
+      overflow: 'hidden',
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+    },
+    stageTitle: { ...Rounded, color: colors.text, fontSize: 17, fontWeight: '800', marginTop: 2 },
+    dim: { color: colors.textMuted },
+    stageBody: { color: colors.textMuted, fontSize: 14, lineHeight: 20, marginTop: 4 },
+  })

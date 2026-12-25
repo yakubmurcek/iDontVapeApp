@@ -6,10 +6,14 @@
  * note clears the Start button, down to a floor. Only below that floor (very
  * small phones, large Dynamic Type) does the page scroll.
  */
+import { rise } from '@/components/ui/rise'
+import { Glass } from '@/components/ui/Glass'
 import { CloudHero, HERO_RATIO } from '@/components/today/CloudHero'
 import { Button } from '@/components/ui/Button'
 import { Sky } from '@/components/ui/Sky'
-import { Colors, Radius, Rounded } from '@/constants/Colors'
+import { Night, Radius, Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useStyles } from '@/hooks/useColors'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useSubscriptionStore } from '@/store/subscriptionStore'
 import { freeHoursLeft } from '@/utils/quit'
@@ -38,6 +42,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 export default function Welcome() {
+  const styles = useStyles(makeStyles)
   // A forced break only while each half still fits on a line.
   const { fontScale } = useWindowDimensions()
   const router = useRouter()
@@ -71,7 +76,7 @@ export default function Welcome() {
       // The scroll area reaches the top of the screen: the scene slides under the status bar.
       edges={['bottom']}
     >
-      <Sky />
+      <Sky open />
       <ScrollView
         contentContainerStyle={[styles.body, { paddingTop: insets.top + BODY_PAD_TOP }]}
         showsVerticalScrollIndicator={false}
@@ -98,9 +103,10 @@ export default function Welcome() {
           </Animated.View>
 
           <Animated.View
-            entering={FadeInDown.duration(500).delay(250)}
+            entering={rise(150)}
             style={styles.note}
           >
+            <Glass radius={Radius.lg} />
             <Text
               style={styles.noteText}
               lineBreakStrategyIOS="push-out"
@@ -139,40 +145,38 @@ export default function Welcome() {
   )
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.bg },
-  body: { paddingHorizontal: 24, paddingBottom: 16 },
-  bleed: { marginHorizontal: -24, marginBottom: 4, alignItems: 'center' },
-  brand: {
-    ...Rounded,
-    textAlign: 'center',
-    color: Colors.accent,
-    fontSize: 14,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-  },
-  title: {
-    ...Rounded,
-    textAlign: 'center',
-    color: Colors.text,
-    fontSize: 32,
-    fontWeight: '900',
-    lineHeight: 38,
-    marginTop: 6,
-  },
-  note: {
-    marginTop: 18,
-    paddingHorizontal: 20,
-    paddingVertical: 18,
-    borderRadius: Radius.lg,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    gap: 10,
-  },
-  noteText: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
-  signature: { ...Rounded, color: Colors.text, fontSize: 17, fontWeight: '800' },
-  footer: { paddingHorizontal: 24, paddingBottom: 8, gap: 12 },
-  fine: { color: Colors.textMuted, fontSize: 13, lineHeight: 18, textAlign: 'center' },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: colors.bg },
+    body: { paddingHorizontal: 24, paddingBottom: 16 },
+    bleed: { marginHorizontal: -24, marginBottom: 4, alignItems: 'center' },
+    brand: {
+      ...Rounded,
+      textAlign: 'center',
+      color: Night.text,
+      fontSize: 14,
+      fontWeight: '800',
+      letterSpacing: 1.4,
+      textTransform: 'uppercase',
+    },
+    title: {
+      ...Rounded,
+      textAlign: 'center',
+      color: Night.text,
+      fontSize: 32,
+      fontWeight: '900',
+      lineHeight: 38,
+      marginTop: 6,
+    },
+    note: {
+      marginTop: 18,
+      paddingHorizontal: 20,
+      paddingVertical: 18,
+      borderRadius: Radius.lg,
+      gap: 10,
+    },
+    noteText: { color: colors.textMuted, fontSize: 16, lineHeight: 23 },
+    signature: { ...Rounded, color: colors.text, fontSize: 17, fontWeight: '800' },
+    footer: { paddingHorizontal: 24, paddingBottom: 8, gap: 12 },
+    fine: { color: colors.textMuted, fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  })

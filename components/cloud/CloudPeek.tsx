@@ -7,7 +7,9 @@
  *
  * Reduce Motion: it is simply there, no rise and no wiggle.
  */
-import { Colors, Rounded } from '@/constants/Colors'
+import { Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useStyles } from '@/hooks/useColors'
 import React, { useCallback, useEffect, useRef } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import Animated, {
@@ -34,6 +36,7 @@ const SIDE = 16
 const UP = { stiffness: 140, damping: 13, mass: 1 }
 
 export function CloudPeek({ mood = 'calm', line }: { mood?: CloudMood; line: string }) {
+  const styles = useStyles(makeStyles)
   const still = useReducedMotion()
   const cloud = useRef<CloudBuddyHandle>(null)
   const rise = useSharedValue(still ? 1 : 0)
@@ -75,27 +78,28 @@ export function CloudPeek({ mood = 'calm', line }: { mood?: CloudMood; line: str
   )
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  line: {
-    ...Rounded,
-    flex: 1,
-    color: Colors.text,
-    fontSize: 17,
-    fontWeight: '700',
-    lineHeight: 23,
-    paddingBottom: 14,
-  },
-  // Clips the cloud at the card's top edge, so it reads as behind the card.
-  window: {
-    width: SIZE + 2 * SIDE,
-    height: SHOWN + HEADROOM,
-    marginTop: -HEADROOM,
-    marginLeft: -SIDE,
-    // Clear of the card's rounded corner: the cloud stands behind a straight edge.
-    marginRight: 30 - SIDE,
-    paddingTop: HEADROOM,
-    paddingHorizontal: SIDE,
-    overflow: 'hidden',
-  },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+    line: {
+      ...Rounded,
+      flex: 1,
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: '700',
+      lineHeight: 23,
+      paddingBottom: 14,
+    },
+    // Clips the cloud at the card's top edge, so it reads as behind the card.
+    window: {
+      width: SIZE + 2 * SIDE,
+      height: SHOWN + HEADROOM,
+      marginTop: -HEADROOM,
+      marginLeft: -SIDE,
+      // Clear of the card's rounded corner: the cloud stands behind a straight edge.
+      marginRight: 30 - SIDE,
+      paddingTop: HEADROOM,
+      paddingHorizontal: SIDE,
+      overflow: 'hidden',
+    },
+  })

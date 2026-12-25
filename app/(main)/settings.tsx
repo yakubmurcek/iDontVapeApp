@@ -11,7 +11,9 @@ import { Card } from '@/components/ui/Card'
 import { Fold } from '@/components/ui/Fold'
 import { Chip } from '@/components/ui/Chip'
 import { MonthCalendar } from '@/components/ui/MonthCalendar'
-import { Colors, Radius, TABULAR, Rounded } from '@/constants/Colors'
+import { Radius, TABULAR, Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import {
   MANAGE_SUBSCRIPTIONS_URL,
   PRIVACY_POLICY_URL,
@@ -59,9 +61,10 @@ import { planPrompt } from '@/utils/plans'
 
 const REMINDER_TIMES = ['18:00', '19:00', '20:00', '21:00', '22:00']
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'CZK', 'PLN']
-const SWITCH_TRACK = { true: Colors.accent, false: 'rgba(255, 255, 255, 0.15)' }
 
 export default function SettingsScreen() {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const user = useUserStore()
   const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled)
@@ -176,7 +179,7 @@ export default function SettingsScreen() {
               returnKeyType="done"
               submitBehavior="blurAndSubmit"
               placeholder="Shown first when a craving hits"
-              placeholderTextColor={Colors.textFaint}
+              placeholderTextColor={colors.textFaint}
               style={[styles.input, styles.multi]}
               accessibilityLabel="Your reason"
               onEndEditing={() => void syncNotifications()}
@@ -220,7 +223,7 @@ export default function SettingsScreen() {
                 >
                   <Minus
                     size={18}
-                    color={Colors.text}
+                    color={colors.text}
                   />
                 </StepButton>
                 <Text style={[styles.date, TABULAR]}>
@@ -237,7 +240,7 @@ export default function SettingsScreen() {
                 >
                   <Plus
                     size={18}
-                    color={Colors.text}
+                    color={colors.text}
                   />
                 </StepButton>
               </View>
@@ -265,7 +268,7 @@ export default function SettingsScreen() {
                   keyboardType="decimal-pad"
                   returnKeyType="done"
                   placeholder="0"
-                  placeholderTextColor={Colors.textFaint}
+                  placeholderTextColor={colors.textFaint}
                   style={[styles.input, styles.inRow, styles.flex, TABULAR]}
                   accessibilityLabel="Weekly spend"
                 />
@@ -391,7 +394,7 @@ export default function SettingsScreen() {
           <Switch
             value={notificationsEnabled}
             onValueChange={(v) => void toggleNotifications(v)}
-            trackColor={SWITCH_TRACK}
+            trackColor={{ true: colors.accent, false: colors.track }}
             thumbColor="#fff"
             accessibilityLabel="Notifications"
           />
@@ -484,7 +487,7 @@ export default function SettingsScreen() {
           <Switch
             value={analyticsConsent === 'granted'}
             onValueChange={(v) => setAnalyticsConsent(v ? 'granted' : 'denied')}
-            trackColor={SWITCH_TRACK}
+            trackColor={{ true: colors.accent, false: colors.track }}
             thumbColor="#fff"
             accessibilityLabel="Anonymous analytics and crash reports"
           />
@@ -529,6 +532,7 @@ function StepButton({
   disabled?: boolean
   children: React.ReactNode
 }) {
+  const styles = useStyles(makeStyles)
   return (
     <Pressable
       onPress={onPress}
@@ -548,6 +552,7 @@ function StepButton({
  * change the action. Triggers without a plan show "Add a plan".
  */
 function PlanRows({ ids }: { ids: CravingTrigger[] }) {
+  const styles = useStyles(makeStyles)
   const plans = useUserStore((s) => s.plans)
   const setPlan = useUserStore((s) => s.setPlan)
 
@@ -597,6 +602,8 @@ function PlanRows({ ids }: { ids: CravingTrigger[] }) {
 }
 
 function LinkRow({ title, onPress, last }: { title: string; onPress: () => void; last?: boolean }) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   return (
     <Pressable
       onPress={onPress}
@@ -611,75 +618,78 @@ function LinkRow({ title, onPress, last }: { title: string; onPress: () => void;
       <Text style={[styles.linkText, styles.flex]}>{title}</Text>
       <ChevronRight
         size={18}
-        color={Colors.textFaint}
+        color={colors.textFaint}
       />
     </Pressable>
   )
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  card: { marginTop: 16 },
-  // Its last row brings its own space below.
-  cardOfRows: { paddingBottom: 6 },
-  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  stepButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.surfaceRaised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: { opacity: 0.35 },
-  date: { ...Rounded, color: Colors.text, fontSize: 18, fontWeight: '800' },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.surfaceRaised,
-    borderRadius: Radius.md,
-    paddingRight: 14,
-  },
-  input: {
-    color: Colors.text,
-    fontSize: 16,
-    backgroundColor: Colors.surfaceRaised,
-    borderRadius: Radius.md,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  /** Inside inputRow, which already draws the field's background. */
-  inRow: { backgroundColor: 'transparent' },
-  multi: { minHeight: 72, textAlignVertical: 'top' },
-  code: { color: Colors.textMuted, fontSize: 15, fontWeight: '600' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  afterInput: { marginTop: 12 },
-  /** Two per row; flexGrow lets the pair fill the card exactly. */
-  half: { flexBasis: '40%', flexGrow: 1 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowTitle: { color: Colors.text, fontSize: 16, fontWeight: '500' },
-  hint: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 3 },
-  linkRow: { paddingVertical: 14 },
-  inRowCenter: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  hero: { alignItems: 'center', marginTop: 4, marginBottom: 8 },
-  reason: { alignItems: 'center', paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6 },
-  quote: {
-    ...Rounded,
-    color: Colors.text,
-    fontSize: 22,
-    lineHeight: 29,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  quoteLong: { fontSize: 17, lineHeight: 24, fontWeight: '700' },
-  reasonLabel: { color: Colors.textFaint, fontSize: 14, marginTop: 6 },
-  done: { ...Rounded, color: Colors.accent, fontSize: 16, fontWeight: '800' },
-  reasonField: { alignSelf: 'stretch', marginTop: 12 },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: Colors.border },
-  linkText: { color: Colors.text, fontSize: 16 },
-  planSet: { color: Colors.success, fontSize: 15, fontWeight: '700' },
-  disclaimer: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 20 },
-  reset: { alignSelf: 'flex-start', paddingVertical: 14, marginTop: 8 },
-  resetText: { color: Colors.danger, fontSize: 16, fontWeight: '500' },
-  version: { color: Colors.textFaint, fontSize: 12, marginTop: 12 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    card: { marginTop: 16 },
+    // Its last row brings its own space below.
+    cardOfRows: { paddingBottom: 6 },
+    stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    stepButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.surfaceRaised,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    disabled: { opacity: 0.35 },
+    date: { ...Rounded, color: colors.text, fontSize: 18, fontWeight: '800' },
+    inputRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surfaceRaised,
+      borderRadius: Radius.md,
+      paddingRight: 14,
+    },
+    input: {
+      // In a browser an unpositioned field would sit under the glass.
+      position: 'relative',
+      color: colors.text,
+      fontSize: 16,
+      backgroundColor: colors.surfaceRaised,
+      borderRadius: Radius.md,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+    },
+    /** Inside inputRow, which already draws the field's background. */
+    inRow: { backgroundColor: 'transparent' },
+    multi: { minHeight: 72, textAlignVertical: 'top' },
+    code: { color: colors.textMuted, fontSize: 15, fontWeight: '600' },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    afterInput: { marginTop: 12 },
+    /** Two per row; flexGrow lets the pair fill the card exactly. */
+    half: { flexBasis: '40%', flexGrow: 1 },
+    switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    rowTitle: { color: colors.text, fontSize: 16, fontWeight: '500' },
+    hint: { color: colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 3 },
+    linkRow: { paddingVertical: 14 },
+    inRowCenter: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    hero: { alignItems: 'center', marginTop: 4, marginBottom: 8 },
+    reason: { alignItems: 'center', paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6 },
+    quote: {
+      ...Rounded,
+      color: colors.text,
+      fontSize: 22,
+      lineHeight: 29,
+      fontWeight: '800',
+      textAlign: 'center',
+    },
+    quoteLong: { fontSize: 17, lineHeight: 24, fontWeight: '700' },
+    reasonLabel: { color: colors.textFaint, fontSize: 14, marginTop: 6 },
+    done: { ...Rounded, color: colors.accent, fontSize: 16, fontWeight: '800' },
+    reasonField: { alignSelf: 'stretch', marginTop: 12 },
+    rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
+    linkText: { color: colors.text, fontSize: 16 },
+    planSet: { color: colors.success, fontSize: 15, fontWeight: '700' },
+    disclaimer: { color: colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 20 },
+    reset: { alignSelf: 'flex-start', paddingVertical: 14, marginTop: 8 },
+    resetText: { color: colors.danger, fontSize: 16, fontWeight: '500' },
+    version: { color: colors.textFaint, fontSize: 12, marginTop: 12 },
+  })

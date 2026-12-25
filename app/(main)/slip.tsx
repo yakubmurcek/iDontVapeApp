@@ -16,12 +16,15 @@
  * The cloud stays with them: a gentle face while they log it, a happy wiggle
  * when they pick a plan, a proud hop when they commit to tomorrow.
  */
+import { glassRim } from '@/components/ui/Glass'
 import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { OrbStrip, OrbTile } from '@/components/ui/OrbTile'
-import { Colors, Radius, Rounded, TABULAR } from '@/constants/Colors'
+import { Radius, Rounded, TABULAR } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
 import { useQuit } from '@/hooks/useQuit'
 import {
@@ -49,6 +52,8 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 
 export default function Slip() {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const quit = useQuit()
   const recordSlip = useUserStore((s) => s.recordSlip)
@@ -244,7 +249,7 @@ export default function Slip() {
           ) : null}
         </View>
         <View style={[styles.box, styles.restart]}>
-          <Text style={[styles.boxLabel, { color: Colors.warm }]}>Restarts</Text>
+          <Text style={[styles.boxLabel, { color: colors.warm }]}>Restarts</Text>
           <Text style={[styles.boxValue, TABULAR]}>Current run</Text>
           <Text style={styles.boxSub}>back to day 1</Text>
         </View>
@@ -271,7 +276,7 @@ export default function Slip() {
           value={note}
           onChangeText={setNote}
           placeholder="e.g. Friday drinks, someone offered"
-          placeholderTextColor={Colors.textFaint}
+          placeholderTextColor={colors.textFaint}
           maxLength={140}
           returnKeyType="done"
           style={styles.input}
@@ -282,40 +287,41 @@ export default function Slip() {
   )
 }
 
-const styles = StyleSheet.create({
-  leadTitle: { ...Rounded, color: Colors.text, fontSize: 18, fontWeight: '800', marginBottom: 4 },
-  lead: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
-  hello: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  flex: { flex: 1 },
-  cloud: { alignSelf: 'center', marginBottom: 8 },
-  compare: { flexDirection: 'row', gap: 12, marginTop: 20 },
-  box: { flex: 1, borderRadius: Radius.lg, padding: 16 },
-  keep: { backgroundColor: 'rgba(142, 240, 200, 0.12)' },
-  restart: { backgroundColor: Colors.warmDim },
-  boxLabel: {
-    color: Colors.success,
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  boxValue: { ...Rounded, color: Colors.text, fontSize: 21, fontWeight: '900' },
-  boxSub: { color: Colors.textMuted, fontSize: 13, marginTop: 2 },
-  gap: { marginTop: 12 },
-  q: {
-    ...Rounded,
-    color: Colors.text,
-    fontSize: 17,
-    fontWeight: '800',
-    marginTop: 28,
-    marginBottom: 12,
-  },
-  card: { marginTop: 24 },
-  input: { color: Colors.text, fontSize: 16, paddingVertical: 4 },
-  done: { paddingTop: 24, gap: 8 },
-  hint: { color: Colors.textFaint, fontSize: 14, lineHeight: 20, marginTop: 18 },
-  write: { minHeight: 44, justifyContent: 'center', marginTop: 10 },
-  pressed: { opacity: 0.6 },
-  writeText: { color: Colors.textMuted, fontSize: 15, textDecorationLine: 'underline' },
-  doneTitle: { ...Rounded, color: Colors.text, fontSize: 24, fontWeight: '900' },
-  doneText: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    leadTitle: { ...Rounded, color: colors.text, fontSize: 18, fontWeight: '800', marginBottom: 4 },
+    lead: { color: colors.textMuted, fontSize: 16, lineHeight: 23 },
+    hello: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+    flex: { flex: 1 },
+    cloud: { alignSelf: 'center', marginBottom: 8 },
+    compare: { flexDirection: 'row', gap: 12, marginTop: 20 },
+    box: { flex: 1, borderRadius: Radius.lg, padding: 16 },
+    keep: { backgroundColor: colors.mintDim, ...glassRim(colors.dark) },
+    restart: { backgroundColor: colors.warmDim, ...glassRim(colors.dark) },
+    boxLabel: {
+      color: colors.success,
+      fontSize: 14,
+      fontWeight: '700',
+      marginBottom: 8,
+    },
+    boxValue: { ...Rounded, color: colors.text, fontSize: 21, fontWeight: '900' },
+    boxSub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
+    gap: { marginTop: 12 },
+    q: {
+      ...Rounded,
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: '800',
+      marginTop: 28,
+      marginBottom: 12,
+    },
+    card: { marginTop: 24 },
+    input: { position: 'relative', color: colors.text, fontSize: 16, paddingVertical: 4 },
+    done: { paddingTop: 24, gap: 8 },
+    hint: { color: colors.textFaint, fontSize: 14, lineHeight: 20, marginTop: 18 },
+    write: { minHeight: 44, justifyContent: 'center', marginTop: 10 },
+    pressed: { opacity: 0.6 },
+    writeText: { color: colors.textMuted, fontSize: 15, textDecorationLine: 'underline' },
+    doneTitle: { ...Rounded, color: colors.text, fontSize: 24, fontWeight: '900' },
+    doneText: { color: colors.textMuted, fontSize: 16, lineHeight: 23 },
+  })

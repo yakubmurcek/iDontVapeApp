@@ -1,74 +1,49 @@
 /**
- * The sky every screen sits on, with three soft glows so it has a little colour
- * without turning loud. It follows the light outside (hooks/useDaylight.ts):
- * blue by day, warm at dawn and dusk, and really dark at night. Render it first
- * inside a screen's root view; it fills the view and ignores touches.
+ * The air every screen sits in: a bright sky full of drifting cloud by day, warm
+ * at dawn and dusk, dark at night (hooks/useDaylight.ts). Render it first inside
+ * a screen's root view; it fills the view and ignores touches.
  */
-import { SKIES } from '@/constants/Skies'
+import { AIR } from '@/constants/Air'
 import { useDaylight } from '@/hooks/useDaylight'
-import type { Light } from '@/utils/daylight'
 import { LinearGradient } from 'expo-linear-gradient'
-import React from 'react'
-import { StyleSheet, View } from 'react-native'
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg'
+import React, { memo } from 'react'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
+import type { SharedValue } from 'react-native-reanimated'
 
-/** Low on the left, high on the right, at the foot. */
-const PLACES = [
-  { cx: 8, cy: 118, rx: 70, ry: 48 },
-  { cx: 96, cy: 40, rx: 62, ry: 46 },
-  { cx: 80, cy: 182, rx: 60, ry: 36 },
-]
+import { Cloudscape } from './Cloudscape'
 
-/** `light`: always this one, for a picture that must not change with the hour. */
-export function Sky({ light }: { light?: Light }) {
-  const now = useDaylight()
-  const shown = light ?? now
-  const c = SKIES[shown]
+/** Kept as it is while its screen counts seconds. */
+export const Sky = memo(function Sky({
+  open = false,
+  scrollY,
+  active = true,
+}: {
+  /** Under the open sky, with a scene at the top, instead of inside the cloud. */
+  open?: boolean
+  /** The banks slide a little with the list over them. */
+  scrollY?: SharedValue<number>
+  active?: boolean
+}) {
+  const air = AIR[useDaylight()]
+  const { width, height } = useWindowDimensions()
   return (
     <View
       style={StyleSheet.absoluteFill}
       pointerEvents="none"
     >
       <LinearGradient
-        colors={[c.top, c.sky, c.low, c.ground, c.bottom]}
-        locations={[0, 0.22, 0.42, 0.62, 1]}
+        colors={open ? air.open : air.inside}
+        locations={open ? [0, 0.2, 0.52, 1] : [0, 0.3, 0.65, 1]}
         style={StyleSheet.absoluteFill}
       />
-      <Svg
-        style={StyleSheet.absoluteFill}
-        viewBox="0 0 100 200"
-        preserveAspectRatio="none"
-      >
-        <Defs>
-          {c.glows.map((g, i) => (
-            <RadialGradient
-              key={i}
-              id={`${shown}Glow${i}`}
-              cx="50%"
-              cy="50%"
-              r="50%"
-            >
-              <Stop
-                offset="0"
-                stopColor={g.color}
-                stopOpacity={g.opacity}
-              />
-              <Stop
-                offset="1"
-                stopColor={g.color}
-                stopOpacity={0}
-              />
-            </RadialGradient>
-          ))}
-        </Defs>
-        {PLACES.map((p, i) => (
-          <Ellipse
-            key={i}
-            {...p}
-            fill={`url(#${shown}Glow${i})`}
-          />
-        ))}
-      </Svg>
+      <Cloudscape
+        width={width}
+        height={height}
+        scrollY={scrollY}
+        opacity={air.clouds}
+        low={open}
+        active={active}
+      />
     </View>
   )
-}
+})

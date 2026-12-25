@@ -9,11 +9,13 @@
  * duplicating it here.
  */
 
-import { Colors } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useStyles } from '@/hooks/useColors'
 import { Redirect } from 'expo-router'
 import { StyleSheet, Text, View } from 'react-native'
 
 export default function NotFound() {
+  const styles = useStyles(makeStyles)
   return (
     <>
       <View style={styles.container}>
@@ -24,15 +26,16 @@ export default function NotFound() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  text: {
-    fontSize: 16,
-    color: Colors.textMuted,
-  },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.bg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    text: {
+      fontSize: 16,
+      color: colors.textMuted,
+    },
+  })

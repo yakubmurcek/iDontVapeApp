@@ -24,7 +24,8 @@ import * as Notifications from 'expo-notifications'
 import { Href, Stack, useRouter, usePathname, useNavigationContainerRef } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useRef } from 'react'
-import { AppState, AppStateStatus, StyleSheet, View } from 'react-native'
+import { useDaylight } from '@/hooks/useDaylight'
+import { Appearance, AppState, AppStateStatus, Platform, StyleSheet, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import 'react-native-reanimated'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -172,6 +173,12 @@ function RootLayout() {
       unsubSubscription()
     }
   }, [router])
+
+  // Keyboards, alerts and pickers match the glass they come up over.
+  const light = useDaylight()
+  useEffect(() => {
+    if (Platform.OS === 'ios') Appearance.setColorScheme(light === 'night' ? 'dark' : 'light')
+  }, [light])
 
   return (
     <SafeAreaProvider>

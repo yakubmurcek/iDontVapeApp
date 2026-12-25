@@ -5,7 +5,9 @@
  */
 import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { SourceLink } from '@/components/today/StageCard'
-import { Colors, Night, Rounded } from '@/constants/Colors'
+import { Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import { TIMELINE, formatStageTime } from '@/constants/timeline'
 import { useQuit } from '@/hooks/useQuit'
 import { MS_PER_HOUR } from '@/utils/quit'
@@ -15,6 +17,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 
 export default function StageSheetScreen() {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const { id } = useLocalSearchParams<{ id?: string }>()
   const quit = useQuit()
   const stage = TIMELINE.find((s) => s.id === id)
@@ -36,7 +40,7 @@ export default function StageSheetScreen() {
       <Animated.View entering={FadeInDown.duration(380).delay(80)}>
         <View style={styles.head}>
           <View style={[styles.pill, reached ? styles.pillReached : styles.pillAhead]}>
-            <Text style={[styles.pillText, { color: reached ? Colors.success : Night.pink }]}>
+            <Text style={[styles.pillText, { color: reached ? colors.success : colors.pink }]}>
               {label}
             </Text>
           </View>
@@ -77,19 +81,20 @@ function StageCloud({ reached }: { reached: boolean }) {
   )
 }
 
-const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  scroll: { flexGrow: 0 },
-  body: { paddingHorizontal: 24, paddingTop: 40, paddingBottom: 40 },
-  pill: {
-    flexShrink: 1,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-  },
-  pillReached: { backgroundColor: 'rgba(142, 240, 200, 0.14)' },
-  pillAhead: { backgroundColor: 'rgba(255, 179, 209, 0.14)' },
-  pillText: { ...Rounded, fontSize: 13, fontWeight: '800' },
-  title: { ...Rounded, color: Colors.text, fontSize: 28, fontWeight: '900', marginTop: 14 },
-  text: { color: Colors.textMuted, fontSize: 17, lineHeight: 26, marginTop: 10 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+    scroll: { flexGrow: 0 },
+    body: { paddingHorizontal: 24, paddingTop: 40, paddingBottom: 40 },
+    pill: {
+      flexShrink: 1,
+      borderRadius: 999,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+    },
+    pillReached: { backgroundColor: 'rgba(60, 210, 150, 0.2)' },
+    pillAhead: { backgroundColor: 'rgba(255, 140, 190, 0.2)' },
+    pillText: { ...Rounded, fontSize: 13, fontWeight: '800' },
+    title: { ...Rounded, color: colors.text, fontSize: 28, fontWeight: '900', marginTop: 14 },
+    text: { color: colors.textMuted, fontSize: 17, lineHeight: 26, marginTop: 10 },
+  })

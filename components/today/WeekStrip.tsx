@@ -2,7 +2,9 @@
  * The last seven days as dots: filled where the user checked in, today ringed.
  * Days are local calendar days (noon anchors), so DST never skips or repeats one.
  */
-import { Night, Rounded } from '@/constants/Colors'
+import { Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useStyles } from '@/hooks/useColors'
 import type { VapingLog } from '@/store/logsStore'
 import { WEEKDAY_LETTERS, checkInForDay, lastSevenDays } from '@/utils/checkins'
 import React from 'react'
@@ -11,6 +13,7 @@ import { StyleSheet, Text, View } from 'react-native'
 export { checkInsThisWeek } from '@/utils/checkins'
 
 export function WeekStrip({ logs, now }: { logs: VapingLog[]; now: Date }) {
+  const styles = useStyles(makeStyles)
   const days = lastSevenDays(now)
   // Read out by the parent button's label; the dots are only a picture.
   return (
@@ -40,22 +43,23 @@ export function WeekStrip({ logs, now }: { logs: VapingLog[]; now: Date }) {
   )
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 20,
-    paddingHorizontal: 6,
-  },
-  day: { alignItems: 'center', gap: 6 },
-  dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: Night.track,
-  },
-  dotDone: { backgroundColor: Night.mint },
-  dotToday: { borderWidth: 2, borderColor: Night.lilac, backgroundColor: 'transparent' },
-  letter: { ...Rounded, color: Night.textFaint, fontSize: 12, fontWeight: '700' },
-  letterToday: { color: Night.lilac },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: 20,
+      paddingHorizontal: 6,
+    },
+    day: { alignItems: 'center', gap: 6 },
+    dot: {
+      width: 12,
+      height: 12,
+      borderRadius: 6,
+      backgroundColor: colors.track,
+    },
+    dotDone: { backgroundColor: colors.fillMint },
+    dotToday: { borderWidth: 2, borderColor: colors.lilac, backgroundColor: 'transparent' },
+    letter: { ...Rounded, color: colors.textFaint, fontSize: 12, fontWeight: '700' },
+    letterToday: { color: colors.lilac },
+  })

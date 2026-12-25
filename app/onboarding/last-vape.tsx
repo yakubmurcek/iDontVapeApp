@@ -6,7 +6,8 @@ import { useOnboardingStore } from '@/store/onboardingStore'
 import { useRouter } from 'expo-router'
 import React, { useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Colors } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useStyles } from '@/hooks/useColors'
 
 const OPTIONS: { days: number; label: string }[] = [
   { days: 0, label: 'Just now' },
@@ -21,6 +22,7 @@ const OPTIONS: { days: number; label: string }[] = [
 const DATE = { day: 'numeric', month: 'short', year: 'numeric' } as const
 
 export default function LastVape() {
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const days = useOnboardingStore((s) => s.lastVapeDaysAgo)
   const setDays = useOnboardingStore((s) => s.setLastVapeDaysAgo)
@@ -75,7 +77,8 @@ export default function LastVape() {
   )
 }
 
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  hint: { color: Colors.textFaint, fontSize: 14, marginTop: 20 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    hint: { color: colors.textFaint, fontSize: 14, marginTop: 20 },
+  })

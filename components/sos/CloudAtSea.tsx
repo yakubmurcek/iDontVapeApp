@@ -14,8 +14,10 @@
  */
 import { CloudBuddy } from '@/components/cloud/CloudBuddy'
 import { Ring } from '@/components/today/Ring'
-import { Colors, Night, Rounded } from '@/constants/Colors'
-import { useSky } from '@/hooks/useDaylight'
+import { Night, Rounded } from '@/constants/Colors'
+import { AIR } from '@/constants/Air'
+import { useDaylight } from '@/hooks/useDaylight'
+import { useColors } from '@/hooks/useColors'
 import { mixHex, seaCalm } from '@/utils/sos'
 import {
   breathFill,
@@ -87,7 +89,8 @@ interface CloudAtSeaProps {
 
 export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaProps) {
   const still = useReducedMotion()
-  const sky = useSky()
+  const { deep } = AIR[useDaylight()]
+  const colors = useColors()
   const { width } = useWindowDimensions()
   const [inhaling, setInhaling] = useState(false)
 
@@ -332,12 +335,12 @@ export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaP
           length={Math.round(width * 1.1)}
           amp={amp * 0.55}
           seconds={7.5}
-          top={sky.deep}
+          top={deep}
         />
       </Water>
 
       <Text
-        style={styles.label}
+        style={[styles.label, { color: colors.text }]}
         // One steady line: announcing every turn would talk over everything else.
         accessibilityLabel="Breathe in for 4 seconds, and out for 6."
       >
@@ -656,5 +659,5 @@ const styles = StyleSheet.create({
   foam: { marginTop: -16 },
   ring: { position: 'absolute' },
   drop: { position: 'absolute', backgroundColor: '#FFE3F0' },
-  label: { ...Rounded, color: Colors.text, fontSize: 22, fontWeight: '900', marginTop: 24 },
+  label: { ...Rounded, fontSize: 22, fontWeight: '900', marginTop: 24 },
 })

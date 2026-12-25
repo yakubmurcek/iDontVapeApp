@@ -7,11 +7,14 @@
  * an answer is picked). It reacts to the tap, never to the answer itself:
  * no face judges how much someone vaped or spent.
  */
+import { StatusBar } from 'expo-status-bar'
 import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import type { CloudMood } from '@/components/cloud/faceShapes'
 import { Button } from '@/components/ui/Button'
 import { Sky } from '@/components/ui/Sky'
-import { Colors, Radius, Rounded } from '@/constants/Colors'
+import { Radius, Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import { ONBOARDING_STEPS, type OnboardingStep } from '@/store/onboardingStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { useRouter } from 'expo-router'
@@ -81,6 +84,8 @@ export function StepScreen({
   cloudMood = 'calm',
   hideCloud = false,
 }: StepScreenProps) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   // Earlier steps stay mounted under this one: their clouds rest.
   // Large accessibility text: the cloud goes above the question, so the
@@ -99,6 +104,7 @@ export function StepScreen({
       style={styles.safe}
       edges={['top', 'bottom']}
     >
+      <StatusBar style={colors.dark ? 'light' : 'dark'} />
       <Sky />
       <KeyboardAvoidingView
         style={styles.flex}
@@ -117,7 +123,7 @@ export function StepScreen({
             >
               <ChevronLeft
                 size={26}
-                color={Colors.textMuted}
+                color={colors.textMuted}
               />
             </Pressable>
           )}
@@ -199,31 +205,32 @@ export function StepScreen({
   )
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.bg },
-  flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    gap: 12,
-  },
-  back: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  track: {
-    flex: 1,
-    height: 8,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.surfaceRaised,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', backgroundColor: Colors.accent, borderRadius: Radius.pill },
-  body: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  titleStacked: { flexDirection: 'column-reverse', alignItems: 'flex-start' },
-  title: { ...Rounded, color: Colors.text, fontSize: 32, fontWeight: '800', lineHeight: 38 },
-  subtitle: { color: Colors.textMuted, fontSize: 16, lineHeight: 23, marginTop: 10 },
-  content: { marginTop: 28 },
-  footer: { paddingHorizontal: 24, paddingBottom: 8, gap: 4 },
-  hidden: { opacity: 0 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: colors.bg },
+    flex: { flex: 1 },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 12,
+      paddingTop: 8,
+      gap: 12,
+    },
+    back: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+    track: {
+      flex: 1,
+      height: 8,
+      borderRadius: Radius.pill,
+      backgroundColor: colors.track,
+      overflow: 'hidden',
+    },
+    fill: { height: '100%', backgroundColor: colors.accent, borderRadius: Radius.pill },
+    body: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24 },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    titleStacked: { flexDirection: 'column-reverse', alignItems: 'flex-start' },
+    title: { ...Rounded, color: colors.text, fontSize: 32, fontWeight: '800', lineHeight: 38 },
+    subtitle: { color: colors.textMuted, fontSize: 16, lineHeight: 23, marginTop: 10 },
+    content: { marginTop: 28 },
+    footer: { paddingHorizontal: 24, paddingBottom: 8, gap: 4 },
+    hidden: { opacity: 0 },
+  })

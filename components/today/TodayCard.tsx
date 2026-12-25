@@ -14,9 +14,12 @@
  * `disabled` (the gate's lock) turns every control off, so nothing here can
  * route around the wall.
  */
+import { Glass } from '@/components/ui/Glass'
 import { WeekStrip } from '@/components/today/WeekStrip'
 import { PressableScale } from '@/components/ui/PressableScale'
-import { Colors, Night, Radius, Rounded } from '@/constants/Colors'
+import { Radius, Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import { stepForDay, type DailyStep } from '@/constants/steps'
 import { useLogsStore, type VapingLog, TACTIC_ACTION } from '@/store/logsStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
@@ -43,6 +46,8 @@ interface TodayCardProps {
 }
 
 export function TodayCard({ state, logs, now, disabled, style, onCommit }: TodayCardProps) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const saveCommit = useLogsStore((s) => s.saveCommit)
   const dayLabel = state.day ? `Day ${state.day}` : 'Today'
@@ -66,6 +71,7 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
 
   return (
     <View style={[styles.card, style]}>
+      <Glass radius={28} />
       <Animated.View
         key={state.kind}
         entering={FadeIn.duration(420)}
@@ -94,7 +100,7 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
             >
               <Flag
                 size={20}
-                color={Night.onLilac}
+                color={colors.onLilac}
                 strokeWidth={2.4}
               />
               <Text style={styles.primaryText}>I&apos;m in</Text>
@@ -108,7 +114,7 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
               <View style={styles.badge}>
                 <Check
                   size={13}
-                  color={Night.onLilac}
+                  color={colors.onLilac}
                   strokeWidth={3.2}
                 />
               </View>
@@ -146,7 +152,7 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
             >
               <Moon
                 size={18}
-                color={Night.lilac}
+                color={colors.lilac}
                 strokeWidth={2.4}
               />
               <Text style={styles.secondaryText}>Close the day</Text>
@@ -169,7 +175,7 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
               <View style={[styles.badge, styles.badgeDone]}>
                 <Check
                   size={13}
-                  color={Night.onLilac}
+                  color={colors.onLilac}
                   strokeWidth={3.2}
                 />
               </View>
@@ -195,6 +201,8 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
 }
 
 function StepBody({ step }: { step: DailyStep }) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   return (
     <>
       <Text
@@ -216,7 +224,7 @@ function StepBody({ step }: { step: DailyStep }) {
       >
         <ExternalLink
           size={13}
-          color={Night.textFaint}
+          color={colors.textFaint}
         />
         <Text
           style={styles.sourceText}
@@ -229,54 +237,54 @@ function StepBody({ step }: { step: DailyStep }) {
   )
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Night.glass,
-    borderRadius: 28,
-    padding: 20,
-  },
-  headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  badge: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: Night.lilac,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeDone: { backgroundColor: Night.mint },
-  label: {
-    ...Rounded,
-    color: Night.textFaint,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  title: { ...Rounded, color: Night.text, fontSize: 21, fontWeight: '800', marginTop: 8 },
-  text: { color: Night.textMuted, fontSize: 15, lineHeight: 22, marginTop: 6 },
-  plan: { color: Night.textMuted, fontSize: 15, lineHeight: 22, marginTop: 10 },
-  planStrong: { color: Night.mint, fontWeight: '700' },
-  source: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
-  sourceText: { color: Night.textFaint, fontSize: 13, flex: 1 },
-  primary: {
-    marginTop: 16,
-    minHeight: 52,
-    borderRadius: Radius.pill,
-    backgroundColor: Night.lilac,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  primaryText: { ...Rounded, color: Night.onLilac, fontSize: 18, fontWeight: '900' },
-  secondary: {
-    marginTop: 16,
-    minHeight: 48,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.accentDim,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  secondaryText: { ...Rounded, color: Night.lilac, fontSize: 17, fontWeight: '800' },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      borderRadius: 28,
+      padding: 20,
+    },
+    headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    badge: {
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      backgroundColor: colors.lilac,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    badgeDone: { backgroundColor: colors.mint },
+    label: {
+      ...Rounded,
+      color: colors.textFaint,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+    title: { ...Rounded, color: colors.text, fontSize: 21, fontWeight: '800', marginTop: 8 },
+    text: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 6 },
+    plan: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 10 },
+    planStrong: { color: colors.success, fontWeight: '700' },
+    source: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
+    sourceText: { color: colors.textFaint, fontSize: 13, flex: 1 },
+    primary: {
+      marginTop: 16,
+      minHeight: 52,
+      borderRadius: Radius.pill,
+      backgroundColor: colors.lilac,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    primaryText: { ...Rounded, color: colors.onLilac, fontSize: 18, fontWeight: '900' },
+    secondary: {
+      marginTop: 16,
+      minHeight: 48,
+      borderRadius: Radius.pill,
+      backgroundColor: colors.accentDim,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    secondaryText: { ...Rounded, color: colors.lilac, fontSize: 17, fontWeight: '800' },
+  })

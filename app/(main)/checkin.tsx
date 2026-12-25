@@ -15,7 +15,9 @@ import type { CloudMood } from '@/components/cloud/faceShapes'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { PickTile } from '@/components/checkin/PickTile'
-import { Colors, Night, Rounded } from '@/constants/Colors'
+import { Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import {
   CRAVING_BUCKETS,
   MOODS,
@@ -49,12 +51,13 @@ import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated'
 const CRAVING_DOTS: Record<CravingBucket, number> = { 0: 0, 1: 2, 2: 4, 3: 6 }
 
 /** Mood as weather, so it matches the cloud. */
-const MOOD_LOOK: Record<Mood, { icon: LucideIcon; color: string }> = {
-  1: { icon: CloudLightning, color: Night.cloudGrey },
-  2: { icon: CloudRain, color: Night.lilacStrong },
-  3: { icon: Cloud, color: Night.lilac },
-  4: { icon: CloudSun, color: Colors.success },
-  5: { icon: Sun, color: '#FFD98A' },
+type LookColor = 'cloudGrey' | 'accent' | 'success' | 'warm'
+const MOOD_LOOK: Record<Mood, { icon: LucideIcon; color: LookColor }> = {
+  1: { icon: CloudLightning, color: 'cloudGrey' },
+  2: { icon: CloudRain, color: 'accent' },
+  3: { icon: Cloud, color: 'accent' },
+  4: { icon: CloudSun, color: 'success' },
+  5: { icon: Sun, color: 'warm' },
 }
 
 /** How the cloud answers a pick: its face, one line, and how it moves. */
@@ -83,6 +86,7 @@ const MOOD_REACTION: Record<Mood, Reaction> = {
 const SLEEP_MS = 1500
 
 function Dots({ count, color }: { count: number; color: string }) {
+  const styles = useStyles(makeStyles)
   return (
     <View style={[styles.dots, { width: count === 4 ? 20 : 34 }]}>
       {Array.from({ length: count }, (_, i) => (
@@ -96,6 +100,8 @@ function Dots({ count, color }: { count: number; color: string }) {
 }
 
 export default function CheckIn() {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const existing = useLogsStore((s) => checkInForDay(s.logs, new Date()))
   const saveCheckIn = useLogsStore((s) => s.saveCheckIn)
@@ -249,7 +255,7 @@ export default function CheckIn() {
           <PickTile
             key={b.id}
             label={b.label}
-            color={b.id >= 2 ? Colors.warm : Colors.success}
+            color={b.id >= 2 ? colors.warm : colors.success}
             selected={cravings === b.id}
             onPress={() => {
               if (closing) return
@@ -260,14 +266,14 @@ export default function CheckIn() {
             {b.id === 0 ? (
               <Sparkles
                 size={26}
-                color={cravings === b.id ? Colors.success : Colors.textMuted}
+                color={cravings === b.id ? colors.success : colors.textMuted}
                 strokeWidth={2.2}
               />
             ) : (
               <Dots
                 count={CRAVING_DOTS[b.id]}
                 color={
-                  cravings === b.id ? (b.id >= 2 ? Colors.warm : Colors.success) : Colors.textMuted
+                  cravings === b.id ? (b.id >= 2 ? colors.warm : colors.success) : colors.textMuted
                 }
               />
             )}
@@ -287,7 +293,7 @@ export default function CheckIn() {
             <PickTile
               key={m.id}
               label={m.label}
-              color={look.color}
+              color={colors[look.color]}
               selected={mood === m.id}
               onPress={() => {
                 if (closing) return
@@ -297,7 +303,7 @@ export default function CheckIn() {
             >
               <Icon
                 size={30}
-                color={mood === m.id ? look.color : Colors.textMuted}
+                color={mood === m.id ? colors[look.color] : colors.textMuted}
                 strokeWidth={2}
               />
             </PickTile>
@@ -342,36 +348,37 @@ function AskCloud() {
   )
 }
 
-const styles = StyleSheet.create({
-  cloud: { alignItems: 'center', marginTop: 4 },
-  say: {
-    ...Rounded,
-    color: Colors.text,
-    fontSize: 17,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginTop: 10,
-  },
-  q: {
-    ...Rounded,
-    color: Colors.text,
-    fontSize: 17,
-    fontWeight: '800',
-    marginTop: 18,
-    marginBottom: 12,
-  },
-  row: { flexDirection: 'row', gap: 8 },
-  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, justifyContent: 'center' },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  note: { color: Colors.textFaint, fontSize: 14, lineHeight: 20, marginTop: 32 },
-  link: { color: Colors.warm, textDecorationLine: 'underline' },
-  ask: { alignItems: 'center', paddingTop: 40, gap: 14 },
-  askTitle: {
-    ...Rounded,
-    color: Colors.text,
-    fontSize: 24,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  askText: { color: Colors.textMuted, fontSize: 16, lineHeight: 23, textAlign: 'center' },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    cloud: { alignItems: 'center', marginTop: 4 },
+    say: {
+      ...Rounded,
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: '700',
+      textAlign: 'center',
+      marginTop: 10,
+    },
+    q: {
+      ...Rounded,
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: '800',
+      marginTop: 18,
+      marginBottom: 12,
+    },
+    row: { flexDirection: 'row', gap: 8 },
+    dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, justifyContent: 'center' },
+    dot: { width: 8, height: 8, borderRadius: 4 },
+    note: { color: colors.textFaint, fontSize: 14, lineHeight: 20, marginTop: 32 },
+    link: { color: colors.warm, textDecorationLine: 'underline' },
+    ask: { alignItems: 'center', paddingTop: 40, gap: 14 },
+    askTitle: {
+      ...Rounded,
+      color: colors.text,
+      fontSize: 24,
+      fontWeight: '900',
+      textAlign: 'center',
+    },
+    askText: { color: colors.textMuted, fontSize: 16, lineHeight: 23, textAlign: 'center' },
+  })

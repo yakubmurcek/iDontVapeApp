@@ -6,9 +6,12 @@ import { useEffect, useState } from 'react'
 import { Redirect } from 'expo-router'
 import { View, ActivityIndicator, StyleSheet } from 'react-native'
 import { useUserStore } from '@/store/userStore'
-import { Colors } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 
 export default function Index() {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const [isHydrated, setIsHydrated] = useState(false)
   const hasCompletedOnboarding = useUserStore((state) => state.hasCompletedOnboarding)
 
@@ -32,7 +35,7 @@ export default function Index() {
       <View style={styles.container}>
         <ActivityIndicator
           size="large"
-          color={Colors.accent}
+          color={colors.accent}
         />
       </View>
     )
@@ -46,11 +49,12 @@ export default function Index() {
   return <Redirect href="/onboarding" />
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.bg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  })

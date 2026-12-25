@@ -6,7 +6,7 @@ import { formatHourRange } from '@/utils/format'
 import { useRouter } from 'expo-router'
 import React, { useRef } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Colors } from '@/constants/Colors'
+import { useColors } from '@/hooks/useColors'
 import {
   Moon,
   Shuffle,
@@ -27,10 +27,11 @@ const WINDOW_ICON: Record<string, LucideIcon> = {
 }
 
 function WindowIcon({ icon: Icon, on }: { icon: LucideIcon; on: boolean }) {
+  const colors = useColors()
   return (
     <Icon
       size={20}
-      color={on ? Colors.accent : Colors.textMuted}
+      color={on ? colors.accent : colors.textMuted}
       strokeWidth={2.2}
     />
   )

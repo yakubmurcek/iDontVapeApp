@@ -7,7 +7,7 @@
  * the wall celebrates for CELEBRATION_MS, then fades out onto the sky.
  */
 import { Paywall } from '@/components/paywall/Paywall'
-import { Sky } from '@/components/ui/Sky'
+import { NightSky } from '@/components/ui/NightSky'
 import { useSubscriptionStore } from '@/store/subscriptionStore'
 import { CELEBRATION_MS } from '@/utils/paywallGate'
 import { PRODUCT_IDS, type Plan } from '@/utils/purchases'
@@ -51,10 +51,10 @@ export default function DevPaywall() {
     return useSubscriptionStore.subscribe(seed)
   }, [state])
   if (!__DEV__) return <Redirect href="/" />
-  if (!seeded) return <Sky />
+  if (!seeded) return <NightSky />
   return (
     <>
-      <Sky />
+      <NightSky />
       {phase === 'gone' ? null : <Paywall celebrating={phase === 'celebrating'} />}
     </>
   )

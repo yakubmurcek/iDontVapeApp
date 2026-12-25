@@ -10,7 +10,7 @@
  */
 import { CloudFace } from '@/components/cloud/CloudFace'
 import { BRAND } from '@/constants/brand'
-import { Sky } from '@/components/ui/Sky'
+import { NightSky } from '@/components/ui/NightSky'
 import { Colors, Night, Rounded } from '@/constants/Colors'
 import React, { forwardRef } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
@@ -31,7 +31,7 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
       collapsable={false}
       style={styles.card}
     >
-      <Sky light="dusk" />
+      <NightSky light="dusk" />
       <Text style={styles.brand}>{BRAND.wordmark}</Text>
       <View style={styles.headline}>
         <Text style={styles.kicker}>I haven&apos;t vaped in</Text>

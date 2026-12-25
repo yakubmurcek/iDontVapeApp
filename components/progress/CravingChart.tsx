@@ -3,7 +3,9 @@
  * scale (none, 1-2, 3-5, 6+), today's letter lit. A day without a check-in
  * shows a faint dot, explained under the chart when there is one.
  */
-import { Colors, Rounded } from '@/constants/Colors'
+import { Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import { CRAVING_BUCKETS } from '@/store/logsStore'
 import type { CravingDay } from '@/utils/checkins'
 import React from 'react'
@@ -16,6 +18,8 @@ const AXIS_WIDTH = 38
 const STEP = HEIGHT / (CRAVING_BUCKETS.length - 1)
 
 export function CravingChart({ days }: { days: CravingDay[] }) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const summary = days
     .map((d) =>
       d.bucket === null ? null : `${d.dateKey}: ${CRAVING_BUCKETS[d.bucket].label} cravings`,
@@ -58,7 +62,7 @@ export function CravingChart({ days }: { days: CravingDay[] }) {
                     styles.bar,
                     {
                       height: Math.max(6, d.bucket * STEP),
-                      backgroundColor: d.bucket >= 2 ? Colors.warm : Colors.success,
+                      backgroundColor: d.bucket >= 2 ? colors.fillPeach : colors.fillMint,
                     },
                   ]}
                 />
@@ -88,42 +92,49 @@ export function CravingChart({ days }: { days: CravingDay[] }) {
   )
 }
 
-const styles = StyleSheet.create({
-  plot: { height: HEIGHT + TOP },
-  line: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    height: 16,
-    marginBottom: -8,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  axis: { ...Rounded, width: AXIS_WIDTH, color: Colors.textFaint, fontSize: 12, fontWeight: '600' },
-  rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: Colors.border },
-  bars: {
-    position: 'absolute',
-    left: AXIS_WIDTH,
-    right: 0,
-    bottom: 0,
-    height: HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 4,
-  },
-  col: { flex: 1, alignItems: 'center' },
-  bar: { width: '70%', borderRadius: 8 },
-  dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: Colors.textFaint,
-    marginBottom: 6,
-  },
-  days: { flexDirection: 'row', gap: 4, marginLeft: AXIS_WIDTH, marginTop: 10 },
-  day: { flex: 1, color: Colors.textFaint, fontSize: 12, textAlign: 'center' },
-  today: { color: Colors.accent, fontWeight: '800' },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
-  legendDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: Colors.textFaint },
-  legendText: { color: Colors.textFaint, fontSize: 13 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    plot: { height: HEIGHT + TOP },
+    line: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      height: 16,
+      marginBottom: -8,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    axis: {
+      ...Rounded,
+      width: AXIS_WIDTH,
+      color: colors.textFaint,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+    bars: {
+      position: 'absolute',
+      left: AXIS_WIDTH,
+      right: 0,
+      bottom: 0,
+      height: HEIGHT,
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      gap: 4,
+    },
+    col: { flex: 1, alignItems: 'center' },
+    bar: { width: '70%', borderRadius: 8 },
+    dot: {
+      width: 5,
+      height: 5,
+      borderRadius: 3,
+      backgroundColor: colors.textFaint,
+      marginBottom: 6,
+    },
+    days: { flexDirection: 'row', gap: 4, marginLeft: AXIS_WIDTH, marginTop: 10 },
+    day: { flex: 1, color: colors.textFaint, fontSize: 12, textAlign: 'center' },
+    today: { color: colors.accent, fontWeight: '800' },
+    legend: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
+    legendDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.textFaint },
+    legendText: { color: colors.textFaint, fontSize: 13 },
+  })
