@@ -13,22 +13,26 @@ import { useColors } from '@/hooks/useColors'
 import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import React from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Image, StyleSheet, View } from 'react-native'
 
 import { Glint } from './GlassLight'
+import { GlassSheen } from './GlassSheen'
 import { LIQUID_GLASS } from './nativeGlass'
+
+/** Fine frost in the glass, tiled. */
+const FROST = require('@/assets/images/frost.png')
 
 export type GlassKind = 'card' | 'control' | 'inset'
 
 const MILK = {
   bright: {
-    card: ['rgba(255,255,255,0.84)', 'rgba(255,255,255,0.58)', 'rgba(255,255,255,0.74)'],
-    control: ['rgba(255,255,255,0.86)', 'rgba(255,255,255,0.52)', 'rgba(255,255,255,0.72)'],
-    inset: ['rgba(255,255,255,0.72)', 'rgba(255,255,255,0.34)', 'rgba(255,255,255,0.52)'],
+    card: ['rgba(255,255,255,0.42)', 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0.3)'],
+    control: ['rgba(255,255,255,0.46)', 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0.32)'],
+    inset: ['rgba(255,255,255,0.5)', 'rgba(255,255,255,0.24)', 'rgba(255,255,255,0.36)'],
   },
   dark: {
-    card: ['rgba(190,202,255,0.18)', 'rgba(150,166,240,0.08)', 'rgba(180,192,255,0.14)'],
-    control: ['rgba(200,210,255,0.22)', 'rgba(160,176,245,0.1)', 'rgba(190,202,255,0.17)'],
+    card: ['rgba(190,202,255,0.12)', 'rgba(150,166,240,0.05)', 'rgba(180,192,255,0.11)'],
+    control: ['rgba(200,210,255,0.12)', 'rgba(160,176,245,0.08)', 'rgba(190,202,255,0.12)'],
     inset: ['rgba(210,218,255,0.2)', 'rgba(190,200,255,0.08)', 'rgba(210,218,255,0.15)'],
   },
 } as const
@@ -48,7 +52,16 @@ const LIFT = {
   dark: '0 14px 30px -10px rgba(2,5,24,0.7)',
 } as const
 
-export function Glass({ radius, kind = 'card' }: { radius: number; kind?: GlassKind }) {
+export function Glass({
+  radius,
+  kind = 'card',
+  dense = false,
+}: {
+  radius: number
+  kind?: GlassKind
+  /** For a pane that lies on the deep sky by day. */
+  dense?: boolean
+}) {
   const { dark } = useColors()
   const tone = dark ? 'dark' : 'bright'
   const round = { borderRadius: radius }
@@ -81,24 +94,37 @@ export function Glass({ radius, kind = 'card' }: { radius: number; kind?: GlassK
           ) : (
             <View style={[StyleSheet.absoluteFill, round, styles.clip]}>
               <BlurView
-                intensity={dark ? 28 : 34}
+                intensity={dark ? 20 : 24}
                 tint={dark ? 'dark' : 'light'}
                 style={StyleSheet.absoluteFill}
               />
               {dark ? <View style={[StyleSheet.absoluteFill, styles.ink]} /> : null}
+              {dense && !dark ? <View style={[StyleSheet.absoluteFill, styles.dense]} /> : null}
               {milk}
+              <Image
+                source={FROST}
+                resizeMode="repeat"
+                style={[StyleSheet.absoluteFill, styles.frost]}
+              />
               {kind === 'card' ? <Glint dark={dark} /> : null}
             </View>
           )}
         </>
       )}
       <View style={[StyleSheet.absoluteFill, round, glassRim(dark)]} />
+      <GlassSheen
+        radius={radius}
+        dark={dark}
+      />
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
+  frost: { width: '100%', height: '100%', opacity: 0.5 },
+  // Where bright glass lies on the deep sky, its dark words need a lighter pane.
+  dense: { backgroundColor: 'rgba(255,255,255,0.5)' },
   // Under the milk at night, so words stay readable when a lit cloud drifts by.
-  ink: { backgroundColor: 'rgba(14,20,62,0.3)' },
+  ink: { backgroundColor: 'rgba(14,20,62,0.46)' },
 })

@@ -3,9 +3,10 @@
  * scale (none, 1-2, 3-5, 6+), today's letter lit. A day without a check-in
  * shows a faint dot, explained under the chart when there is one.
  */
+import { GemFill, gemShadow } from '@/components/ui/Gem'
 import { Rounded } from '@/constants/Colors'
 import type { Palette } from '@/constants/Palettes'
-import { useColors, useStyles } from '@/hooks/useColors'
+import { useStyles } from '@/hooks/useColors'
 import { CRAVING_BUCKETS } from '@/store/logsStore'
 import type { CravingDay } from '@/utils/checkins'
 import React from 'react'
@@ -18,7 +19,6 @@ const AXIS_WIDTH = 38
 const STEP = HEIGHT / (CRAVING_BUCKETS.length - 1)
 
 export function CravingChart({ days }: { days: CravingDay[] }) {
-  const colors = useColors()
   const styles = useStyles(makeStyles)
   const summary = days
     .map((d) =>
@@ -57,15 +57,19 @@ export function CravingChart({ days }: { days: CravingDay[] }) {
               {d.bucket === null ? (
                 <View style={styles.dot} />
               ) : (
-                <View
-                  style={[
-                    styles.bar,
-                    {
-                      height: Math.max(6, d.bucket * STEP),
-                      backgroundColor: d.bucket >= 2 ? colors.fillPeach : colors.fillMint,
-                    },
-                  ]}
-                />
+                <View style={[styles.bar, { height: Math.max(8, d.bucket * STEP) }]}>
+                  <GemFill
+                    color={d.bucket >= 2 ? 'peach' : 'mint'}
+                    radius={6}
+                  />
+                  <View
+                    style={[
+                      StyleSheet.absoluteFill,
+                      { borderRadius: 6 },
+                      gemShadow(d.bucket >= 2 ? 'peach' : 'mint', 14),
+                    ]}
+                  />
+                </View>
               )}
             </View>
           ))}

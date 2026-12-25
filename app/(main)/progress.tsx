@@ -2,6 +2,7 @@
  * Progress: runs and totals, cravings per day, money and goal, patterns, and
  * the full sourced timeline.
  */
+import { Tube } from '@/components/ui/Gem'
 import { Glass } from '@/components/ui/Glass'
 import { CravingChart } from '@/components/progress/CravingChart'
 import { ShareCard } from '@/components/share/ShareCard'
@@ -25,7 +26,6 @@ import { parseAmount } from '@/utils/format'
 import { deviceLocale } from '@/utils/locale'
 import { MS_PER_DAY, MS_PER_HOUR, formatMoney } from '@/utils/quit'
 import { useRouter } from 'expo-router'
-import { LinearGradient } from 'expo-linear-gradient'
 import { Check, ChevronRight, Info, Pencil } from 'lucide-react-native'
 import React, { useMemo, useRef, useState } from 'react'
 import {
@@ -309,14 +309,12 @@ export default function Progress() {
                   {formatMoney(moneyGoal.amount, quit.currency, locale)}
                 </Text>
               </View>
-              <View style={styles.track}>
-                <LinearGradient
-                  colors={[colors.fillMint, '#9C94FF']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={[styles.fill, { width: `${Math.max(4, goalProgress * 100)}%` }]}
-                />
-              </View>
+              <Tube
+                progress={goalProgress}
+                color="mint"
+                height={14}
+                style={{ marginTop: 10 }}
+              />
               <Text style={styles.fine}>
                 {goalProgress >= 1
                   ? 'You have it. Go get it.'
@@ -560,14 +558,6 @@ const makeStyles = (colors: Palette) =>
     goalHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     goalLabel: { ...Rounded, color: colors.text, fontSize: 16, fontWeight: '800' },
     goalAmount: { color: colors.textMuted, fontSize: 16 },
-    track: {
-      height: 12,
-      borderRadius: Radius.pill,
-      backgroundColor: colors.track,
-      marginTop: 10,
-      overflow: 'hidden',
-    },
-    fill: { height: '100%', borderRadius: Radius.pill },
     goalForm: { marginTop: 16, gap: 10 },
     formRow: { flexDirection: 'row', gap: 8 },
     goalButton: { marginTop: 16 },

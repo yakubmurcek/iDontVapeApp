@@ -59,7 +59,7 @@ export function SheetScreen({
   const close = onClose ?? (() => (router.canGoBack() ? router.back() : router.replace('/(main)')))
   const Body = scroll ? ScrollView : View
   const insets = useSafeAreaInsets()
-  const foot = AIR[useDaylight()].inside[3]
+  const foot = AIR[useDaylight()].foot.sheet
   // Without a footer the list runs under the home bar and fades out there.
   const underHomeBar = scroll && !footer
   // The fade would sit on the keyboard's top edge and hide the field being typed in.

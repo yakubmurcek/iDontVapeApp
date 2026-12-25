@@ -76,7 +76,10 @@ export default function Welcome() {
       // The scroll area reaches the top of the screen: the scene slides under the status bar.
       edges={['bottom']}
     >
-      <Sky open />
+      <Sky
+        open
+        solid={0.45}
+      />
       <ScrollView
         contentContainerStyle={[styles.body, { paddingTop: insets.top + BODY_PAD_TOP }]}
         showsVerticalScrollIndicator={false}
@@ -106,7 +109,10 @@ export default function Welcome() {
             entering={rise(150)}
             style={styles.note}
           >
-            <Glass radius={Radius.lg} />
+            <Glass
+              radius={Radius.lg}
+              dense
+            />
             <Text
               style={styles.noteText}
               lineBreakStrategyIOS="push-out"

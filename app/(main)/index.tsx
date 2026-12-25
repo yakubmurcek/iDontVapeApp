@@ -328,7 +328,10 @@ export default function Today() {
 
             <Animated.View entering={enter(2)}>
               <View style={styles.statPill}>
-                <Glass radius={20} />
+                <Glass
+                  radius={20}
+                  dense
+                />
                 <Text
                   style={[styles.stat, TABULAR]}
                   accessibilityLabel={statA11y}

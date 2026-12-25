@@ -281,6 +281,7 @@ export default function Sos() {
 
         <LinearGradient
           colors={[air.deep, `${air.deep}00`]}
+          locations={[0, 0.4]}
           style={styles.under}
         >
           <CalmLines

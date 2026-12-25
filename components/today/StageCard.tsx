@@ -1,3 +1,4 @@
+import { Tube } from '@/components/ui/Gem'
 import { Card } from '@/components/ui/Card'
 import { Radius, Rounded } from '@/constants/Colors'
 import type { Palette } from '@/constants/Palettes'
@@ -70,14 +71,10 @@ export function StageCard({ stage, reached, style, compact = false, next }: Stag
         <Text style={[styles.title, Rounded]}>{stage.title}</Text>
         {next ? (
           <View style={styles.nextBlock}>
-            <View style={styles.track}>
-              <View
-                style={[
-                  styles.fill,
-                  { width: `${Math.min(100, Math.max(4, next.progress * 100))}%` },
-                ]}
-              />
-            </View>
+            <Tube
+              progress={next.progress}
+              color="pink"
+            />
             <View style={styles.next}>
               <Text style={[styles.nextWhen, Rounded]}>Next in {next.in}</Text>
               <Text
@@ -146,13 +143,6 @@ const makeStyles = (colors: Palette) =>
     sourceText: { color: colors.textFaint, fontSize: 13, flexShrink: 1 },
     more: { color: colors.accent, fontSize: 15, fontWeight: '800', marginTop: 10 },
     nextBlock: { marginTop: 14, gap: 12 },
-    track: {
-      height: 8,
-      borderRadius: Radius.pill,
-      backgroundColor: colors.track,
-      overflow: 'hidden',
-    },
-    fill: { height: '100%', borderRadius: Radius.pill, backgroundColor: colors.fillPink },
     next: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     nextWhen: {
       color: colors.pink,

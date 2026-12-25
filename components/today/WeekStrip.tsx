@@ -2,6 +2,7 @@
  * The last seven days as dots: filled where the user checked in, today ringed.
  * Days are local calendar days (noon anchors), so DST never skips or repeats one.
  */
+import { Gem } from '@/components/ui/Gem'
 import { Rounded } from '@/constants/Colors'
 import type { Palette } from '@/constants/Palettes'
 import { useStyles } from '@/hooks/useColors'
@@ -30,9 +31,14 @@ export function WeekStrip({ logs, now }: { logs: VapingLog[]; now: Date }) {
             key={i}
             style={styles.day}
           >
-            <View
-              style={[styles.dot, checked && styles.dotDone, today && !checked && styles.dotToday]}
-            />
+            {checked ? (
+              <Gem
+                color="mint"
+                size={16}
+              />
+            ) : (
+              <View style={[styles.dot, today && styles.dotToday]} />
+            )}
             <Text style={[styles.letter, today && styles.letterToday]}>
               {WEEKDAY_LETTERS[d.getDay()]}
             </Text>
@@ -53,12 +59,12 @@ const makeStyles = (colors: Palette) =>
     },
     day: { alignItems: 'center', gap: 6 },
     dot: {
-      width: 12,
-      height: 12,
-      borderRadius: 6,
+      width: 16,
+      height: 16,
+      borderRadius: 8,
       backgroundColor: colors.track,
+      boxShadow: 'inset 0 1.5px 2px rgba(40,50,130,0.22)',
     },
-    dotDone: { backgroundColor: colors.fillMint },
     dotToday: { borderWidth: 2, borderColor: colors.lilac, backgroundColor: 'transparent' },
     letter: { ...Rounded, color: colors.textFaint, fontSize: 12, fontWeight: '700' },
     letterToday: { color: colors.lilac },

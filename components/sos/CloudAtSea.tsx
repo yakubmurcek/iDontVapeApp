@@ -336,6 +336,7 @@ export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaP
           amp={amp * 0.55}
           seconds={7.5}
           top={deep}
+          body={CALM_BODY}
         />
       </Water>
 
@@ -369,6 +370,8 @@ function useSvgId() {
 
 /** Drawn this far below the still-water line; the rest is one flat colour. */
 const BODY = 90
+/** The calm water ends sooner, or it would show through the fading air below it. */
+const CALM_BODY = 48
 
 interface WaveProps {
   width: number
@@ -384,9 +387,21 @@ interface WaveProps {
   /** Or on its own: one wave length per this many seconds, negative = the other way. */
   clock?: SharedValue<number>
   seconds?: number
+  body?: number
 }
 
-function Wave({ width, length, amp, top, bottom, shine, phase, clock, seconds = 1 }: WaveProps) {
+function Wave({
+  width,
+  length,
+  amp,
+  top,
+  bottom,
+  shine,
+  phase,
+  clock,
+  seconds = 1,
+  body = BODY,
+}: WaveProps) {
   const still = useReducedMotion()
   const mid = amp * 1.2 + 2
   const span = width + length
@@ -399,7 +414,7 @@ function Wave({ width, length, amp, top, bottom, shine, phase, clock, seconds = 
         : clock.value / seconds
     return { transform: [{ translateX: -length * (turns - Math.floor(turns)) }] }
   })
-  const deep = mid + BODY
+  const deep = mid + body
   const fill = useSvgId()
   return (
     <>

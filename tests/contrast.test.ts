@@ -1,6 +1,7 @@
 /** Words stay readable (WCAG AA) in every light: on the sky, on cloud and on glass. */
 import { AIR } from '../constants/Air'
 import { Colors, Night } from '../constants/Colors'
+import { GEMS } from '../constants/Gems'
 import { PALETTES } from '../constants/Palettes'
 import { SKIES } from '../constants/Skies'
 import type { Light } from '../utils/daylight'
@@ -29,59 +30,72 @@ const contrast = (text: string, bg: Rgb) => {
 }
 
 const LIGHTS = Object.keys(AIR) as Light[]
-/** The two ends of what scripts/make-cloudscape.py paints: its shade and its lit edge. */
-const CLOUD: Record<Light, [string, string]> = {
-  dawn: ['#D8AECB', '#FFE2CE'],
-  day: ['#B4CFF0', '#FFFFFF'],
-  dusk: ['#9C8FD0', '#FFC4D6'],
-  night: ['#1A2454', '#96A6E0'],
-}
 /** The hardest part of a card to read on: clearest by day, milkiest at night (Glass.tsx, MILK). */
-const MILK = { bright: 'rgba(255,255,255,0.58)', dark: 'rgba(190,202,255,0.18)' }
+const MILK = { bright: 'rgba(255,255,255,0.22)', dark: 'rgba(200,210,255,0.12)' }
+/** The brightest corner of a pane at night (GlassSheen.tsx). By day the sheen only helps. */
+const SHEEN = 'rgba(255,255,255,0.08)'
+/** Under bright glass that lies on the deep sky (Glass.tsx, styles.dense). */
+const DENSE = 'rgba(255,255,255,0.5)'
 /** Under the milk at night (Glass.tsx, styles.ink). */
-const NIGHT_INK = 'rgba(14,20,62,0.3)'
+const NIGHT_INK = 'rgba(14,20,62,0.46)'
 
 describe('text contrast', () => {
   for (const light of LIGHTS) {
     const p = PALETTES[light]
     const air = AIR[light]
-    const clouds = (sky: Rgb) => CLOUD[light].map((c) => mix(sky, over(c), air.clouds))
+    const spots = (part: keyof typeof air.picture) => air.picture[part].map((c) => over(c))
     const words = [p.text, p.textMuted, p.textFaint, p.accent, p.success, p.warm, p.pink]
 
-    it(`holds inside the cloud, ${light}`, () => {
-      for (const stop of [...air.inside, air.deep]) {
-        const sky = over(stop)
-        for (const bg of [sky, ...clouds(sky)])
-          for (const text of [...words, p.danger])
-            expect(contrast(text, bg), `${text} on ${stop}`).toBeGreaterThanOrEqual(4.5)
-      }
+    it(`holds straight on the picture, ${light}`, () => {
+      // Titles and hints lie on the misty sky; the rest lies over the sea of cloud.
+      const [top, middle, foot] = air.veil
+      const under = [
+        ...spots('sky').map((c) => over(top, c)),
+        ...spots('field').flatMap((c) => [over(middle, c), over(foot, c)]),
+        over(air.deep),
+        over(air.foot.sheet),
+        over(air.foot.open),
+      ]
+      for (const bg of under)
+        for (const text of [p.text, p.textMuted, p.textFaint])
+          expect(contrast(text, bg), `${text} on ${bg.map(Math.round)}`).toBeGreaterThanOrEqual(4.5)
     })
 
     it(`holds on glass, ${light}`, () => {
-      const skies = [...air.inside, air.open[2], air.open[3]].map((s) => over(s))
-      for (const sky of skies)
-        for (const behind of [sky, ...clouds(sky)]) {
-          const glass = p.dark
-            ? over(MILK.dark, over(NIGHT_INK, behind))
-            : over(MILK.bright, behind)
-          for (const text of words)
-            expect(contrast(text, glass), `${text} on glass`).toBeGreaterThanOrEqual(4.5)
-        }
+      const pane = (bg: Rgb) =>
+        p.dark ? over(SHEEN, over(MILK.dark, over(NIGHT_INK, bg))) : over(MILK.bright, bg)
+      // Cards lie on the misty sea of cloud, and pass over its sky when Today is scrolled.
+      const [top, middle, foot] = air.veil
+      const behind = [
+        ...spots('blurred').flatMap((c) => [over(middle, c), over(foot, c)]),
+        ...spots('sky').map((c) => over(top, c)),
+      ]
+      for (const bg of behind)
+        for (const text of words)
+          expect(contrast(text, pane(bg)), `${text} on glass`).toBeGreaterThanOrEqual(4.5)
+      // The savings pill and the welcome letter begin on the deep sky.
+      const deep = over(air.open[1])
+      for (const text of [p.text, p.textMuted])
+        expect(
+          contrast(text, pane(p.dark ? deep : over(DENSE, deep))),
+          `${text} on dense glass`,
+        ).toBeGreaterThanOrEqual(4.5)
     })
 
     it(`holds on small sheets and filled buttons, ${light}`, () => {
       for (const text of words)
         expect(contrast(text, over(p.sheet)), `${text} on sheet`).toBeGreaterThanOrEqual(4.5)
       expect(contrast(p.onLilac, over(p.accent))).toBeGreaterThanOrEqual(4.5)
+      // "I'm in" is a gem, from its highlight to its foot.
+      for (const tone of GEMS[p.dark ? 'lilac' : 'violet'].slice(0, 3))
+        expect(contrast(p.onLilac, over(tone)), `onLilac on ${tone}`).toBeGreaterThanOrEqual(4.5)
+      for (const tone of GEMS.mint.slice(0, 3))
+        expect(contrast(p.onAccent, over(tone)), `check on ${tone}`).toBeGreaterThanOrEqual(4.5)
     })
 
     it(`holds under the open sky, ${light}`, () => {
-      const [a, b, c] = air.open.map((s) => over(s))
-      // The small words over the count, and the name on the welcome (a third down).
-      for (const bg of [a, b, mix(b, c, 0.375)])
-        expect(contrast(Night.text, bg)).toBeGreaterThanOrEqual(4.5)
-      // The welcome's big title.
-      expect(contrast(Night.text, mix(b, c, 0.7))).toBeGreaterThanOrEqual(3)
+      // It stays solid to the end of the last white words (Sky.tsx, `solid`).
+      for (const bg of air.open) expect(contrast(Night.text, over(bg))).toBeGreaterThanOrEqual(4.5)
     })
   }
 

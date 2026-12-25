@@ -1,19 +1,12 @@
 /**
- * Banks of soft cloud drifting slowly behind (or in front of) the glass, so the
- * glass has something to blur. Painted by scripts/make-cloudscape.py, once per
- * light. They rest with Reduce Motion and while the screen is covered.
+ * A single bank or puff of cloud drifting in front of the big picture of the sky
+ * (Sky.tsx), for depth. Rendered by scripts/cloudscape, once per light. They rest with Reduce Motion and while the screen is covered.
  */
 import { useDaylight } from '@/hooks/useDaylight'
 import type { Light } from '@/utils/daylight'
 import { useIsFocused } from '@react-navigation/native'
 import React, { useEffect } from 'react'
-import {
-  type ImageSourcePropType,
-  type StyleProp,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from 'react-native'
+import { type ImageSourcePropType, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import Animated, {
   cancelAnimation,
   Easing,
@@ -25,7 +18,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
-type Bank = 'bank' | 'heap' | 'puff'
+type Bank = 'bank' | 'puff'
 
 const ART: Record<Bank, Record<Light, ImageSourcePropType>> = {
   bank: {
@@ -33,12 +26,6 @@ const ART: Record<Bank, Record<Light, ImageSourcePropType>> = {
     day: require('@/assets/images/sky/bank-day.webp'),
     dusk: require('@/assets/images/sky/bank-dusk.webp'),
     night: require('@/assets/images/sky/bank-night.webp'),
-  },
-  heap: {
-    dawn: require('@/assets/images/sky/heap-dawn.webp'),
-    day: require('@/assets/images/sky/heap-day.webp'),
-    dusk: require('@/assets/images/sky/heap-dusk.webp'),
-    night: require('@/assets/images/sky/heap-night.webp'),
   },
   puff: {
     dawn: require('@/assets/images/sky/puff-dawn.webp'),
@@ -48,7 +35,7 @@ const ART: Record<Bank, Record<Light, ImageSourcePropType>> = {
   },
 }
 /** Width over height of each painting. */
-const RATIO: Record<Bank, number> = { bank: 1200 / 560, heap: 1200 / 760, puff: 560 / 300 }
+const RATIO: Record<Bank, number> = { bank: 1200 / 560, puff: 560 / 261 }
 
 interface DriftProps {
   art: Bank
@@ -112,66 +99,4 @@ export function DriftingCloud({
   )
 }
 
-/** The banks behind a whole screen. */
-export function Cloudscape({
-  width,
-  height,
-  scrollY,
-  opacity,
-  low = false,
-  active,
-}: {
-  width: number
-  height: number
-  scrollY?: SharedValue<number>
-  opacity: number
-  /** Only from the middle down: the top belongs to the scene. */
-  low?: boolean
-  active?: boolean
-}) {
-  return (
-    <View
-      pointerEvents="none"
-      style={styles.fill}
-    >
-      {low ? null : (
-        <DriftingCloud
-          active={active}
-          art="bank"
-          width={width * 1.5}
-          drift={-18}
-          seconds={23}
-          flip
-          opacity={opacity * 0.7}
-          style={{ left: -width * 0.1, top: height * 0.07 }}
-        />
-      )}
-      <DriftingCloud
-        active={active}
-        art="heap"
-        width={width * 1.5}
-        seconds={19}
-        opacity={opacity}
-        scrollY={scrollY}
-        depth={0.12}
-        style={{ left: -width * 0.25, top: height * 0.37 }}
-      />
-      <DriftingCloud
-        active={active}
-        art="bank"
-        width={width * 1.7}
-        drift={-22}
-        seconds={14}
-        opacity={opacity}
-        scrollY={scrollY}
-        depth={0.26}
-        style={{ left: -width * 0.5, top: height * 0.66 }}
-      />
-    </View>
-  )
-}
-
-const styles = StyleSheet.create({
-  cloud: { position: 'absolute' },
-  fill: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' },
-})
+const styles = StyleSheet.create({ cloud: { position: 'absolute' } })

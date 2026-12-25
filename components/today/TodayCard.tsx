@@ -14,6 +14,7 @@
  * `disabled` (the gate's lock) turns every control off, so nothing here can
  * route around the wall.
  */
+import { Gem, GemFill, gemShadow } from '@/components/ui/Gem'
 import { Glass } from '@/components/ui/Glass'
 import { WeekStrip } from '@/components/today/WeekStrip'
 import { PressableScale } from '@/components/ui/PressableScale'
@@ -98,11 +99,24 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
               accessibilityState={{ disabled }}
               style={styles.primary}
             >
-              <Flag
-                size={20}
-                color={colors.onLilac}
-                strokeWidth={2.4}
+              <GemFill
+                color={colors.dark ? 'lilac' : 'violet'}
+                radius={26}
               />
+              <View
+                style={[
+                  StyleSheet.absoluteFill,
+                  styles.round,
+                  gemShadow(colors.dark ? 'lilac' : 'violet', 40),
+                ]}
+              />
+              <View>
+                <Flag
+                  size={20}
+                  color={colors.onLilac}
+                  strokeWidth={2.4}
+                />
+              </View>
               <Text style={styles.primaryText}>I&apos;m in</Text>
             </PressableScale>
           </>
@@ -111,13 +125,16 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
         {state.kind === 'step' ? (
           <>
             <View style={styles.headRow}>
-              <View style={styles.badge}>
+              <Gem
+                color={colors.dark ? 'lilac' : 'violet'}
+                size={22}
+              >
                 <Check
                   size={13}
                   color={colors.onLilac}
                   strokeWidth={3.2}
                 />
-              </View>
+              </Gem>
               <Text style={styles.label}>
                 {state.step ? `${dayLabel} · today's step` : dayLabel}
               </Text>
@@ -150,11 +167,17 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
               accessibilityState={{ disabled }}
               style={styles.secondary}
             >
-              <Moon
-                size={18}
-                color={colors.lilac}
-                strokeWidth={2.4}
+              <Glass
+                radius={24}
+                kind="inset"
               />
+              <View>
+                <Moon
+                  size={18}
+                  color={colors.lilac}
+                  strokeWidth={2.4}
+                />
+              </View>
               <Text style={styles.secondaryText}>Close the day</Text>
             </PressableScale>
           </>
@@ -172,13 +195,16 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
             accessibilityState={{ disabled }}
           >
             <View style={styles.headRow}>
-              <View style={[styles.badge, styles.badgeDone]}>
+              <Gem
+                color="mint"
+                size={22}
+              >
                 <Check
                   size={13}
-                  color={colors.onLilac}
+                  color={colors.onAccent}
                   strokeWidth={3.2}
                 />
-              </View>
+              </Gem>
               <Text style={styles.label}>{dayLabel} · closed</Text>
             </View>
             <Text style={styles.title}>Day closed. See you tomorrow.</Text>
@@ -244,15 +270,6 @@ const makeStyles = (colors: Palette) =>
       padding: 20,
     },
     headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    badge: {
-      width: 20,
-      height: 20,
-      borderRadius: 10,
-      backgroundColor: colors.lilac,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    badgeDone: { backgroundColor: colors.mint },
     label: {
       ...Rounded,
       color: colors.textFaint,
@@ -265,11 +282,11 @@ const makeStyles = (colors: Palette) =>
     planStrong: { color: colors.success, fontWeight: '700' },
     source: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
     sourceText: { color: colors.textFaint, fontSize: 13, flex: 1 },
+    round: { borderRadius: 26 },
     primary: {
       marginTop: 16,
       minHeight: 52,
       borderRadius: Radius.pill,
-      backgroundColor: colors.lilac,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',

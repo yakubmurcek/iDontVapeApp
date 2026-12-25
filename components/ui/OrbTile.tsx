@@ -4,6 +4,8 @@
  * eye goes to the choice and not to ten colours at once. Used where a list of
  * word pills would be a lot to read (a craving, a slip).
  */
+import { GemFill } from '@/components/ui/Gem'
+import { GlassSheen } from '@/components/ui/GlassSheen'
 import { glassRim } from '@/components/ui/Glass'
 import { PressableScale } from '@/components/ui/PressableScale'
 import { Rounded } from '@/constants/Colors'
@@ -28,14 +30,19 @@ export function Orb({ art, size = 56, on = false }: { art: Art; size?: number; o
   const styles = useStyles(makeStyles)
   const box = size * 0.5 * (art.zoom ?? 1)
   return (
-    <View
-      style={[
-        styles.disc,
-        { width: size, height: size, borderRadius: size / 2 },
-        on && styles.discOn,
-      ]}
-    >
+    <View style={[styles.disc, { width: size, height: size, borderRadius: size / 2 }]}>
+      {on ? (
+        <GemFill
+          color="pink"
+          radius={size / 2}
+        />
+      ) : null}
+      <GlassSheen
+        radius={size / 2}
+        dark={colors.dark}
+      />
       <Svg
+        style={styles.glyph}
         width={box}
         height={box}
         viewBox="0 0 24 24"
@@ -141,14 +148,13 @@ export function OrbStrip({ children, label }: { children: React.ReactNode; label
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+    glyph: { position: 'absolute' },
     disc: {
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.surfaceRaised,
+      backgroundColor: colors.dark ? 'rgba(200,212,255,0.12)' : 'rgba(255,255,255,0.42)',
       ...glassRim(colors.dark),
     },
-    // The pink of the waves above.
-    discOn: { backgroundColor: '#FF9CC6' },
     strip: { marginHorizontal: -EDGE, flexGrow: 0 },
     // Top room for the hop of a picked tile.
     stripBody: { paddingHorizontal: EDGE - 8, paddingTop: 10 },

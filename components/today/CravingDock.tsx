@@ -20,7 +20,7 @@ import React, { useEffect } from 'react'
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 
 /** Lifts the painting so its crest shows over the button, not behind it. */
-const BANK_TOP = -40
+const BANK_TOP = -72
 
 /** The dock covers the list, so it stops growing before it hides half the screen. */
 const MAX_TEXT_SCALE = 1.5
@@ -38,7 +38,7 @@ export function CravingDock({ active, onPress, bottomInset, onHeight }: CravingD
   const colors = useColors()
   const styles = useStyles(makeStyles)
   const air = AIR[useDaylight()]
-  const foot = air.open[3]
+  const foot = air.foot.open
   const { width } = useWindowDimensions()
   const startedAt = useSosStore((s) => s.startedAt)
   const end = useSosStore((s) => s.end)
@@ -71,7 +71,7 @@ export function CravingDock({ active, onPress, bottomInset, onHeight }: CravingD
           drift={-16}
           seconds={12}
           opacity={air.clouds}
-          style={{ left: -width * 0.3, top: BANK_TOP }}
+          style={{ left: -width * 0.09, top: BANK_TOP }}
         />
       </View>
       <PressableScale
