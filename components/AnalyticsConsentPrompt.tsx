@@ -8,11 +8,12 @@
  */
 import { Colors, Night } from '@/constants/Colors'
 import { PRIVACY_POLICY_URL } from '@/constants/links'
+import { useDataReady } from '@/hooks/useDataReady'
 import { useSettingsStore } from '@/store/settingsStore'
 import { shouldPromptForConsent } from '@/utils/consent'
 import { isConsentRequiredRegion } from '@/utils/region'
 import * as WebBrowser from 'expo-web-browser'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 export function AnalyticsConsentPrompt() {
@@ -20,16 +21,11 @@ export function AnalyticsConsentPrompt() {
   const setAnalyticsConsent = useSettingsStore((s) => s.setAnalyticsConsent)
   // Region is stable for the session — compute once.
   const [consentRequired] = useState(() => isConsentRequiredRegion())
-  // Wait for hydration before showing: pre-hydration 'unset' is not a real
-  // answer, and a tap made now would be clobbered when the persisted value
-  // merges in. Same pattern as utils/analyticsBootstrap.
-  const [hydrated, setHydrated] = useState(() => useSettingsStore.persist.hasHydrated())
-  useEffect(() => {
-    const unsub = useSettingsStore.persist.onFinishHydration(() => setHydrated(true))
-    return () => unsub?.()
-  }, [])
+  // Wait for the saved data before showing: 'unset' before that is not a real
+  // answer, and this modal would sit above components/StorageGate.tsx.
+  const dataReady = useDataReady()
 
-  const visible = hydrated && shouldPromptForConsent(analyticsConsent, consentRequired)
+  const visible = dataReady && shouldPromptForConsent(analyticsConsent, consentRequired)
 
   return (
     <Modal

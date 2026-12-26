@@ -20,6 +20,8 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const unreadable = new Set<string>()
 /** The unreadable keys whose retries have run out too: what the user is told about. */
 const givenUp = new Set<string>()
+/** Keys that were read but hold no usable data (cut off or damaged), with their text. */
+const damaged = new Map<string, string>()
 const listeners = new Set<() => void>()
 
 /** Newest write or removal per key, so a retry never puts an older value back. */
@@ -36,6 +38,7 @@ function setGivenUp(name: string, failed: boolean) {
 }
 
 function readable(name: string) {
+  damaged.delete(name)
   unreadable.delete(name)
   setGivenUp(name, false)
 }
@@ -49,6 +52,51 @@ function supersede(name: string): number {
 /** Could some saved data not be read, even after the retries? */
 export function hasUnreadableData(): boolean {
   return givenUp.size > 0
+}
+
+export function damagedKeys(): string[] {
+  return [...damaged.keys()]
+}
+
+export function damagedText(name: string): string | undefined {
+  return damaged.get(name)
+}
+
+/** Where the text of damaged data is kept when the user starts fresh. */
+export const backupKey = (name: string) => `${name}-backup`
+
+/**
+ * Give up on a key's damaged data: its text is first added to the backup key,
+ * next to any earlier copies. Rejects, with everything still in place, when
+ * that copy could not be made.
+ */
+export async function setAsideDamaged(name: string): Promise<void> {
+  const raw = damaged.get(name)
+  if (raw === undefined) return
+  const key = backupKey(name)
+  const before = await AsyncStorage.getItem(key)
+  await AsyncStorage.setItem(key, JSON.stringify([...copies(before), raw]))
+  await removeStored([name])
+}
+
+function copies(stored: string | null): unknown[] {
+  if (stored === null) return []
+  try {
+    const parsed: unknown = JSON.parse(stored)
+    return Array.isArray(parsed) ? parsed : [stored]
+  } catch {
+    return [stored]
+  }
+}
+
+/** What zustand's persist writes: `{ state: {...}, version }`. */
+function isUsable(text: string): boolean {
+  try {
+    const parsed = JSON.parse(text) as { state?: unknown } | null
+    return typeof parsed?.state === 'object' && parsed.state !== null
+  } catch {
+    return false
+  }
 }
 
 export function isUnreadable(name: string): boolean {
@@ -114,11 +162,11 @@ export const asyncStorageAdapter: StateStorage = {
     await run
   },
   getItem: async (name) => {
+    let value: string | null
     for (let attempt = 0; ; attempt++) {
       try {
-        const value = await AsyncStorage.getItem(name)
-        readable(name)
-        return value
+        value = await AsyncStorage.getItem(name)
+        break
       } catch (e) {
         unreadable.add(name)
         if (__DEV__) console.error('[AsyncStorage] getItem failed:', e)
@@ -129,6 +177,15 @@ export const asyncStorageAdapter: StateStorage = {
         await wait(RETRY_DELAYS_MS[attempt])
       }
     }
+    if (value !== null && !isUsable(value)) {
+      // Reading again gives the same text, so no retries; and no writes over it.
+      unreadable.add(name)
+      damaged.set(name, value)
+      setGivenUp(name, true)
+      throw new Error(`damaged data in ${name}`)
+    }
+    readable(name)
+    return value
   },
   removeItem: (name) => removeStored([name]),
 }

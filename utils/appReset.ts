@@ -5,7 +5,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, flush, reset as resetAnalytics, track } from '@/utils/analytics'
 import { performAppReset } from '@/utils/appResetCore'
-import { removeStored, writeSettled } from '@/utils/asyncStorageAdapter'
+import { backupKey, removeStored, writeSettled } from '@/utils/asyncStorageAdapter'
 import { clearCrashReportingContext } from '@/utils/crashReporting'
 import { syncNotifications } from '@/utils/notificationSync'
 import { NOTIFICATION_KEYS } from '@/utils/notificationKeys'
@@ -32,6 +32,9 @@ export async function resetAppData(): Promise<void> {
   // there and the user can try again. The clears below then write empty profiles.
   await removeStored([
     ...[useUserStore, useLogsStore, useOnboardingStore].map(keyOf),
+    ...[useUserStore, useLogsStore, useOnboardingStore, useSettingsStore].map((store) =>
+      backupKey(keyOf(store)),
+    ),
     ...LEGACY_STORAGE_KEYS,
   ])
 

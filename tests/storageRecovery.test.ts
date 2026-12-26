@@ -32,6 +32,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
       disk.data.set(key, value)
     },
     removeItem: async (key: string) => void disk.data.delete(key),
+    multiRemove: async (keys: string[]) => keys.forEach((key) => disk.data.delete(key)),
   },
 }))
 
@@ -123,4 +124,64 @@ it('tries a failed write again, so an opt-out is not forgotten', async () => {
   settings.getState().setAnalyticsConsent('denied')
   await new Promise((resolve) => setTimeout(resolve, 150))
   expect(disk.data.get('app-settings')).toContain('"analyticsConsent":"denied"')
+})
+
+const BROKEN = '{"state":{"logs":[{"id":"old","note":"three weeks'
+
+it('covers the app when saved data is damaged, and does not touch it', async () => {
+  for (const raw of [BROKEN, 'null', '{}']) {
+    disk.data.set('vaping-logs', raw)
+    const { logs, adapter, recovery } = await launch([])
+    expect(adapter.hasUnreadableData()).toBe(true)
+    expect(adapter.damagedKeys()).toEqual(['vaping-logs'])
+    expect(recovery.dataReady()).toBe(false)
+    logs.getState().addLog('cravingResisted')
+    await recovery.retryFailedReads()
+    await settle()
+    expect(disk.data.get('vaping-logs')).toBe(raw)
+  }
+})
+
+it('starts fresh only with a copy of the damaged text, and leaves the rest alone', async () => {
+  disk.data.set('vaping-logs', BROKEN)
+  save('user-profile', { hasCompletedOnboarding: true, motivation: 'my reason' })
+  const { logs, user, adapter, recovery } = await launch([])
+  disk.failWrites = 1
+  await expect(recovery.startFresh()).rejects.toThrow()
+  expect(disk.data.get('vaping-logs')).toBe(BROKEN)
+  expect(adapter.hasUnreadableData()).toBe(true)
+
+  await recovery.startFresh()
+  expect(JSON.parse(disk.data.get('vaping-logs-backup') as string)).toEqual([BROKEN])
+  expect(recovery.dataReady()).toBe(true)
+  expect(user.getState().motivation).toBe('my reason')
+  logs.getState().addLog('cravingResisted')
+  await settle()
+  expect(disk.data.get('vaping-logs')).toContain('cravingResisted')
+})
+
+it('keeps the first copy when the data is damaged a second time', async () => {
+  disk.data.set('vaping-logs-backup', JSON.stringify(['first']))
+  disk.data.set('vaping-logs', BROKEN)
+  const { recovery } = await launch([])
+  await recovery.startFresh()
+  expect(JSON.parse(disk.data.get('vaping-logs-backup') as string)).toEqual(['first', BROKEN])
+})
+
+it('damaged settings never turn analytics on, unless a yes can still be read in them', async () => {
+  disk.data.set('app-settings', '{"state":{"analyticsCon')
+  const first = await launch([])
+  await first.recovery.startFresh()
+  expect(first.settings.getState().analyticsConsent).toBe('denied')
+
+  disk.data.set('app-settings', '{"state":{"analyticsConsent":"granted"')
+  const second = await launch([])
+  await second.recovery.startFresh()
+  expect(second.settings.getState().analyticsConsent).not.toBe('denied')
+})
+
+it('is not ready for a sheet from a notification while the cover is up', async () => {
+  const { recovery, adapter } = await launch(['onboarding-draft'])
+  expect(adapter.hasUnreadableData()).toBe(true)
+  expect(recovery.dataReady()).toBe(false)
 })
