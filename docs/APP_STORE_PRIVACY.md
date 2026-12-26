@@ -49,7 +49,7 @@ Only with consent and a build that has `EXPO_PUBLIC_POSTHOG_API_KEY`. No autocap
 
 - Set by the app: `$geoip_disable`, `app_environment` (`utils/analytics.ts:131`); `onboarding_completed`,
   `notifications_enabled`, `has_motivation`, `has_quit_fund_goal`, `has_spend`, `trigger_count`,
-  `days_clean_bucket` (0, 1-3, 4-7, 8-30, 31-90, 90+) (`utils/analyticsBootstrap.ts:38`);
+  `days_clean_bucket` (0, 1-3, 4-7, 8-30, 31-90, 90+) (`utils/analyticsBootstrap.ts:37`);
   `plan` (`components/SubscriptionTracker.tsx:37`).
 - Added by the SDK: a random `distinct_id`, `$session_id`, time, library name and version, screen size, device
   type, app name, version and build, bundle ID, **`$locale`, `$timezone`** (e.g. "Europe/Prague"),
@@ -73,11 +73,11 @@ only deleting the app changes it. An opt-out itself triggers one more flag reque
 | **`commit_made`**             | `source` (`slip` means one was just logged), `day`, `has_plan`                               | `app/onboarding/commit.tsx:139`, `app/(main)/slip.tsx:113`, `components/today/TodayCard.tsx:64` |
 | **`share_progress_tapped`**   | `days` (exact vape-free days)                                                                | `app/(main)/progress.tsx:88`                                                                    |
 | **`onboarding_completed`**    | `trigger_count`, `has_motivation`, `has_spend`, `backdated`, `has_risk_window`, `plan_count` | `store/userStore.ts:117`                                                                        |
-| `app_installed`               | none                                                                                         | `utils/analyticsBootstrap.ts:66`                                                                |
+| `app_installed`               | none                                                                                         | `utils/analyticsBootstrap.ts:65`                                                                |
 | `app_opened`                  | `source`                                                                                     | `app/_layout.tsx:53`, `:67`                                                                     |
 | `app_backgrounded`            | `session_seconds`                                                                            | `app/_layout.tsx:76`                                                                            |
 | `screen_viewed`               | `screen` (path, so also `/slip` and `/sos`)                                                  | `app/_layout.tsx:87`                                                                            |
-| `analytics_opted_in`          | none                                                                                         | `utils/analyticsBootstrap.ts:122`                                                               |
+| `analytics_opted_in`          | none                                                                                         | `utils/analyticsBootstrap.ts:115`                                                               |
 | `onboarding_started`          | none                                                                                         | `app/onboarding/index.tsx:8`                                                                    |
 | `onboarding_step_viewed`      | `step`, `index`                                                                              | `components/onboarding/StepScreen.tsx:99`                                                       |
 | `onboarding_step_completed`   | `step`, `index`                                                                              | `components/onboarding/StepScreen.tsx:178`                                                      |
@@ -128,9 +128,9 @@ Once choice 2 is made, the same types can be declared under `ios.privacyManifest
 
 ## Choices for Jakub
 
-1. **Ask everyone before analytics, not only the EEA and UK.** Guideline 5.1.1(ii): apps "must secure user
-   consent for the collection, even if such data is considered to be anonymous". Elsewhere it is on before
-   the user is told. Recommended: show the existing prompt in every region. Cost: less data from the US.
+1. **Ask everyone before analytics.** Done on 2026-12-26: the prompt shows in every region and nothing is sent
+   before a yes. Guideline 5.1.1(ii): apps "must secure user consent for the collection, even if such data is
+   considered to be anonymous". Cost: less data from the US.
 
 2. **Stop sending the health-related events** (`relapse_logged`, `craving_resisted`, `sos_opened`,
    `check_in_logged`, `day_closed`, `commit_made`, `days_clean_bucket`, `days`, and `/slip` and `/sos` in

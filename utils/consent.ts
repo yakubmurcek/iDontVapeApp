@@ -1,38 +1,21 @@
 /**
  * Pure analytics-consent helpers. No imports — safe to unit-test without
  * mocking native modules. Stateful wiring lives in utils/analyticsBootstrap;
- * the persisted value in store/settingsStore; region logic in utils/region.
+ * the persisted value in store/settingsStore.
  */
 
 /**
- * Analytics consent state.
- *   - 'unset'   → not yet resolved (first run). Outside the EEA/UK this is
- *                 promoted to 'granted' automatically (opt-out model); inside,
- *                 it stays 'unset' until the user answers the consent prompt.
+ * Analytics consent state. Nothing is collected before an answer, in any region
+ * (App Review Guideline 5.1.1(ii)).
+ *   - 'unset'   → not answered yet: analytics off, the consent prompt shows.
  *   - 'granted' → analytics enabled.
  *   - 'denied'  → analytics disabled; identity cleared.
  */
 export type AnalyticsConsent = 'granted' | 'denied' | 'unset'
 
-/**
- * Effective consent for a first-run user. A stored decision always wins; an
- * 'unset' user is auto-granted outside the EEA/UK (opt-out model), or left
- * 'unset' to await the prompt inside it (opt-in model).
- */
-export function resolveInitialConsent(
-  stored: AnalyticsConsent,
-  consentRequired: boolean,
-): AnalyticsConsent {
-  if (stored !== 'unset') return stored
-  return consentRequired ? 'unset' : 'granted'
-}
-
 /** Should the first-run consent prompt be shown? */
-export function shouldPromptForConsent(
-  stored: AnalyticsConsent,
-  consentRequired: boolean,
-): boolean {
-  return stored === 'unset' && consentRequired
+export function shouldPromptForConsent(stored: AnalyticsConsent): boolean {
+  return stored === 'unset'
 }
 
 /** Coarse day bucket — segment cohorts without storing an exact day count. */

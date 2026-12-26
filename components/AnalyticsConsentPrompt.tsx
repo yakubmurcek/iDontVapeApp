@@ -1,10 +1,9 @@
 /**
  * First-run analytics consent prompt.
  *
- * Shown ONLY to users in a consent-required region (EEA / UK) who haven't yet
- * answered (analyticsConsent === 'unset'), and only after persisted settings
- * have hydrated. Everywhere else analytics defaults to on (opt-out) and this
- * never renders. Mounted once in the root layout.
+ * Shown in every region to users who haven't yet answered (analyticsConsent
+ * === 'unset'), and only after the saved data has loaded. Until then
+ * analytics is off. Mounted once in the root layout.
  */
 import type { Palette } from '@/constants/Palettes'
 import { useStyles } from '@/hooks/useColors'
@@ -12,22 +11,18 @@ import { PRIVACY_POLICY_URL } from '@/constants/links'
 import { useDataReady } from '@/hooks/useDataReady'
 import { useSettingsStore } from '@/store/settingsStore'
 import { shouldPromptForConsent } from '@/utils/consent'
-import { isConsentRequiredRegion } from '@/utils/region'
 import * as WebBrowser from 'expo-web-browser'
-import { useState } from 'react'
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 export function AnalyticsConsentPrompt() {
   const styles = useStyles(makeStyles)
   const analyticsConsent = useSettingsStore((s) => s.analyticsConsent)
   const setAnalyticsConsent = useSettingsStore((s) => s.setAnalyticsConsent)
-  // Region is stable for the session — compute once.
-  const [consentRequired] = useState(() => isConsentRequiredRegion())
   // Wait for the saved data before showing: 'unset' before that is not a real
   // answer, and this modal would sit above components/StorageGate.tsx.
   const dataReady = useDataReady()
 
-  const visible = dataReady && shouldPromptForConsent(analyticsConsent, consentRequired)
+  const visible = dataReady && shouldPromptForConsent(analyticsConsent)
 
   return (
     <Modal

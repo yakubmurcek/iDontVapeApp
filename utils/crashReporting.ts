@@ -4,7 +4,7 @@
  * Mirrors utils/analytics: capture is gated on a configured DSN AND runtime
  * consent. A beforeSend hook drops any JS event captured while consent is not
  * (or no longer) granted, so a user who declines — or who hasn't yet answered
- * the EEA consent prompt — emits no events to Sentry even though the SDK is
+ * the consent prompt — emits no events to Sentry even though the SDK is
  * initialized. The same single consent switch (settingsStore.analyticsConsent)
  * drives PostHog and Sentry, wired together in utils/analyticsBootstrap.
  *

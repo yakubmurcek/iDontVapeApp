@@ -1,29 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { bucketDaysClean, resolveInitialConsent, shouldPromptForConsent } from '../utils/consent'
-
-describe('resolveInitialConsent', () => {
-  it('keeps a stored granted/denied decision regardless of region', () => {
-    expect(resolveInitialConsent('granted', true)).toBe('granted')
-    expect(resolveInitialConsent('granted', false)).toBe('granted')
-    expect(resolveInitialConsent('denied', true)).toBe('denied')
-    expect(resolveInitialConsent('denied', false)).toBe('denied')
-  })
-
-  it('auto-grants an unset user outside the EEA/UK (opt-out)', () => {
-    expect(resolveInitialConsent('unset', false)).toBe('granted')
-  })
-
-  it('leaves an unset user in the EEA/UK awaiting the prompt (opt-in)', () => {
-    expect(resolveInitialConsent('unset', true)).toBe('unset')
-  })
-})
+import { bucketDaysClean, shouldPromptForConsent } from '../utils/consent'
 
 describe('shouldPromptForConsent', () => {
-  it('prompts only an unset user in a consent-required region', () => {
-    expect(shouldPromptForConsent('unset', true)).toBe(true)
-    expect(shouldPromptForConsent('unset', false)).toBe(false)
-    expect(shouldPromptForConsent('granted', true)).toBe(false)
-    expect(shouldPromptForConsent('denied', true)).toBe(false)
+  it('asks everyone who has not answered, and nobody else', () => {
+    expect(shouldPromptForConsent('unset')).toBe(true)
+    expect(shouldPromptForConsent('granted')).toBe(false)
+    expect(shouldPromptForConsent('denied')).toBe(false)
   })
 })
 
