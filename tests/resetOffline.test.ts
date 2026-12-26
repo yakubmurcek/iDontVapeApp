@@ -53,6 +53,18 @@ it('deletes the data at once, without waiting for the network', async () => {
   expect([...disk.values()].join()).not.toMatch(/my reason|private note/)
 })
 
+it('keeps an analytics opt-out, and forgets a yes', async () => {
+  await vi.waitFor(() => expect(useSettingsStore.persist.hasHydrated()).toBe(true))
+  useSettingsStore.getState().setAnalyticsConsent('denied')
+  await resetAppData()
+  expect(useSettingsStore.getState().analyticsConsent).toBe('denied')
+  expect(disk.get('app-settings')).toContain('"analyticsConsent":"denied"')
+
+  useSettingsStore.getState().setAnalyticsConsent('granted')
+  await resetAppData()
+  expect(useSettingsStore.getState().analyticsConsent).toBe('unset')
+})
+
 it('deletes the stored copies before anything else, and locks the app again', async () => {
   useUserStore.setState({ hasCompletedOnboarding: true, motivation: 'my reason' })
   usePaywallGateStore.getState().unlock('freeWindow')
@@ -91,4 +103,22 @@ it('says so when the old settings could not be replaced', async () => {
   await new Promise((resolve) => setTimeout(resolve, 5))
   fail.write = 'app-settings'
   await expect(resetAppData()).rejects.toThrow('app-settings')
+})
+
+it('keeps an opt-out through damaged settings and a reset, and deletes the damaged copy', async () => {
+  disk.clear()
+  disk.set('app-settings', '{"state":{"analyticsConsent":"denied","dailyRem')
+  vi.resetModules()
+  const { useSettingsStore: settings } = await import('../store/settingsStore')
+  const { startFresh } = await import('../utils/storageRecovery')
+  const { damagedKeys } = await import('../utils/asyncStorageAdapter')
+  const { resetAppData: reset } = await import('../utils/appReset')
+  await vi.waitFor(() => expect(damagedKeys()).toEqual(['app-settings']))
+  await startFresh()
+  expect(disk.has('app-settings-backup')).toBe(true)
+
+  await reset()
+  expect(settings.getState().analyticsConsent).toBe('denied')
+  expect(disk.get('app-settings')).toContain('"analyticsConsent":"denied"')
+  expect(disk.has('app-settings-backup')).toBe(false)
 })

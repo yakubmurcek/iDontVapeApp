@@ -182,7 +182,8 @@ information.
 
 - **On-device data** remains until you delete it, reset the app's data, or
   uninstall the app. The setup timestamp in the Keychain remains on the iPhone
-  after uninstalling.
+  after uninstalling. If you turned analytics off, that answer is kept when you
+  reset the app's data, so a reset never turns it back on.
 - **Analytics events** are retained by PostHog for our analysis and may be
   deleted in bulk; they contain no information identifying you.
 - **Crash diagnostics** are retained by Sentry for a limited period for

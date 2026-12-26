@@ -141,8 +141,7 @@ Once choice 2 is made, the same types can be declared under `ios.privacyManifest
    so neither analytics can be turned off nor data deleted in the app. 5.1.1(ii) asks for "an easily
    accessible" way to withdraw. Recommended: a small "Privacy and data" link on the locked screen.
 
-4. **An opt-out should survive "Reset all data".** Outside the EEA and UK a reset forgets a No, and analytics
-   is on again from the next start.
+4. **An opt-out survives "Reset all data".** Done on 2026-12-26: a No stays a No. A Yes is forgotten.
 
 5. **A text that says more than is true** (his wording, not changed here; `PRIVACY_POLICY.md`, the support page,
    the consent prompt and the hint in Settings were corrected on 2026-12-26):
