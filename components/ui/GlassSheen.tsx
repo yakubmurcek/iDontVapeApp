@@ -72,7 +72,7 @@ export function GlassSheen({ radius, dark }: { radius: number; dark: boolean }) 
               <Stop
                 offset="0"
                 stopColor="#FFFFFF"
-                stopOpacity={dark ? 0.08 : 0.5}
+                stopOpacity={dark ? 0.08 : 0.35}
               />
               <Stop
                 offset="1"

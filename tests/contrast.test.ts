@@ -31,13 +31,13 @@ const contrast = (text: string, bg: Rgb) => {
 
 const LIGHTS = Object.keys(AIR) as Light[]
 /** The hardest part of a card to read on: clearest by day, milkiest at night (Glass.tsx, MILK). */
-const MILK = { bright: 'rgba(255,255,255,0.42)', dark: 'rgba(200,210,255,0.12)' }
+const MILK = { bright: 'rgba(255,255,255,0.29)', dark: 'rgba(200,210,255,0.12)' }
 /** The brightest corner of a pane at night (GlassSheen.tsx). By day the sheen only helps. */
 const SHEEN = 'rgba(255,255,255,0.08)'
 /** Under bright glass that lies on the deep sky (Glass.tsx, styles.dense). */
 const DENSE = 'rgba(255,255,255,0.5)'
 /** Under the milk at night (Glass.tsx, styles.ink). */
-const NIGHT_INK = 'rgba(14,20,62,0.46)'
+const NIGHT_INK = 'rgba(14,20,62,0.32)'
 
 describe('text contrast', () => {
   for (const light of LIGHTS) {
