@@ -23,9 +23,9 @@ export type GlassKind = 'card' | 'control' | 'inset'
 
 const MILK = {
   bright: {
-    card: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.42)', 'rgba(255,255,255,0.52)'],
-    control: ['rgba(255,255,255,0.66)', 'rgba(255,255,255,0.46)', 'rgba(255,255,255,0.56)'],
-    inset: ['rgba(255,255,255,0.6)', 'rgba(255,255,255,0.42)', 'rgba(255,255,255,0.5)'],
+    card: ['rgba(255,255,255,0.43)', 'rgba(255,255,255,0.29)', 'rgba(255,255,255,0.36)'],
+    control: ['rgba(255,255,255,0.46)', 'rgba(255,255,255,0.32)', 'rgba(255,255,255,0.39)'],
+    inset: ['rgba(255,255,255,0.42)', 'rgba(255,255,255,0.29)', 'rgba(255,255,255,0.35)'],
   },
   dark: {
     card: ['rgba(190,202,255,0.12)', 'rgba(150,166,240,0.05)', 'rgba(180,192,255,0.11)'],
@@ -85,13 +85,13 @@ export function Glass({
             <LIQUID_GLASS
               colorScheme={dark ? 'dark' : 'light'}
               glassEffectStyle="regular"
-              tintColor={dark ? 'rgba(150,166,240,0.22)' : 'rgba(255,255,255,0.62)'}
+              tintColor={dark ? 'rgba(150,166,240,0.15)' : 'rgba(255,255,255,0.43)'}
               style={[StyleSheet.absoluteFill, round]}
             />
           ) : (
             <View style={[StyleSheet.absoluteFill, round, styles.clip]}>
               <BlurView
-                intensity={dark ? 30 : 40}
+                intensity={dark ? 21 : 28}
                 tint={dark ? 'dark' : 'light'}
                 style={StyleSheet.absoluteFill}
               />
@@ -117,5 +117,5 @@ const styles = StyleSheet.create({
   // Where bright glass lies on the deep sky, its dark words need a lighter pane.
   dense: { backgroundColor: 'rgba(255,255,255,0.5)' },
   // Under the milk at night, so words stay readable when a lit cloud drifts by.
-  ink: { backgroundColor: 'rgba(14,20,62,0.46)' },
+  ink: { backgroundColor: 'rgba(14,20,62,0.32)' },
 })
