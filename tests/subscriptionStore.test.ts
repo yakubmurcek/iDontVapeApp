@@ -1,22 +1,28 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { PRODUCT_IDS } from '../utils/purchases'
+import { FRESH_PURCHASE_MS, PRODUCT_IDS } from '../utils/purchases'
 
 // The store against a scripted StoreKit: what the listener delivers, what the
 // entitlement read says, and what requestPurchase resolves with.
 const sk = vi.hoisted(() => ({
   entitlements: [] as { productId: string; expiresAt?: number }[],
   readFails: false,
+  reads: 0,
   onPurchase: null as null | ((p: unknown) => void),
   requestResult: null as unknown,
+  emitOnRequest: null as unknown,
   finished: [] as string[],
   tracked: [] as string[],
 }))
 
 vi.mock('posthog-react-native', () => ({ default: class {} }))
 vi.mock('@/modules/store-entitlement', () => ({
-  readCurrentEntitlements: () =>
-    sk.readFails ? Promise.reject(new Error('read failed')) : Promise.resolve(sk.entitlements),
+  readCurrentEntitlements: () => {
+    sk.reads++
+    return sk.readFails
+      ? Promise.reject(new Error('read failed'))
+      : Promise.resolve(sk.entitlements)
+  },
 }))
 vi.mock('@/utils/analytics', async (original) => ({
   ...(await original<typeof import('../utils/analytics')>()),
@@ -33,7 +39,10 @@ vi.mock('expo-iap', () => ({
     return { remove: () => {} }
   },
   purchaseErrorListener: () => ({ remove: () => {} }),
-  requestPurchase: async () => sk.requestResult,
+  requestPurchase: async () => {
+    if (sk.emitOnRequest) sk.onPurchase?.(sk.emitOnRequest)
+    return sk.requestResult
+  },
   finishTransaction: async ({ purchase }: { purchase: { id: string } }) => {
     sk.finished.push(purchase.id)
   },
@@ -62,6 +71,7 @@ beforeEach(() => {
     entitlements: [],
     readFails: false,
     requestResult: null,
+    emitOnRequest: null,
     finished: [],
     tracked: [],
   })
@@ -100,7 +110,9 @@ describe('a transaction StoreKit delivers', () => {
     expect(store().status).toBe('INACTIVE')
   })
 
-  it('locks a subscriber whose purchase is refunded while the app is open', async () => {
+  // OpenIAP 3.0.1 drops revoked transactions, so today only the re-read below
+  // sees a refund; this covers a version that does deliver them.
+  it('locks a subscriber whose refund is delivered while the app is open', async () => {
     sk.entitlements = [{ productId: PRODUCT_IDS.monthly, expiresAt: NOW + 24 * HOUR }]
     store().start()
     await settle()
@@ -154,4 +166,73 @@ describe('the wall after a purchase request', () => {
     expect(store().flow).toBe('pending')
     expect(store().status).toBe('INACTIVE')
   })
+})
+
+// OpenIAP emits the purchase event and also returns the same transaction, while
+// Apple's entitlement list can lag behind both.
+describe('a fresh purchase while the entitlement list lags', () => {
+  afterEach(() => void vi.useRealTimers())
+  const buy = async (extra: Record<string, unknown> = {}) => {
+    store().start()
+    await settle()
+    sk.emitOnRequest = sk.requestResult = transaction('fresh', extra)
+    await store().purchase(PRODUCT_IDS.monthly)
+    await settle()
+  }
+  const later = (ms: number) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.now() + ms)
+  }
+
+  it('lets the buyer in once, though the transaction arrives twice', async () => {
+    await buy()
+    expect(store().status).toBe('ACTIVE')
+    expect(store().flow).toBe('idle')
+    expect(sk.tracked.filter((e) => e === 'paywall_converted')).toHaveLength(1)
+    expect(sk.finished).toEqual(['fresh'])
+  })
+
+  it('keeps them in when the app comes back before the list has caught up', async () => {
+    await buy()
+    expect(await store().refresh()).toBe('ACTIVE')
+    expect(store().status).toBe('ACTIVE')
+  })
+
+  it('locks on a refund, once the list has shown the purchase and then drops it', async () => {
+    await buy()
+    sk.entitlements = [{ productId: PRODUCT_IDS.monthly, expiresAt: NOW + 24 * HOUR }]
+    await store().refresh()
+    sk.entitlements = []
+    await store().refresh()
+    expect(store().status).toBe('INACTIVE')
+  })
+
+  it('believes the list again when it never shows the purchase', async () => {
+    await buy()
+    later(FRESH_PURCHASE_MS + 1000)
+    await store().refresh()
+    expect(store().status).toBe('INACTIVE')
+    // And stops asking.
+    const reads = sk.reads
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    expect(sk.reads).toBe(reads)
+  })
+
+  it('locks when the purchase itself runs out', async () => {
+    await buy({ expirationDateIOS: Date.now() + 60_000 })
+    expect(store().status).toBe('ACTIVE')
+    later(61_000)
+    await store().refresh()
+    expect(store().status).toBe('INACTIVE')
+  })
+})
+
+it('an old transaction replayed during a purchase leaves that purchase open', async () => {
+  store().start()
+  await settle()
+  useSubscriptionStore.setState({ flow: 'buying', purchaseStarted: true })
+  sk.onPurchase?.(transaction('old', { expirationDateIOS: NOW - HOUR }))
+  await settle()
+  expect(store()).toMatchObject({ flow: 'buying', purchaseStarted: true, status: 'INACTIVE' })
+  expect(sk.tracked).not.toContain('paywall_converted')
 })

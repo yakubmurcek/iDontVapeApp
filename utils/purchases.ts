@@ -233,7 +233,18 @@ export interface TransactionLike {
   revocationDateIOS?: number | null
 }
 
-/** Refunded, or withdrawn (e.g. left Family Sharing). StoreKit re-sends the same transaction then. */
+/**
+ * How long a purchase StoreKit has just verified outweighs an entitlement list
+ * that does not show it yet. The list normally follows within seconds; after
+ * this it is believed again, whatever it says.
+ */
+export const FRESH_PURCHASE_MS = 10 * 60_000
+
+/**
+ * Refunded, or withdrawn (e.g. left Family Sharing). OpenIAP 3.0.1 does not
+ * deliver such transactions: a refund is seen when the entitlement list is next
+ * read (launch, every foreground) and no longer has the purchase.
+ */
 export function isRevoked(purchase: TransactionLike): boolean {
   return purchase.revocationDateIOS != null
 }

@@ -2,6 +2,7 @@ import { readCurrentEntitlements } from '@/modules/store-entitlement'
 import { ANALYTICS_EVENTS, track, type AnalyticsProperties } from '@/utils/analytics'
 import {
   ALL_PRODUCT_IDS,
+  FRESH_PURCHASE_MS,
   PAYWALL_NAME,
   failureCode,
   isDeferred,
@@ -18,6 +19,7 @@ import {
   type Plan,
   type StoreProductLike,
   type SubscriptionStatus,
+  type TransactionLike,
 } from '@/utils/purchases'
 import {
   endConnection,
@@ -121,6 +123,18 @@ let newestApplied = 0
 // app that stays open (StoreKit sends no event for it).
 let expiryTimer: ReturnType<typeof setTimeout> | null = null
 
+// A purchase StoreKit has just verified that its entitlement list may not show
+// yet: until then an INACTIVE read is lag, not a lapse. Ends with the first
+// later read that does show it, with the purchase's own expiry, or at `until`.
+let fresh: { until: number; afterRead: number } | null = null
+
+/** What to believe after read number `id`, given a purchase the list may still be missing. */
+function believe(read: 'ACTIVE' | 'INACTIVE', id: number): 'ACTIVE' | 'INACTIVE' {
+  if (fresh && read === 'ACTIVE' && id > fresh.afterRead) fresh = null
+  if (fresh && Date.now() >= fresh.until) fresh = null
+  return fresh ? 'ACTIVE' : read
+}
+
 // Transactions already handled this session: the listener and the resolved
 // requestPurchase can both deliver the same one.
 const handled = new Set<string>()
@@ -158,7 +172,8 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => {
   const onPurchase = async (purchase: Purchase) => {
     if (!isOurProduct(purchase.productId)) return
     if (purchase.purchaseState !== 'purchased') return
-    // A refund is the same transaction again, with a revocation date: not a duplicate.
+    // A refund would be the same transaction again, with a revocation date: not a
+    // duplicate. OpenIAP 3.0.1 drops those; the re-read on foreground sees them.
     const id = purchase.transactionId ?? purchase.id
     const key = id && isRevoked(purchase) ? `${id}:revoked` : id
     if (key && handled.has(key)) return
@@ -166,13 +181,22 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => {
 
     // Read the entitlement first, finish second: an unfinished transaction is
     // replayed at the next launch, so a crash in between loses nothing.
-    const read = await get().refresh()
-    const unlocks = transactionUnlocks(purchase, Date.now())
-    if (read !== 'ACTIVE' && unlocks) {
+    const now = Date.now()
+    const unlocks = transactionUnlocks(purchase, now)
+    if (unlocks) {
       // StoreKit verified this transaction for one of our products, so the
-      // person paid even if the read failed or lagged: let them in now.
-      set({ status: 'ACTIVE' })
+      // person paid, and no read that lags behind it may lock them out again.
+      const until = Math.min(
+        now + FRESH_PURCHASE_MS,
+        (purchase as TransactionLike).expirationDateIOS ?? Infinity,
+      )
+      fresh = { until, afterRead: readsStarted }
+    } else if (isRevoked(purchase)) {
+      fresh = null
     }
+    const read = await get().refresh()
+    // Also when the read failed.
+    if (read !== 'ACTIVE' && unlocks) set({ status: 'ACTIVE' })
     try {
       await finishTransaction({ purchase, isConsumable: false })
     } catch (err) {
@@ -248,18 +272,18 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => {
         if (__DEV__) console.warn('[purchases] entitlement read failed:', err)
       }
       if (!result) return null
-      if (id < newestApplied) return result.status // an older read finished late
+      const read = believe(result.status, id)
+      if (id < newestApplied) return read // an older read finished late
       newestApplied = id
 
-      const status = nextStatus(get().status, result.status)
+      const status = nextStatus(get().status, read)
       if (status !== get().status) set({ status })
 
       if (expiryTimer) clearTimeout(expiryTimer)
+      const recheckInMs = fresh ? fresh.until - Date.now() + 1000 : result.recheckInMs
       expiryTimer =
-        result.recheckInMs === null
-          ? null
-          : setTimeout(() => void get().refresh(), result.recheckInMs)
-      return result.status
+        recheckInMs === null ? null : setTimeout(() => void get().refresh(), recheckInMs)
+      return read
     },
 
     loadPlans: async () => {
@@ -331,6 +355,7 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => {
       readsStarted = 0
       newestApplied = 0
       handled.clear()
+      fresh = null
       if (expiryTimer) clearTimeout(expiryTimer)
       expiryTimer = null
       set({ ...initialState })
