@@ -23,6 +23,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: IS_DEV ? 'com.ykbmrck.idontvape.dev' : 'com.ykbmrck.idontvape',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
+      // "Save Image" in the share sheet (Share my progress). Without this key
+      // iOS kills the app when someone taps it.
+      NSPhotoLibraryAddUsageDescription:
+        'Saves the picture of your progress to your photos when you tap Save Image.',
       // Dev only: allow cleartext HTTP to the Metro bundler over Tailscale.
       // NSAllowsLocalNetworking covers RFC1918 LAN IPs but NOT Tailscale's
       // 100.64.0.0/10 (CGNAT) range, so a stable Tailscale host needs arbitrary
