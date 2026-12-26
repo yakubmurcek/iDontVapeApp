@@ -45,8 +45,8 @@ export function AnalyticsConsentPrompt() {
           <Text style={styles.body}>
             We use anonymous analytics and crash reports to learn where the app helps people stop
             vaping, where it falls short, and what breaks. It&apos;s fully anonymous: no name, no
-            email, no location. Your check-ins, notes and your why never leave your device. You can
-            change this anytime in Settings.
+            email, no location. What you write and answer never leaves your device. You can change
+            this anytime in Settings.
           </Text>
           <TouchableOpacity
             onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL).catch(() => {})}
