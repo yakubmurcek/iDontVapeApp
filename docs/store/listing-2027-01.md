@@ -108,7 +108,7 @@ Quitting vaping this January? Start with the next craving. Tap once for a 15 min
 
 ## Description
 
-2979/4,000 characters.
+2,128/4,000 characters.
 
 ```text
 When a craving hits, tap one button and get a plan for the next 15 minutes. That's what I Don't Vape is built around.
@@ -116,41 +116,31 @@ When a craving hits, tap one button and get a plan for the next 15 minutes. That
 I'm Jakub. I used to vape, and the quit apps I tried felt generic, so I made the one I wanted.
 
 WHEN A CRAVING HITS
-Tap "I'm craving". A cloud breathes with you while 15 minutes count down. Under it you see your own reason for quitting and a few things to try, like cold water or a walk. Tell it what helped and next time that's at the top.
+A cloud breathes with you while 15 minutes count down. Under it is your own reason for quitting and things to try, like cold water or a walk. Tell it what helped and next time that's at the top.
 
-Ireland's health service says a single craving usually passes in 3 to 5 minutes. The 15 is my number, so you have some room.
-
-DECIDE BEFORE IT HAPPENS
-Stress, drinking, friends who vape. Pick what pulls you back and choose now what you'll do instead.
+A single craving usually passes in 3 to 5 minutes (the source is linked in the app). The countdown is longer to give you room.
 
 IF YOU SLIP
-Log it. Your current run starts again, but your earlier vape-free days still count, and so does the money you didn't spend on them. Then you pick what you'll do next time.
+Log it. Your current run starts again, but your earlier vape-free days still count, and so does the money you didn't spend on them.
 
-YOUR DAYS AND YOUR MONEY
-See how long it's been since your last vape and what you didn't spend, based on the weekly amount you enter. You can save toward something, like new headphones.
+AFTER THE FIRST WEEK
+The daily tips end after day 7. This is what you keep using:
+- The craving button, with what worked for you last time
+- Your own plans for stress, drinking or friends who vape
+- A chart that shows if your cravings are getting fewer
+- What usually comes next, up to one year, with a source for every stage
+- The money you didn't spend, and a goal to save toward
 
-WHAT USUALLY HAPPENS AFTER YOU STOP
-A timeline from the first half hour to one year: when withdrawal usually peaks, when sleep tends to settle, when cravings get rarer. Every stage links to its study or health service. These are typical times, not promises. There's no "your lungs are 43% healed", because an app can't know that.
-
-A CHECK-IN IN THE EVENING
-Two questions: how many cravings and what mood. After a while you can see on a chart if the cravings are getting fewer.
-
-ALSO
-- A short tip for each of your first 7 days
-- Optional reminders, two a day at most, including one before the time your cravings usually hit
-- Links to free quit services in the US and UK
-- A picture of your progress you can share
-
-WHAT IT DOESN'T DO
-It doesn't count puffs or cut you down slowly. It's for people who want to stop.
+IS IT FOR ME?
+It's made for people who want to stop vaping. It doesn't track cigarettes or nicotine pouches, count puffs or cut you down slowly.
 
 WHAT IT COSTS
-The first 3 days are free and you don't need a card. They start when you finish the setup and count once per iPhone. After that the whole app locks, including "I'm craving", until you subscribe. You choose monthly or yearly. Nothing is charged unless you subscribe yourself.
+Free for the first 3 days, no card needed. Then it's $7.99 a month or $49.99 a year in the US (other countries see their own price in the app). Without a subscription the whole app locks after the 3 days, including the craving button. Nothing is charged unless you subscribe yourself.
 
-You can see both prices in Settings under "See plans" during the free days. The subscription renews automatically until you cancel it in your Apple account settings.
+Subscriptions renew automatically until you cancel in your Apple account settings. The free days count once per iPhone.
 
 YOUR DATA
-No account. Your reason, your notes and your answers stay on your phone. The app can send me anonymous usage and crash data, for example that a slip was logged or roughly how many days you're at, never what you wrote. In the UK and the EEA that's off until you say yes. Elsewhere it's on, and you can turn it off in Settings.
+There's no account, and what you write stays on your phone; the app only sends anonymous usage and crash data, like that a slip was logged, and you can turn that off in Settings.
 
 This is general wellness information, not medical advice. Talk to a doctor or pharmacist before you make decisions about your health or medicine.
 
@@ -158,7 +148,12 @@ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://idontvape.jakubmurcek.com/privacy
 ```
 
-Apple advises against specific prices in the description [A2], so it says "monthly or yearly" and where to see them.
+**About the price in it.** Apple's product page advice is to "avoid including specific prices in your app description"
+[A2]. That is advice: rule 2.3.7 bans prices in names, subtitles, screenshots and previews and does not list the
+description [A1]. It is in here because a reader left at the lock when no price was near it. A wrong price would break
+rule 2.3.1, so compare both numbers with App Store Connect before pasting (last read there 2026-12-04) and change the
+text whenever the price changes. To follow Apple's advice instead, use this sentence: "Then it's a monthly or yearly
+subscription. Both prices are in Settings under See plans during the free days."
 
 ## What's new
 
@@ -179,9 +174,9 @@ reviews or user numbers in the pictures [A1]. Every one shows the app in use.
 | # | Caption | Screen | Why it is here |
 | --- | --- | --- | --- |
 | 1 | A 15 minute plan for cravings | "I'm craving" with the breathing cloud and the countdown | The reason to have the app |
-| 2 | Your days and your money, counted | Today, with the day count and the amount not spent | What people expect from a quit app |
+| 2 | Days since your last vape, money not spent | Today, with the day count and the amount not spent | What people expect from a quit app |
 | 3 | A slip doesn't erase your days | The slip screen, "Stays" next to "Restarts" | 19 of 43 people who wrote after a slip showed shame or self-blame |
-| 4 | What usually happens, with the study linked | One timeline stage opened, source visible | Shows that nothing is made up |
+| 4 | When withdrawal usually peaks, and the study behind it | The "Withdrawal usually peaks" stage opened, source visible | Shows that nothing is made up |
 | 5 | Decide now what you'll do instead | The plans, for example "When stress hits, I'll take a walk" | 69 of 145 posters aged 18-24 asked how to do it |
 | 6 | See if cravings are getting fewer | The 14 day cravings chart | Something to look at in week two |
 
@@ -241,10 +236,10 @@ code and was not tried on a phone. The reviewer in February used an iPad, so loo
 | First line | "Quitting vaping is mostly about getting through the next craving." | What you tap and what you get | Apple: the first sentence is the one people read without tapping more [A2] |
 | Craving screen | "You see your own reason for quitting first" | Breathing first, reason under it | The old line is wrong for this build |
 | Slips | "your total vape-free days and money saved stay" | "earlier vape-free days still count" | A slip takes that day off the total |
-| Price | "asks you to subscribe" | "the whole app locks, including I'm craving" | The old line hid the part people would be angry about |
+| Price | "asks you to subscribe" | US price, then "the whole app locks", including the craving button | The old line hid the part people would be angry about |
 | Data | "Your data stays on this phone (deleting the app deletes it)" | Says what stays and what is sent | Anonymous events are sent, and one Keychain date stays after deleting |
 | Who made it | Nothing | Two lines from Jakub, both already in the app or confirmed by him | Reviews with a friendly maker tone averaged 4.84 stars (32 reviews; a link, not a cause) |
-| What it doesn't do | Nothing | No puff counting, no cutting down | Most rivals do that, so people would expect it |
+| Who it's for | Nothing | Only vaping: no cigarettes, pouches, puff counting or cutting down | Most rivals do that, so people would expect it |
 
 ## Every claim and where it lives
 
@@ -253,16 +248,16 @@ Paths are in the release branch.
 | Claim | Source |
 | --- | --- |
 | 15 minutes, breathing, reason under it, what helped goes to the top | `app/(main)/sos.tsx`, `components/sos/Breather.tsx` |
-| 3 to 5 minutes, Ireland's health service | `constants/timeline.ts`, first stage |
+| 3 to 5 minutes, source linked in the app | `constants/timeline.ts`, first stage (HSE, Ireland); shown in `app/(main)/sos.tsx` |
 | Plans per trigger | `app/onboarding/triggers.tsx`, `utils/plans.ts` |
 | Slip keeps earlier days and their money | `app/(main)/slip.tsx`, `utils/quit.ts` |
-| Half hour to one year, a source on every stage, "not promises" | `constants/timeline.ts`, `app/(main)/progress.tsx` |
-| Two check-in questions, 14 day chart, savings goal, share picture | `app/(main)/checkin.tsx`, `app/(main)/progress.tsx` |
-| Tips for days 1-7 | `constants/steps.ts` |
-| Two reminders a day at most | `utils/notificationPlan.ts`, `DAILY_CAP` |
-| US and UK quit services | `constants/help.ts` (other countries get only "ask a doctor or pharmacist") |
+| Up to one year, a source on every stage | `constants/timeline.ts`, `app/(main)/progress.tsx` |
+| Cravings chart, savings goal | `app/(main)/checkin.tsx`, `app/(main)/progress.tsx` |
+| Tips end after day 7 | `constants/steps.ts` |
 | 72 hours, once per iPhone, whole app locks | `utils/quit.ts`, `utils/freeWindowAnchor.ts`, `utils/paywallGate.ts` |
-| See plans in the free days | `app/(main)/settings.tsx`, `app/(main)/plans.tsx` |
+| No cigarettes, pouches, puff count or cutting down | No such screen or setting in `app/`; setup asks only about vaping |
+| $7.99 and $49.99 in the US | App Store Connect, read 2026-12-04 (ai-brain `round3-for-idontvape.md`). The app itself reads prices from Apple |
+| See plans in the free days (fallback sentence, reviewer notes) | `app/(main)/settings.tsx`, `app/(main)/plans.tsx` |
 | What is stored and sent | `PRIVACY_POLICY.md`, `utils/analyticsBootstrap.ts`, `utils/consent.ts` |
 | Jakub stopped vaping, other apps felt generic | Confirmed by him 2026-12-24 (ai-brain `quit-vaping-timing/strategy.md`), `app/onboarding/welcome.tsx` |
 
@@ -335,6 +330,17 @@ All read 2026-12-26.
 - **A6** [Screenshot sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/).
 - **A7** [Age ratings](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/).
 
+## Cold read 2026-12-26
+
+A stranger's read of the first version, one reader, so a hint and not proof. They preferred option 1's subtitle and
+liked caption 3 best. They would have left at "the whole app locks" because no price was near it. Changed after it: the
+price sits next to the lock, the description is shorter and says what is left to use after day 7, captions 2 and 4 are
+specific, the data part is one sentence, and it says it's only for vaping.
+
+**Open question for Jakub: should "I'm craving" stay free after the 3 days?** Today it locks with everything else, as he
+decided on 2026-12-04. Locking the one button people need in a bad moment is what put this reader off. Keeping it free
+could cost subscriptions. There is no data either way yet. If he changes it, the app changes first, then this text.
+
 ## Not checked
 
 - What is in App Store Connect right now. "Now" in the table above is the repo draft. The name, subtitle and keywords
@@ -343,4 +349,4 @@ All read 2026-12-26.
 - The app on a phone or in screenshots. Claims were read in the code.
 - How many people search each word, and how the real App Store app orders results.
 - Whether Option 1 brings more downloads. There is no data yet.
-- A stranger's read of these texts (`cold-reader`), still to do before they go live.
+- A second cold read of the revised texts.
