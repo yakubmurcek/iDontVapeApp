@@ -234,11 +234,14 @@ export interface TransactionLike {
 }
 
 /**
- * How long a purchase StoreKit has just verified outweighs an entitlement list
- * that does not show it yet. The list normally follows within seconds; after
- * this it is believed again, whatever it says.
+ * The longest a purchase StoreKit has verified outweighs an entitlement list
+ * that does not show it yet (utils/verifiedPurchase.ts). The list normally
+ * follows within seconds, but Apple's forum has reports of far longer. Three
+ * days, or the purchase's own expiry if that is sooner, covers a weekend of
+ * trouble at Apple; the most it can give away is three days to someone who got
+ * a refund before the list ever showed the purchase.
  */
-export const FRESH_PURCHASE_MS = 10 * 60_000
+export const FRESH_PURCHASE_MS = 3 * 24 * 60 * 60_000
 
 /**
  * Refunded, or withdrawn (e.g. left Family Sharing). OpenIAP 3.0.1 does not
