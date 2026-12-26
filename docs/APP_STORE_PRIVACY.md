@@ -95,7 +95,7 @@ only deleting the app changes it. An opt-out itself triggers one more flag reque
 | `notification_opened`         | `type`, `screen`, `template`, `fire_hour`, `fire_weekday`                                    | `app/_layout.tsx:144`                                                                           |
 | `paywall_triggered`           | `placement`, `trigger`, `paywall_name`                                                       | `hooks/usePaywallGate.ts:91`, `app/(main)/plans.tsx:34`                                         |
 | `paywall_shown`               | `placement`, `trigger`, `paywall_name`                                                       | `hooks/usePaywallGate.ts:92`, `app/(main)/plans.tsx:35`                                         |
-| `paywall_dismissed`           | `placement`, `trigger`, `paywall_name`                                                       | `components/paywall/Paywall.tsx:189`                                                            |
+| `paywall_dismissed`           | `placement`, `trigger`, `paywall_name`                                                       | `components/paywall/Paywall.tsx:190`                                                            |
 | `paywall_converted`           | the same, `product_id`                                                                       | `store/subscriptionStore.ts:186`                                                                |
 | `purchase_abandoned`          | the same, `product_id`                                                                       | `store/subscriptionStore.ts:199`                                                                |
 | `purchase_failed`             | the same, `error` (a code)                                                                   | `store/subscriptionStore.ts:204`                                                                |
@@ -140,17 +140,13 @@ Once choice 2 is made, the same types can be declared under `ios.privacyManifest
    accessible" way to withdraw. Recommended: a small "Privacy and data" link on the locked screen.
 4. **An opt-out should survive "Reset all data".** Outside the EEA and UK a reset forgets a No, and analytics
    is on again from the next start.
-5. **Texts that say more than is true** (his wording, so not changed here):
-   - `PRIVACY_POLICY.md` section 1 says slips, check-ins and cravings are "never transmitted". True of their
-     contents only. Suggested: "What you write and choose in them stays on your device. If analytics is on, we
-     receive that an entry was made and when."
-   - Section 2 should name the time zone and language, the vape-free day range and the exact days when
-     sharing; "resets the anonymous profile" should say that PostHog's random install ID stays until the app
-     is deleted.
-   - Section 10 says "rated 12+". Apple's ratings are now 4+, 9+, 13+, 16+ and 18+: use the one App Store Connect shows.
+5. **Two texts that say more than is true** (his wording, not changed here; `PRIVACY_POLICY.md` and the
+   support page were corrected on 2026-12-26):
    - `components/AnalyticsConsentPrompt.tsx`: "Your check-ins, notes and your why never leave your device".
      Suggested: "What you write and answer never leaves your device."
    - `docs/store/listing-and-paywall-2026-11.md`: "Your data stays on this phone" needs the same care.
+6. **Age rating.** The policy no longer states one ("rated 12+" is not a rating Apple still uses). Answer
+   App Store Connect's questions; the rating shown there is the only one that counts.
 
 ## Before submitting
 

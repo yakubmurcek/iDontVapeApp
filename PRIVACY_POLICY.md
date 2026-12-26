@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 23, 2026**
+**Last updated: December 26, 2026**
 
 ## Introduction
 
@@ -21,8 +21,9 @@ reinstalling; it stays after the app is deleted (section 1).
 
 ## 1. Information stored only on your device
 
-The following is saved using your device's local storage and is **never
-transmitted to us or to any server we control**:
+The contents of the following are saved using your device's local storage and are
+**never transmitted to us or to any server we control**. If analytics is on, we do
+receive the fact that some entries were made, and when (section 2):
 
 - **Your quit details** (collected during onboarding): when you last vaped,
   your weekly spend and currency.
@@ -44,9 +45,9 @@ after the app is gone; erasing the iPhone (Settings → General → Transfer or
 Reset iPhone) removes it.
 
 Some of this is **health-related information** (relating to nicotine use and
-cessation). Because it never leaves your device, you remain in sole control of
-it. Your **notes and the detailed contents of your logs are never sent
-off your device.**
+cessation). Your **notes and the detailed contents of your logs are never sent
+off your device.** What analytics does receive about your quit is listed in
+section 2, and you can turn it off.
 
 ## 2. Anonymous usage analytics (PostHog)
 
@@ -57,20 +58,29 @@ infrastructure).
 
 **What this includes:**
 
-- Screens you view and features you use (e.g. logging a check-in, opening the craving
-  breathing tool, viewing a citation, tapping share, reaching a milestone).
-- Paywall and subscription interactions (a paywall was shown, dismissed,
-  converted, or skipped; your subscription tier changed).
+- Screens you view and features you use (e.g. opening the craving screen, viewing a
+  citation, tapping share).
+- **Health-related signals about your quit:** that you logged a slip, got through a
+  craving, finished a check-in or committed to a day, and when; a range for your
+  vape-free days (such as 4-7 or 8-30); and the exact number of vape-free days when
+  you tap share.
+- Paywall and subscription interactions (a paywall was shown or dismissed; a
+  purchase was made, abandoned or failed, and for which plan; your subscription
+  tier changed).
 - App opens, backgrounding, and session length.
-- **Derived, non-identifying signals only** — for example counts (e.g. "third
-  craving resisted"), durations, true/false flags, and your subscription tier.
+- Reminders that were scheduled or opened, and their time.
+- Basic device and app details: device type, screen size, app version, language, and
+  time zone.
+- **Derived, non-identifying signals only** — for example counts (e.g. how many
+  triggers you picked), durations, true/false flags, and your subscription tier.
 
 **What this never includes:**
 
 - Your name, email, phone number, or any account credentials (the app has no
   accounts or logins).
 - The **content of your notes or your reason for quitting.**
-- Your precise or approximate **location.** We explicitly disable PostHog's
+- Your precise or approximate **location** (the time zone above names a region such as
+  Europe/Prague, not where you are). We explicitly disable PostHog's
   IP-based geolocation, so we do not collect or store your location or IP-derived
   region.
 - Advertising identifiers; we do not use your data for advertising.
@@ -88,8 +98,9 @@ above.
   time** in **Settings → Privacy**.
 - Which of those applies is decided from your device's language/region setting;
   we never use GPS or IP address to determine it.
-- Turning analytics off stops all further collection and resets the anonymous
-  profile on your device.
+- Turning analytics off stops usage events and resets the anonymous profile. A random
+  installation identifier used by PostHog stays on your device until you delete the
+  app.
 
 ## 3. Anonymous crash, error & performance diagnostics (Sentry)
 
@@ -106,7 +117,8 @@ This data is processed on Sentry's **European (EU) infrastructure.**
   screen-navigation timing and slow- or frozen-frame rates, collected at a low
   sampling rate to help us keep the app fast.
 - **Device and app context:** device model, operating-system version, app
-  version, and device language/region settings.
+  version, device language/region settings, and time zone.
+- **A random installation identifier**, which is not linked to your identity.
 
 **What this never includes:**
 
@@ -118,6 +130,8 @@ This data is processed on Sentry's **European (EU) infrastructure.**
 **Your consent and control:** these diagnostics are governed by the **same
 privacy switch** as usage analytics — off until you opt in within the EEA/UK,
 on by default elsewhere, and switched off at any time in **Settings → Privacy.**
+If you switch it off while the app is running, the system-level crash reporter stops
+the next time the app starts.
 
 ## 4. Purchases and subscriptions (Apple)
 
@@ -201,7 +215,7 @@ connections.
 
 ## 10. Children's privacy
 
-The app addresses nicotine cessation and is **not directed to children under 13.** It is rated 12+ on the App Store. We do not knowingly collect personal
+The app addresses nicotine cessation and is **not directed to children under 13.** We do not knowingly collect personal
 information from children under 13. If you believe a child has provided us
 information, contact us and we will address it.
 
