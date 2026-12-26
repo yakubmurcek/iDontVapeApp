@@ -5,6 +5,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, flush, reset as resetAnalytics, track } from '@/utils/analytics'
 import { performAppReset } from '@/utils/appResetCore'
+import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
 import { clearCrashReportingContext } from '@/utils/crashReporting'
 import { syncNotifications } from '@/utils/notificationSync'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -17,9 +18,19 @@ const LEGACY_STORAGE_KEYS = ['daily-scans']
 
 export async function resetAppData(): Promise<void> {
   // Record the explicit "wipe everything" churn signal under the current
-  // identity and flush it before reset() clears that identity.
+  // identity. Queued events keep the identity they were captured with and
+  // survive reset(), so the wipe never waits for the network (offline, the
+  // flush retries for up to a minute while the data would still be here).
   track(ANALYTICS_EVENTS.appDataReset, {})
-  await flush()
+  void flush()
+
+  // Delete the stored copies first: the clears below then write empty profiles,
+  // also for a store whose data could not be read at launch.
+  await Promise.all(
+    [useUserStore, useLogsStore, useOnboardingStore].map((store) =>
+      asyncStorageAdapter.removeItem(store.persist.getOptions().name as string),
+    ),
+  )
 
   await performAppReset({
     clearUserData: useUserStore.getState().clearData,
@@ -31,9 +42,10 @@ export async function resetAppData(): Promise<void> {
     // so a sync already in flight cannot re-schedule after the cancel.
     cancelNotifications: syncNotifications,
     resetAnalytics,
+  }).finally(() => {
+    // A wiped user starts onboarding again; the gate must re-check rather than
+    // keep a free-window unlock. (The free days themselves do not restart.)
+    usePaywallGateStore.getState().relock()
+    clearCrashReportingContext()
   })
-  // A wiped user starts onboarding again, and with it a fresh free window;
-  // the gate must re-check rather than keep a free-window unlock.
-  usePaywallGateStore.getState().relock()
-  clearCrashReportingContext()
 }

@@ -24,6 +24,10 @@ export async function performAppReset({
   resetSettings()
   resetOnboarding()
   resetAnalytics()
-  await removeLegacyStorage()
-  await cancelNotifications()
+  // A storage error must not leave reminders about wiped data scheduled.
+  try {
+    await removeLegacyStorage()
+  } finally {
+    await cancelNotifications()
+  }
 }

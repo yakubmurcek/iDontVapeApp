@@ -29,4 +29,20 @@ describe('performAppReset', () => {
     expect(resetAnalytics).toHaveBeenCalledTimes(1)
     expect(cancelNotifications).toHaveBeenCalledTimes(1)
   })
+
+  it('still cancels the reminders when removing old storage fails', async () => {
+    const cancelNotifications = vi.fn().mockResolvedValue(undefined)
+    await expect(
+      performAppReset({
+        clearUserData: vi.fn(),
+        clearLogs: vi.fn(),
+        removeLegacyStorage: vi.fn().mockRejectedValue(new Error('storage')),
+        resetSettings: vi.fn(),
+        resetOnboarding: vi.fn(),
+        cancelNotifications,
+        resetAnalytics: vi.fn(),
+      }),
+    ).rejects.toThrow('storage')
+    expect(cancelNotifications).toHaveBeenCalledTimes(1)
+  })
 })
