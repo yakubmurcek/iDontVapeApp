@@ -72,9 +72,14 @@ export const useSettingsStore = create<SettingsState>()(
         return iso
       },
       setFirstOnboardedAt: (iso) => set({ firstOnboardedAt: iso }),
-      // A wipe resets the analytics identity too, so consent and the install
-      // event run again as for a fresh user. `firstOnboardedAt` stays.
-      resetSettings: () => set({ ...DEFAULTS }),
+      // A wipe resets the analytics identity too, so a yes and the install event
+      // run again as for a fresh user. A no stays a no: deleting your data must
+      // never turn the sharing back on. `firstOnboardedAt` stays.
+      resetSettings: () =>
+        set((s) => ({
+          ...DEFAULTS,
+          analyticsConsent: s.analyticsConsent === 'denied' ? 'denied' : 'unset',
+        })),
     }),
     {
       name: 'app-settings',

@@ -49,7 +49,7 @@ Only with consent and a build that has `EXPO_PUBLIC_POSTHOG_API_KEY`. No autocap
 
 - Set by the app: `$geoip_disable`, `app_environment` (`utils/analytics.ts:131`); `onboarding_completed`,
   `notifications_enabled`, `has_motivation`, `has_quit_fund_goal`, `has_spend`, `trigger_count`,
-  `days_clean_bucket` (0, 1-3, 4-7, 8-30, 31-90, 90+) (`utils/analyticsBootstrap.ts:38`);
+  `days_clean_bucket` (0, 1-3, 4-7, 8-30, 31-90, 90+) (`utils/analyticsBootstrap.ts:37`);
   `plan` (`components/SubscriptionTracker.tsx:37`).
 - Added by the SDK: a random `distinct_id`, `$session_id`, time, library name and version, screen size, device
   type, app name, version and build, bundle ID, **`$locale`, `$timezone`** (e.g. "Europe/Prague"),
@@ -73,11 +73,11 @@ only deleting the app changes it. An opt-out itself triggers one more flag reque
 | **`commit_made`**             | `source` (`slip` means one was just logged), `day`, `has_plan`                               | `app/onboarding/commit.tsx:133`, `app/(main)/slip.tsx:105`, `components/today/TodayCard.tsx:58` |
 | **`share_progress_tapped`**   | `days` (exact vape-free days)                                                                | `app/(main)/progress.tsx:63`                                                                    |
 | **`onboarding_completed`**    | `trigger_count`, `has_motivation`, `has_spend`, `backdated`, `has_risk_window`, `plan_count` | `store/userStore.ts:117`                                                                        |
-| `app_installed`               | none                                                                                         | `utils/analyticsBootstrap.ts:66`                                                                |
+| `app_installed`               | none                                                                                         | `utils/analyticsBootstrap.ts:65`                                                                |
 | `app_opened`                  | `source`                                                                                     | `app/_layout.tsx:51`, `:65`                                                                     |
 | `app_backgrounded`            | `session_seconds`                                                                            | `app/_layout.tsx:74`                                                                            |
 | `screen_viewed`               | `screen` (path, so also `/slip` and `/sos`)                                                  | `app/_layout.tsx:85`                                                                            |
-| `analytics_opted_in`          | none                                                                                         | `utils/analyticsBootstrap.ts:122`                                                               |
+| `analytics_opted_in`          | none                                                                                         | `utils/analyticsBootstrap.ts:115`                                                               |
 | `onboarding_started`          | none                                                                                         | `app/onboarding/index.tsx:8`                                                                    |
 | `onboarding_step_viewed`      | `step`, `index`                                                                              | `components/onboarding/StepScreen.tsx:96`                                                       |
 | `onboarding_step_completed`   | `step`, `index`                                                                              | `components/onboarding/StepScreen.tsx:175`                                                      |
@@ -138,8 +138,7 @@ Once choice 2 is made, the same types can be declared under `ios.privacyManifest
 3. **A way to change the privacy switch while locked.** After day 3 without a plan Settings cannot be opened,
    so neither analytics can be turned off nor data deleted in the app. 5.1.1(ii) asks for "an easily
    accessible" way to withdraw. Recommended: a small "Privacy and data" link on the locked screen.
-4. **An opt-out should survive "Reset all data".** Outside the EEA and UK a reset forgets a No, and analytics
-   is on again from the next start.
+4. **An opt-out survives "Reset all data".** Done on 2026-12-26: a No stays a No. A Yes is asked for again.
 5. **A text that says more than is true** (his wording, not changed here; `PRIVACY_POLICY.md`, the support page
    and the consent prompt were corrected on 2026-12-26): `docs/store/listing-and-paywall-2026-11.md`, "Your
    data stays on this phone".
