@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatHourRange, parseAmount } from '../utils/format'
+import { formatHourRange, formatTime, parseAmount } from '../utils/format'
 
 describe('parseAmount', () => {
   it('takes comma or dot decimals and ignores junk', () => {
@@ -37,5 +37,13 @@ describe('formatHourRange', () => {
     expect(formatHourRange(18, 22)).toBe('6pm–10pm')
     expect(formatHourRange(22, 5)).toBe('10pm–5am')
     expect(formatHourRange(11, 14)).toBe('11am–2pm')
+  })
+})
+
+describe('formatTime', () => {
+  it('shows a stored reminder time the way the log shows times', () => {
+    expect(formatTime('20:00')).toBe('8pm')
+    expect(formatTime('21:30')).toBe('9:30pm')
+    expect(formatTime('00:05')).toBe('12:05am')
   })
 })

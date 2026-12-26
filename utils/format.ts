@@ -1,4 +1,5 @@
 /** Small display helpers shared by several screens. Pure. */
+import { parseTimeString } from '@/utils/notificationPlan'
 
 /**
  * A typed amount in any common notation. "12,50" and "12.50" are twelve and a
@@ -62,4 +63,10 @@ export function formatClock(hour: number, minute: number): string {
   return minute > 0
     ? `${display}:${String(minute).padStart(2, '0')}${period}`
     : `${display}${period}`
+}
+
+/** A stored "HH:MM" as the app shows times: "20:00" -> "8pm". */
+export function formatTime(time: string): string {
+  const { hour, minute } = parseTimeString(time)
+  return formatClock(hour, minute)
 }
