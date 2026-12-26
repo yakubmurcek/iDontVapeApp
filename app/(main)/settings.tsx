@@ -5,28 +5,24 @@
 import { CloudBuddy } from '@/components/cloud/CloudBuddy'
 import { CalendarPage, Coins, DayDial, PlanPair } from '@/components/settings/pictures'
 import { SettingRow, SettingTile } from '@/components/settings/SettingTile'
+import { PrivacyCard, ResetAllData } from '@/components/privacy/PrivacyControls'
 import { PressableScale } from '@/components/ui/PressableScale'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Card } from '@/components/ui/Card'
 import { Fold } from '@/components/ui/Fold'
+import { LinkRow } from '@/components/ui/LinkRow'
 import { Chip } from '@/components/ui/Chip'
 import { MonthCalendar } from '@/components/ui/MonthCalendar'
 import { Radius, TABULAR, Rounded } from '@/constants/Colors'
 import type { Palette } from '@/constants/Palettes'
 import { useColors, useStyles } from '@/hooks/useColors'
-import {
-  MANAGE_SUBSCRIPTIONS_URL,
-  PRIVACY_POLICY_URL,
-  SUPPORT_EMAIL,
-  TERMS_OF_USE_URL,
-} from '@/constants/links'
+import { MANAGE_SUBSCRIPTIONS_URL, SUPPORT_EMAIL } from '@/constants/links'
 import { useRestorePurchases } from '@/hooks/useRestorePurchases'
 import { RISK_WINDOWS, ONBOARDING_MOTIVATION_MAX_LENGTH } from '@/store/onboardingStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
-import { resetAppData } from '@/utils/appReset'
 import { calendarDaysBetween, withTimeOf } from '@/utils/calendar'
 import { formatHourRange, parseAmount } from '@/utils/format'
 import { requestPermissions } from '@/utils/notifications'
@@ -36,8 +32,7 @@ import { formatMoney, localDateKey } from '@/utils/quit'
 import { writeToJakub } from '@/utils/support'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
-import * as WebBrowser from 'expo-web-browser'
-import { ChevronRight, Minus, Plus } from 'lucide-react-native'
+import { Minus, Plus } from 'lucide-react-native'
 import React, { useState } from 'react'
 import {
   ActionSheetIOS,
@@ -71,8 +66,6 @@ export default function SettingsScreen() {
   const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled)
   const reminderTime = useSettingsStore((s) => s.dailyReminderTime)
   const setReminderTime = useSettingsStore((s) => s.setDailyReminderTime)
-  const analyticsConsent = useSettingsStore((s) => s.analyticsConsent)
-  const setAnalyticsConsent = useSettingsStore((s) => s.setAnalyticsConsent)
   const { restore, restoring } = useRestorePurchases()
   const inFreeDays = usePaywallGateStore((s) => s.unlockedBy === 'freeWindow')
 
@@ -137,33 +130,6 @@ export default function SettingsScreen() {
     track(ANALYTICS_EVENTS.notificationsEnabled, { source: 'settings' })
   }
 
-  const confirmReset = () => {
-    Alert.alert(
-      'Reset all data?',
-      'This permanently clears your start date, check-ins, slips and settings on this device. It cannot be undone. Your subscription is not affected.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Reset',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await resetAppData()
-            } catch {
-              Alert.alert(
-                "Couldn't delete everything",
-                'Some of your data is still on this phone. Try again.',
-              )
-              return
-            }
-            router.replace('/onboarding')
-          },
-        },
-      ],
-    )
-  }
-
-  const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => {})
   const version = Constants.expoConfig?.version ?? '1.0.0'
 
   return (
@@ -482,48 +448,14 @@ export default function SettingsScreen() {
         />
       </Card>
 
-      <Card
-        label="Privacy"
-        style={styles.card}
-      >
-        <View style={styles.switchRow}>
-          <View style={styles.flex}>
-            <Text style={styles.rowTitle}>Anonymous analytics</Text>
-            <Text style={styles.hint}>
-              Which screens get used and when the app crashes. Never your notes or your why.
-            </Text>
-          </View>
-          <Switch
-            value={analyticsConsent === 'granted'}
-            onValueChange={(v) => setAnalyticsConsent(v ? 'granted' : 'denied')}
-            trackColor={{ true: colors.accent, false: colors.track }}
-            thumbColor="#fff"
-            accessibilityLabel="Anonymous analytics and crash reports"
-          />
-        </View>
-        <LinkRow
-          title="Privacy Policy"
-          onPress={() => open(PRIVACY_POLICY_URL)}
-        />
-        <LinkRow
-          title="Terms of Use"
-          onPress={() => open(TERMS_OF_USE_URL)}
-          last
-        />
-      </Card>
+      <PrivacyCard style={styles.card} />
 
       <Text style={styles.disclaimer}>
         General wellness information, not medical advice. If you have symptoms that worry you, talk
         to a doctor.
       </Text>
 
-      <Pressable
-        onPress={confirmReset}
-        style={styles.reset}
-        accessibilityRole="button"
-      >
-        <Text style={styles.resetText}>Reset all data</Text>
-      </Pressable>
+      <ResetAllData />
 
       <Text style={styles.version}>I Don&apos;t Vape · v{version}</Text>
     </SheetScreen>
@@ -610,29 +542,6 @@ function PlanRows({ ids }: { ids: CravingTrigger[] }) {
   )
 }
 
-function LinkRow({ title, onPress, last }: { title: string; onPress: () => void; last?: boolean }) {
-  const colors = useColors()
-  const styles = useStyles(makeStyles)
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.linkRow,
-        styles.inRowCenter,
-        !last && styles.rowBorder,
-        pressed && { opacity: 0.6 },
-      ]}
-    >
-      <Text style={[styles.linkText, styles.flex]}>{title}</Text>
-      <ChevronRight
-        size={18}
-        color={colors.textFaint}
-      />
-    </Pressable>
-  )
-}
-
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
     flex: { flex: 1 },
@@ -679,7 +588,6 @@ const makeStyles = (colors: Palette) =>
     rowTitle: { color: colors.text, fontSize: 16, fontWeight: '500' },
     hint: { color: colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 3 },
     linkRow: { paddingVertical: 14 },
-    inRowCenter: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     hero: { alignItems: 'center', marginTop: 4, marginBottom: 8 },
     reason: { alignItems: 'center', paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6 },
     quote: {
@@ -695,10 +603,7 @@ const makeStyles = (colors: Palette) =>
     done: { ...Rounded, color: colors.accent, fontSize: 16, fontWeight: '800' },
     reasonField: { alignSelf: 'stretch', marginTop: 12 },
     rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
-    linkText: { color: colors.text, fontSize: 16 },
     planSet: { color: colors.success, fontSize: 15, fontWeight: '700' },
     disclaimer: { color: colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 20 },
-    reset: { alignSelf: 'flex-start', paddingVertical: 14, marginTop: 8 },
-    resetText: { color: colors.danger, fontSize: 16, fontWeight: '500' },
     version: { color: colors.textFaint, fontSize: 12, marginTop: 12 },
   })

@@ -89,8 +89,8 @@ only deleting the app changes it. An opt-out itself triggers one more flag reque
 | `support_email_tapped`        | `source`                                                                                     | `utils/support.ts:19`                                                                           |
 | `logs_viewed`                 | `count` (entries in the log)                                                                 | `app/(main)/logs.tsx:98`                                                                        |
 | `quit_fund_goal_set`          | none                                                                                         | `app/(main)/progress.tsx:111`                                                                   |
-| `notifications_enabled`       | `source`                                                                                     | `app/onboarding/commit.tsx:148`, `app/(main)/checkin.tsx:174`, `app/(main)/settings.tsx:137`    |
-| `notifications_disabled`      | `source`                                                                                     | `app/(main)/settings.tsx:115`                                                                   |
+| `notifications_enabled`       | `source`                                                                                     | `app/onboarding/commit.tsx:148`, `app/(main)/checkin.tsx:174`, `app/(main)/settings.tsx:130`    |
+| `notifications_disabled`      | `source`                                                                                     | `app/(main)/settings.tsx:108`                                                                   |
 | `notification_sent`           | `type`, `template`, `fire_hour`, `fire_minute`, `fire_weekday`, `fired_at`                   | `utils/notifications.ts:173`                                                                    |
 | `notification_opened`         | `type`, `screen`, `template`, `fire_hour`, `fire_weekday`                                    | `app/_layout.tsx:147`                                                                           |
 | `paywall_triggered`           | `placement`, `trigger`, `paywall_name`                                                       | `hooks/usePaywallGate.ts:91`, `app/(main)/plans.tsx:34`                                         |
@@ -131,20 +131,25 @@ Once choice 2 is made, the same types can be declared under `ios.privacyManifest
 1. **Ask everyone before analytics, not only the EEA and UK.** Guideline 5.1.1(ii): apps "must secure user
    consent for the collection, even if such data is considered to be anonymous". Elsewhere it is on before
    the user is told. Recommended: show the existing prompt in every region. Cost: less data from the US.
+
 2. **Stop sending the health-related events** (`relapse_logged`, `craving_resisted`, `sos_opened`,
    `check_in_logged`, `day_closed`, `commit_made`, `days_clean_bucket`, `days`, and `/slip` and `/sos` in
    `screen_viewed`). Then Health becomes No. Cost: no view of whether the core features get used. Keeping
    them is allowed when declared and consented to.
+
 3. **A way to change the privacy switch while locked.** After day 3 without a plan Settings cannot be opened,
    so neither analytics can be turned off nor data deleted in the app. 5.1.1(ii) asks for "an easily
    accessible" way to withdraw. Recommended: a small "Privacy and data" link on the locked screen.
+
 4. **An opt-out should survive "Reset all data".** Outside the EEA and UK a reset forgets a No, and analytics
    is on again from the next start.
+
 5. **Two texts that say more than is true** (his wording, not changed here; `PRIVACY_POLICY.md` and the
    support page were corrected on 2026-12-26):
    - `components/AnalyticsConsentPrompt.tsx`: "Your check-ins, notes and your why never leave your device".
      Suggested: "What you write and answer never leaves your device."
    - `docs/store/listing-and-paywall-2026-11.md`: "Your data stays on this phone" needs the same care.
+
 6. **Age rating.** The policy no longer states one ("rated 12+" is not a rating Apple still uses). Answer
    App Store Connect's questions; the rating shown there is the only one that counts.
 
