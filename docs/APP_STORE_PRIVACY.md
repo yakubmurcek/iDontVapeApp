@@ -128,9 +128,9 @@ Once choice 2 is made, the same types can be declared under `ios.privacyManifest
 
 ## Choices for Jakub
 
-1. **Ask everyone before analytics, not only the EEA and UK.** Guideline 5.1.1(ii): apps "must secure user
-   consent for the collection, even if such data is considered to be anonymous". Elsewhere it is on before
-   the user is told. Recommended: show the existing prompt in every region. Cost: less data from the US.
+1. **Ask everyone before analytics.** Done on 2026-12-26: the prompt shows in every region and nothing is sent
+   before a yes. Guideline 5.1.1(ii): apps "must secure user consent for the collection, even if such data is
+   considered to be anonymous". Cost: less data from the US.
 2. **Stop sending the health-related events** (`relapse_logged`, `craving_resisted`, `sos_opened`,
    `check_in_logged`, `day_closed`, `commit_made`, `days_clean_bucket`, `days`, and `/slip` and `/sos` in
    `screen_viewed`). Then Health becomes No. Cost: no view of whether the core features get used. Keeping

@@ -12,9 +12,9 @@ choices you have.
 
 The short version: **almost everything stays on your device.** We run no account
 system and no server that stores your personal information. The only data that
-leaves your device is (1) anonymous usage analytics (opt-in if you're in the
-EEA/UK, opt-out everywhere else), (2) anonymous crash diagnostics (same opt-in/
-opt-out model), (3) the information needed to process subscriptions, and (4) an
+leaves your device is (1) anonymous usage analytics (only if you
+allow it), (2) anonymous crash diagnostics (the same choice), (3) the information
+needed to process subscriptions, and (4) an
 email, if you choose to write to us (section 13). Each is described in detail below. One timestamp (when this iPhone first set up the
 app) is kept in the iPhone's Keychain so the free days are not restarted by
 reinstalling; it stays after the app is deleted (section 1).
@@ -92,12 +92,8 @@ above.
 
 **Your consent and control:**
 
-- If you are in the **European Economic Area (EEA) or the United Kingdom**,
-  analytics is **off until you opt in** via an in-app prompt.
-- **Everywhere else**, analytics is on by default and you can **opt out at any
-  time** in **Settings → Privacy**.
-- Which of those applies is decided from your device's language/region setting;
-  we never use GPS or IP address to determine it.
+- Analytics is **off until you allow it** in an in-app prompt, wherever you live.
+- You can change your answer **at any time** in **Settings → Privacy**.
 - Turning analytics off stops usage events and resets the anonymous profile. A random
   installation identifier used by PostHog stays on your device until you delete the
   app.
@@ -128,8 +124,8 @@ This data is processed on Sentry's **European (EU) infrastructure.**
   **no screenshots and no session recordings.**
 
 **Your consent and control:** these diagnostics are governed by the **same
-privacy switch** as usage analytics — off until you opt in within the EEA/UK,
-on by default elsewhere, and switched off at any time in **Settings → Privacy.**
+privacy switch** as usage analytics — off until you allow them,
+and switched off at any time in **Settings → Privacy.**
 If you switch it off while the app is running, the system-level crash reporter stops
 the next time the app starts.
 
@@ -150,20 +146,13 @@ server that sends you push messages.
 
 ## 6. Legal bases for processing
 
-**If you're in the EEA/UK:**
-
 - **Anonymous analytics:** your **consent** (which you can withdraw at any time
   in Settings → Privacy).
 - **Anonymous crash diagnostics:** your **consent** (which you can withdraw at
   any time in Settings → Privacy).
-
-**Everywhere else**, analytics and crash diagnostics are on by default and
-processed under our **legitimate interest** in operating, debugging, and
-improving a free app — you can **opt out at any time** in Settings → Privacy.
-
-- **Subscription processing (all regions):** performance of a **contract** and
+- **Subscription processing:** performance of a **contract** and
   our **legitimate interest** in operating and improving the app.
-- **Emails you send us (all regions):** our **legitimate interest** in answering
+- **Emails you send us:** our **legitimate interest** in answering
   you. You decide what to write. If you tell us about your health, we use it only
   to answer you, with your **consent**, which you can withdraw by asking us to
   delete the conversation.
@@ -224,7 +213,7 @@ information, contact us and we will address it.
 The app is available in multiple regions. If you use analytics, anonymous event
 data is processed on PostHog's infrastructure in the **United States**; anonymous
 crash diagnostics are processed on Sentry's infrastructure in the **European
-Union.** By opting in (or, outside the EEA/UK, by not opting out), you understand
+Union.** By allowing it, you understand
 that this anonymous data may be processed in those locations.
 
 ## 12. Changes to this policy

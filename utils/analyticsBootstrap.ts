@@ -2,14 +2,14 @@
  * Analytics bootstrap — resolves consent and wires user context into analytics.
  *
  * Call initAnalytics() once at app start (root layout). It:
- *   1. Resolves first-run consent (opt-out outside EEA/UK; opt-in inside).
+ *   1. Reads the stored consent; without an answer analytics stays off (opt-in).
  *   2. Pushes the consent decision into the analytics layer.
  *   3. Registers slowly-changing context as super-properties.
  *   4. Subscribes to later consent changes (Settings toggle / consent prompt).
  *
  * Resolution waits for settings hydration so a persisted opt-out is respected
- * (rather than transiently re-granted from the 'unset' default). Pure consent
- * helpers live in utils/consent; region logic in utils/region.
+ * and an 'unset' default is never taken for an answer. Pure consent helpers
+ * live in utils/consent.
  */
 
 import { useSettingsStore } from '@/store/settingsStore'
@@ -21,11 +21,10 @@ import {
   track,
   unregister,
 } from '@/utils/analytics'
-import { type AnalyticsConsent, bucketDaysClean, resolveInitialConsent } from '@/utils/consent'
+import { type AnalyticsConsent, bucketDaysClean } from '@/utils/consent'
 import { initSentry, setCrashReportingConsent } from '@/utils/crashReporting'
 import { emitInstallOnce } from '@/utils/installEvent'
 import { MS_PER_DAY, computeQuitStats } from '@/utils/quit'
-import { isConsentRequiredRegion } from '@/utils/region'
 
 /** Register slowly-changing context as super-properties. Safe to call often. */
 export function syncAnalyticsContext(): void {
@@ -89,15 +88,9 @@ function apply(consent: AnalyticsConsent): void {
 export function initAnalytics(onReady?: () => void): () => void {
   let readyFired = false
   const resolve = () => {
-    const consentRequired = isConsentRequiredRegion()
-    const stored = useSettingsStore.getState().analyticsConsent
-    const resolved = resolveInitialConsent(stored, consentRequired)
-    if (resolved !== stored) {
-      // Persist the auto opt-out grant (non-EEA) so we don't re-resolve later.
-      useSettingsStore.getState().setAnalyticsConsent(resolved)
-    }
-    apply(resolved)
-    if (resolved === 'granted') {
+    const consent = useSettingsStore.getState().analyticsConsent
+    apply(consent)
+    if (consent === 'granted') {
       syncAnalyticsContext()
       trackInstallOnce()
     }

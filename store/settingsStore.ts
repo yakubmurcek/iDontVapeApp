@@ -21,9 +21,8 @@ interface SettingsState {
    */
   notificationsAsked: boolean
   /**
-   * Analytics consent. 'unset' until resolved on first run: outside the
-   * EEA/UK it defaults to 'granted' (opt-out); inside, it stays 'unset' until
-   * the user answers the prompt (opt-in). See utils/analyticsBootstrap.
+   * Analytics consent. 'unset' (off) until the user answers the prompt, in
+   * every region. See utils/analyticsBootstrap.
    */
   analyticsConsent: AnalyticsConsent
   /** One-shot guard so `app_installed` fires once per install. */
