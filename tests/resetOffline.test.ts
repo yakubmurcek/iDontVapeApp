@@ -71,6 +71,12 @@ it('also deletes the history of sent reminders', async () => {
   expect(disk.has('lastHandledNotificationDate')).toBe(false)
 })
 
+it('also deletes the copies kept of damaged data', async () => {
+  disk.set('vaping-logs-backup', '["private note"]')
+  await resetAppData()
+  expect(disk.has('vaping-logs-backup')).toBe(false)
+})
+
 it('says so when the data could not be deleted, and keeps it whole', async () => {
   useUserStore.setState({ hasCompletedOnboarding: true, motivation: 'my reason' })
   await new Promise((resolve) => setTimeout(resolve, 5))

@@ -17,18 +17,21 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   },
 }))
 
+// What the stores really write: text that is not this shape counts as damaged.
+const YEAR_OF_LOGS = '{"state":{"logs":["a year of logs"]},"version":2}'
+
 const { asyncStorageAdapter } = await import('../utils/asyncStorageAdapter')
 
 describe('asyncStorageAdapter', () => {
   beforeEach(async () => {
     disk.failReads = 0
     await asyncStorageAdapter.removeItem('vaping-logs')
-    disk.data.set('vaping-logs', 'a year of logs')
+    disk.data.set('vaping-logs', YEAR_OF_LOGS)
   })
 
   it('retries a read that fails once', async () => {
     disk.failReads = 1
-    expect(await asyncStorageAdapter.getItem('vaping-logs')).toBe('a year of logs')
+    expect(await asyncStorageAdapter.getItem('vaping-logs')).toBe(YEAR_OF_LOGS)
   })
 
   it('reports a read that keeps failing instead of answering "nothing saved"', async () => {
@@ -40,11 +43,11 @@ describe('asyncStorageAdapter', () => {
     disk.failReads = 100
     await Promise.resolve(asyncStorageAdapter.getItem('vaping-logs')).catch(() => {})
     await asyncStorageAdapter.setItem('vaping-logs', 'one new entry')
-    expect(disk.data.get('vaping-logs')).toBe('a year of logs')
+    expect(disk.data.get('vaping-logs')).toBe(YEAR_OF_LOGS)
 
     // Readable again: writes work again.
     disk.failReads = 0
-    expect(await asyncStorageAdapter.getItem('vaping-logs')).toBe('a year of logs')
+    expect(await asyncStorageAdapter.getItem('vaping-logs')).toBe(YEAR_OF_LOGS)
     await asyncStorageAdapter.setItem('vaping-logs', 'a year and a day')
     expect(disk.data.get('vaping-logs')).toBe('a year and a day')
   })

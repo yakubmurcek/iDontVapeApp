@@ -73,7 +73,8 @@ export type TodayCardState =
  * What the Today card shows:
  * - `commit`: nothing done today yet ("Today, I don't vape. I'm in").
  * - `step`: committed, day still open: today's step and "Close the day".
- * - `closed`: today's check-in exists ("Day closed. See you tomorrow").
+ * - `closed`: today's check-in exists ("Day closed. See you tomorrow"). In the
+ *   small hours that is the check-in for the evening that just ended (checkInDay).
  * Closing without committing still closes the day: the evening act counts.
  */
 export function todayCardState(input: {
@@ -83,7 +84,10 @@ export function todayCardState(input: {
 }): TodayCardState {
   const { logs, now } = input
   const day = dayIndexSince(input.onboardedAt, now)
-  if (checkInForDay(logs, now)) return { kind: 'closed', day }
+  const closing = checkInDay(now, input.onboardedAt)
+  if (checkInForDay(logs, closing)) {
+    return { kind: 'closed', day: dayIndexSince(input.onboardedAt, closing) }
+  }
   const step = day === null ? undefined : stepForDay(day)
   const commit = commitForDay(logs, localDateKey(now))
   if (!commit) return { kind: 'commit', day, step }
