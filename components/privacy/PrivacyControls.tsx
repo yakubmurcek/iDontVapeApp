@@ -38,7 +38,8 @@ export function PrivacyCard({ style }: { style?: StyleProp<ViewStyle> }) {
         <View style={styles.flex}>
           <Text style={styles.rowTitle}>Anonymous analytics</Text>
           <Text style={styles.hint}>
-            Which screens get used and when the app crashes. Never your notes or your why.
+            Which screens get used, when the app crashes, and that a slip, craving or check-in was
+            logged. Never your notes or your why.
           </Text>
         </View>
         <Switch

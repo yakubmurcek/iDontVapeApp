@@ -144,11 +144,9 @@ Once choice 2 is made, the same types can be declared under `ios.privacyManifest
 4. **An opt-out should survive "Reset all data".** Outside the EEA and UK a reset forgets a No, and analytics
    is on again from the next start.
 
-5. **Two texts that say more than is true** (his wording, not changed here; `PRIVACY_POLICY.md` and the
-   support page were corrected on 2026-12-26):
-   - `components/AnalyticsConsentPrompt.tsx`: "Your check-ins, notes and your why never leave your device".
-     Suggested: "What you write and answer never leaves your device."
-   - `docs/store/listing-and-paywall-2026-11.md`: "Your data stays on this phone" needs the same care.
+5. **A text that says more than is true** (his wording, not changed here; `PRIVACY_POLICY.md`, the support page,
+   the consent prompt and the hint in Settings were corrected on 2026-12-26):
+   `docs/store/listing-and-paywall-2026-11.md`, "Your data stays on this phone".
 
 6. **Age rating.** The policy no longer states one ("rated 12+" is not a rating Apple still uses). Answer
    App Store Connect's questions; the rating shown there is the only one that counts.
