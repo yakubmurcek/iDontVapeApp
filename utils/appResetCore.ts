@@ -3,8 +3,8 @@ export interface AppResetDependencies {
   clearLogs: () => void
   resetSettings: () => void
   resetOnboarding: () => void
-  /** Storage keys only the original app wrote (the daily scans). */
-  removeLegacyStorage: () => Promise<void>
+  /** The last storage work; may fail, and the reminders are cancelled anyway. */
+  finishStorage: () => Promise<void>
   cancelNotifications: () => Promise<void>
   /** Clear analytics identity so a wiped user isn't re-linked (GDPR erasure). */
   resetAnalytics: () => void
@@ -15,7 +15,7 @@ export async function performAppReset({
   clearLogs,
   resetSettings,
   resetOnboarding,
-  removeLegacyStorage,
+  finishStorage,
   cancelNotifications,
   resetAnalytics,
 }: AppResetDependencies): Promise<void> {
@@ -26,7 +26,7 @@ export async function performAppReset({
   resetAnalytics()
   // A storage error must not leave reminders about wiped data scheduled.
   try {
-    await removeLegacyStorage()
+    await finishStorage()
   } finally {
     await cancelNotifications()
   }
