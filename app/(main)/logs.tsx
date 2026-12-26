@@ -101,24 +101,20 @@ export default function Logs() {
   }, [])
 
   const confirmDelete = (log: VapingLog) => {
-    Alert.alert(
-      `Delete this ${getLogTitle(log.entryType).toLowerCase()}?`,
-      'This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            removeLog(log.id)
-            // A slip moves the run; a check-in decides tonight's "close the day".
-            if (log.entryType === 'relapse' || log.entryType === 'checkIn') {
-              void syncNotifications()
-            }
-          },
+    Alert.alert('Delete this entry?', 'This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          removeLog(log.id)
+          // A slip moves the run; a check-in decides tonight's "close the day".
+          if (log.entryType === 'relapse' || log.entryType === 'checkIn') {
+            void syncNotifications()
+          }
         },
-      ],
-    )
+      },
+    ])
   }
 
   return (

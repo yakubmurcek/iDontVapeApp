@@ -24,7 +24,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { calendarDaysBetween, withTimeOf } from '@/utils/calendar'
-import { formatHourRange, parseAmount } from '@/utils/format'
+import { formatHourRange, formatTime, parseAmount } from '@/utils/format'
 import { requestPermissions } from '@/utils/notifications'
 import { deviceLocale } from '@/utils/locale'
 import { syncNotifications } from '@/utils/notificationSync'
@@ -378,7 +378,7 @@ export default function SettingsScreen() {
           <>
             <Fold
               title="Check-in reminder"
-              value={reminderTime}
+              value={formatTime(reminderTime)}
               open={reminderOpen}
               onToggle={() => setReminderOpen((open) => !open)}
               last
@@ -388,7 +388,7 @@ export default function SettingsScreen() {
                   <Chip
                     key={t}
                     kind="radio"
-                    label={t}
+                    label={formatTime(t)}
                     selected={reminderTime === t}
                     onPress={() => setReminderTime(t)}
                   />
