@@ -5,12 +5,19 @@
 import type { CravingBucket, Tactic, VapingLog } from '@/store/logsStore'
 import { MS_PER_DAY, localDateKey } from '@/utils/quit'
 
+/**
+ * The local day an entry belongs to. A check-in stores the day it closed,
+ * because the same moment is another date after a flight; entries from before
+ * that was stored fall back to their timestamp.
+ */
+export function logDayKey(log: Pick<VapingLog, 'timestamp' | 'day'>): string {
+  return log.day ?? localDateKey(new Date(log.timestamp))
+}
+
 /** The check-in logged on the given local day, if any (newest wins). */
 export function checkInForDay(logs: VapingLog[], day: Date): VapingLog | undefined {
   const key = localDateKey(day)
-  return logs.find(
-    (log) => log.entryType === 'checkIn' && localDateKey(new Date(log.timestamp)) === key,
-  )
+  return logs.find((log) => log.entryType === 'checkIn' && logDayKey(log) === key)
 }
 
 export interface CravingDay {
@@ -67,9 +74,7 @@ export function lastWorkingTactic(logs: VapingLog[]): Tactic | undefined {
 
 /** Consecutive local days with a check-in, ending today or yesterday. */
 export function checkInStreak(logs: VapingLog[], now: Date = new Date()): number {
-  const days = new Set(
-    logs.filter((l) => l.entryType === 'checkIn').map((l) => localDateKey(new Date(l.timestamp))),
-  )
+  const days = new Set(logs.filter((l) => l.entryType === 'checkIn').map(logDayKey))
   let cursor = daysBefore(now, 0)
   if (!days.has(localDateKey(cursor))) cursor = daysBefore(cursor, 1)
   let streak = 0

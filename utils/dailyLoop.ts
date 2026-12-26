@@ -13,7 +13,7 @@
  */
 import { stepForDay, type DailyStep } from '@/constants/steps'
 import type { Tactic, VapingLog } from '@/store/logsStore'
-import { checkInForDay, daysBefore } from '@/utils/checkins'
+import { checkInForDay, daysBefore, logDayKey } from '@/utils/checkins'
 import { MS_PER_DAY, localDateKey } from '@/utils/quit'
 
 /**
@@ -92,7 +92,7 @@ export function starCounts(logs: VapingLog[]): StarCounts {
   const days = new Set<string>()
   let cravingsBeaten = 0
   for (const log of logs) {
-    if (log.entryType === 'checkIn') days.add(localDateKey(new Date(log.timestamp)))
+    if (log.entryType === 'checkIn') days.add(logDayKey(log))
     else if (log.entryType === 'cravingResisted') cravingsBeaten++
   }
   return { closedDays: days.size, cravingsBeaten }

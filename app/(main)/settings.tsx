@@ -23,7 +23,7 @@ import { resetAppData } from '@/utils/appReset'
 import { formatHourRange, parseAmount } from '@/utils/format'
 import { requestPermissions } from '@/utils/notifications'
 import { syncNotifications } from '@/utils/notificationSync'
-import { MS_PER_DAY } from '@/utils/quit'
+import { localDateKey, shiftCalendarDays } from '@/utils/quit'
 import { writeToJakub } from '@/utils/support'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
@@ -70,10 +70,11 @@ export default function SettingsScreen() {
   const [why, setWhy] = useState(user.motivation)
 
   const quitDate = user.quitDate ? new Date(user.quitDate) : new Date()
-  const atToday = Date.now() - quitDate.getTime() < MS_PER_DAY
+  // By the calendar: someone who quit last night can still move the start to today.
+  const atToday = localDateKey(quitDate) >= localDateKey(new Date())
 
   const moveQuitDate = (deltaDays: number) => {
-    user.setQuitDate(new Date(quitDate.getTime() + deltaDays * MS_PER_DAY))
+    user.setQuitDate(shiftCalendarDays(quitDate, deltaDays))
     void syncNotifications()
   }
 

@@ -4,6 +4,7 @@
 
 import * as ExpoCrypto from 'expo-crypto'
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
+import { logDayKey } from '@/utils/checkins'
 import { localDateKey } from '@/utils/quit'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
@@ -193,7 +194,7 @@ export interface VapingLog {
   mood?: Mood
   /** cravingResisted: what helped. commit: the plan for next time (from the slip flow). */
   tactic?: Tactic
-  /** commit only: the local day (YYYY-MM-DD) the commitment is for. */
+  /** Local day (YYYY-MM-DD). commit: the day it is for. checkIn: the day it closed. */
   day?: string
 }
 
@@ -264,15 +265,14 @@ export const useLogsStore = create<LogsState>()(
           id: generateId(),
           timestamp: now.toISOString(),
           entryType: 'checkIn',
+          day: today,
           cravings,
           mood,
         }
         set((state) => ({
           logs: [
             log,
-            ...state.logs.filter(
-              (l) => !(l.entryType === 'checkIn' && localDateKey(new Date(l.timestamp)) === today),
-            ),
+            ...state.logs.filter((l) => !(l.entryType === 'checkIn' && logDayKey(l) === today)),
           ],
         }))
       },
