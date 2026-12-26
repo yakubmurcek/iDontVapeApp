@@ -7,7 +7,9 @@
 import type { CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Chip } from '@/components/ui/Chip'
-import { Colors, Rounded } from '@/constants/Colors'
+import { Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useStyles } from '@/hooks/useColors'
 import {
   CRAVING_TRIGGERS,
   TACTICS,
@@ -23,6 +25,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 
 export default function Triggers() {
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const triggers = useOnboardingStore((s) => s.triggers)
   const plans = useOnboardingStore((s) => s.plans)
@@ -98,8 +101,9 @@ export default function Triggers() {
   )
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  plan: { marginTop: 28 },
-  prompt: { ...Rounded, color: Colors.text, fontSize: 17, fontWeight: '800', marginBottom: 12 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    plan: { marginTop: 28 },
+    prompt: { ...Rounded, color: colors.text, fontSize: 17, fontWeight: '800', marginBottom: 12 },
+  })

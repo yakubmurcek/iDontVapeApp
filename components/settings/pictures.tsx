@@ -4,22 +4,30 @@
  * hours cravings hit, and what they planned to do. Decoration only: the tile
  * around each one speaks its value.
  */
+import { Gem, GemFill } from '@/components/ui/Gem'
 import { Orb } from '@/components/ui/OrbTile'
-import { Colors, Night, Rounded } from '@/constants/Colors'
+import { Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
 import type { CravingTrigger, Tactic } from '@/store/logsStore'
 import { currencySymbol } from '@/utils/quit'
-import React from 'react'
+import React, { useId } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import Svg, { Circle, Path } from 'react-native-svg'
+import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg'
 
 const SIZE = 52
 
 /** A page torn off a calendar. */
 export function CalendarPage({ date }: { date: Date }) {
+  const styles = useStyles(makeStyles)
   return (
     <View style={styles.page}>
       <View style={styles.pageTop}>
+        <GemFill
+          color="pink"
+          radius={0}
+        />
         <Text
           style={styles.month}
           allowFontScaling={false}
@@ -40,11 +48,19 @@ export function CalendarPage({ date }: { date: Date }) {
 
 /** A coin in their currency, with one behind it. */
 export function Coins({ currency, locale }: { currency: string; locale?: string }) {
+  const styles = useStyles(makeStyles)
   const symbol = currencySymbol(currency, locale)
   return (
     <View style={styles.coins}>
-      <View style={[styles.coin, styles.coinBack]} />
-      <View style={styles.coin}>
+      <Gem
+        color="peach"
+        size={46}
+        style={styles.coinBack}
+      />
+      <Gem
+        color="peach"
+        size={46}
+      >
         <Text
           style={[styles.symbol, symbol.length > 1 && styles.symbolSmall]}
           allowFontScaling={false}
@@ -52,13 +68,16 @@ export function Coins({ currency, locale }: { currency: string; locale?: string 
         >
           {symbol}
         </Text>
-      </View>
+      </Gem>
     </View>
   )
 }
 
 /** A 24-hour dial, midnight on top; the craving hours glow. No window = the whole ring, dim. */
 export function DayDial({ start, end }: { start?: number; end?: number }) {
+  const colors = useColors()
+  // Ids are shared by the whole page in a browser.
+  const glow = `dial${useId().replace(/\W/g, '')}`
   const r = 21
   const c = SIZE / 2
   const at = (hour: number) => {
@@ -77,18 +96,36 @@ export function DayDial({ start, end }: { start?: number; end?: number }) {
       width={SIZE}
       height={SIZE}
     >
+      <Defs>
+        <SvgGradient
+          id={glow}
+          x1="0"
+          y1="0"
+          x2="1"
+          y2="1"
+        >
+          <Stop
+            offset="0"
+            stopColor="#FFC2DC"
+          />
+          <Stop
+            offset="1"
+            stopColor="#F2609F"
+          />
+        </SvgGradient>
+      </Defs>
       <Circle
         cx={c}
         cy={c}
         r={r}
-        stroke={arc ? Night.track : Night.lilacStrong}
+        stroke={arc ? colors.track : colors.lilacStrong}
         strokeWidth={8}
         fill="none"
       />
       {arc ? (
         <Path
           d={arc}
-          stroke={Night.pink}
+          stroke={`url(#${glow})`}
           strokeWidth={8}
           strokeLinecap="round"
           fill="none"
@@ -102,7 +139,7 @@ export function DayDial({ start, end }: { start?: number; end?: number }) {
             cx={c + 11 * Math.cos(a)}
             cy={c + 11 * Math.sin(a)}
             r={1.5}
-            fill={Night.textFaint}
+            fill={colors.textFaint}
           />
         )
       })}
@@ -112,6 +149,7 @@ export function DayDial({ start, end }: { start?: number; end?: number }) {
 
 /** What sets it off, overlapped by what they'll do about it. */
 export function PlanPair({ trigger, tactic }: { trigger: CravingTrigger; tactic?: Tactic }) {
+  const styles = useStyles(makeStyles)
   return (
     <View style={styles.pair}>
       <Orb
@@ -131,42 +169,36 @@ export function PlanPair({ trigger, tactic }: { trigger: CravingTrigger; tactic?
   )
 }
 
-const styles = StyleSheet.create({
-  page: {
-    width: 48,
-    height: SIZE,
-    borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: Colors.text,
-    alignItems: 'center',
-  },
-  pageTop: {
-    alignSelf: 'stretch',
-    height: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Night.pink,
-  },
-  month: { ...Rounded, color: Night.onLilac, fontSize: 11, fontWeight: '800' },
-  dayNumber: {
-    ...Rounded,
-    color: Night.onLilac,
-    fontSize: 23,
-    lineHeight: 32,
-    fontWeight: '900',
-  },
-  coins: { width: 62, height: SIZE, justifyContent: 'center' },
-  coin: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Night.peach,
-  },
-  coinBack: { position: 'absolute', left: 14, opacity: 0.4 },
-  symbol: { ...Rounded, color: Night.onLilac, fontSize: 24, fontWeight: '900' },
-  symbolSmall: { fontSize: 16 },
-  pair: { flexDirection: 'row', alignItems: 'center', height: SIZE },
-  second: { marginLeft: -12 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    page: {
+      width: 48,
+      height: SIZE,
+      borderRadius: 12,
+      overflow: 'hidden',
+      backgroundColor: '#FFFFFF',
+      alignItems: 'center',
+      boxShadow: '0 4px 10px -2px rgba(60,50,140,0.35)',
+    },
+    pageTop: {
+      alignSelf: 'stretch',
+      height: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.fillPink,
+    },
+    month: { ...Rounded, color: colors.onAccent, fontSize: 11, fontWeight: '800' },
+    dayNumber: {
+      ...Rounded,
+      color: colors.onAccent,
+      fontSize: 23,
+      lineHeight: 32,
+      fontWeight: '900',
+    },
+    coins: { width: 62, height: SIZE, justifyContent: 'center' },
+    coinBack: { position: 'absolute', left: 16, opacity: 0.55 },
+    symbol: { ...Rounded, color: colors.onAccent, fontSize: 24, fontWeight: '900' },
+    symbolSmall: { fontSize: 16 },
+    pair: { flexDirection: 'row', alignItems: 'center', height: SIZE },
+    second: { marginLeft: -12 },
+  })

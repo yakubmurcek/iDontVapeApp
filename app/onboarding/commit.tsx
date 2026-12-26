@@ -23,10 +23,14 @@
  * This step owns finishing onboarding: completing it sends the user to Today
  * (app/onboarding/_layout.tsx redirects anyone already onboarded).
  */
+import { rise } from '@/components/ui/rise'
+import { Glass } from '@/components/ui/Glass'
 import { CloudBuddy, type CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Burst } from '@/components/ui/Burst'
-import { Colors, Night, Radius, Rounded } from '@/constants/Colors'
+import { Radius, Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import { useLogsStore } from '@/store/logsStore'
 import { useOnboardingHandoffStore } from '@/store/onboardingHandoffStore'
 import { useOnboardingStore } from '@/store/onboardingStore'
@@ -47,7 +51,7 @@ import { useNavigation, useRouter } from 'expo-router'
 import { BellRing, Gift, Moon, type LucideIcon } from 'lucide-react-native'
 import React, { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
+import Animated, { useReducedMotion } from 'react-native-reanimated'
 
 /** How long the cheer plays before the reminder ask (the hop and the sparks). */
 const CHEER_MS = 1400
@@ -55,6 +59,7 @@ const CHEER_MS = 1400
 const CHEER_STILL_MS = 900
 
 export default function Commit() {
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const riskWindow = useOnboardingStore((s) => s.riskWindow)
   const reminderTime = useSettingsStore((s) => s.dailyReminderTime) || DEFAULT_REMINDER_TIME
@@ -167,11 +172,12 @@ export default function Commit() {
         hideCloud
       >
         <Animated.View
-          entering={FadeInDown.duration(500)}
+          entering={rise()}
           style={styles.pledge}
           accessible
           accessibilityLabel={["Today, I don't vape.", ...planLines].join(' ')}
         >
+          <Glass radius={Radius.lg} />
           <View style={styles.cheer}>
             {committed ? (
               <Burst
@@ -221,7 +227,7 @@ export default function Commit() {
       {/* Keyed: unkeyed, React would reuse the pledge's view and skip the fade-in. */}
       <Animated.View
         key="remind"
-        entering={FadeInDown.duration(400)}
+        entering={rise()}
         style={styles.list}
       >
         <Row
@@ -248,16 +254,19 @@ export default function Commit() {
 }
 
 function Row({ icon: Icon, when, what }: { icon: LucideIcon; when: string; what: string }) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   return (
     <View
       style={styles.row}
       accessible
       accessibilityLabel={`${when}. ${what}`}
     >
+      <Glass radius={Radius.md} />
       <View style={styles.icon}>
         <Icon
           size={20}
-          color={Night.lilac}
+          color={colors.lilac}
           strokeWidth={2.2}
         />
       </View>
@@ -272,56 +281,51 @@ function Row({ icon: Icon, when, what }: { icon: LucideIcon; when: string; what:
 /** The cloud in the pledge card, in points. */
 const CLOUD_SIZE = 164
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  pledge: {
-    alignItems: 'center',
-    gap: 16,
-    paddingTop: 28,
-    paddingBottom: 32,
-    paddingHorizontal: 20,
-    borderRadius: Radius.lg,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  cheer: { alignItems: 'center', justifyContent: 'center' },
-  pledgeText: {
-    ...Rounded,
-    color: Colors.text,
-    fontSize: 28,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  plans: { gap: 8, alignSelf: 'stretch' },
-  planLine: {
-    ...Rounded,
-    color: Colors.textMuted,
-    fontSize: 17,
-    fontWeight: '700',
-    lineHeight: 23,
-    textAlign: 'center',
-  },
-  list: { gap: 12 },
-  row: {
-    flexDirection: 'row',
-    gap: 14,
-    alignItems: 'center',
-    padding: 16,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.accentDim,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  when: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
-  what: { color: Colors.textMuted, fontSize: 14, lineHeight: 20, marginTop: 2 },
-  cap: { color: Colors.textFaint, fontSize: 14, textAlign: 'center', marginTop: 18 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    pledge: {
+      alignItems: 'center',
+      gap: 16,
+      paddingTop: 28,
+      paddingBottom: 32,
+      paddingHorizontal: 20,
+      borderRadius: Radius.lg,
+    },
+    cheer: { alignItems: 'center', justifyContent: 'center' },
+    pledgeText: {
+      ...Rounded,
+      color: colors.text,
+      fontSize: 28,
+      fontWeight: '900',
+      textAlign: 'center',
+    },
+    plans: { gap: 8, alignSelf: 'stretch' },
+    planLine: {
+      ...Rounded,
+      color: colors.textMuted,
+      fontSize: 17,
+      fontWeight: '700',
+      lineHeight: 23,
+      textAlign: 'center',
+    },
+    list: { gap: 12 },
+    row: {
+      flexDirection: 'row',
+      gap: 14,
+      alignItems: 'center',
+      padding: 16,
+      borderRadius: Radius.md,
+    },
+    icon: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.accentDim,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    when: { ...Rounded, color: colors.text, fontSize: 16, fontWeight: '800' },
+    what: { color: colors.textMuted, fontSize: 14, lineHeight: 20, marginTop: 2 },
+    cap: { color: colors.textFaint, fontSize: 14, textAlign: 'center', marginTop: 18 },
+  })

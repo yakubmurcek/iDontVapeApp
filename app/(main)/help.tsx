@@ -13,13 +13,16 @@ import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { SourceLink } from '@/components/today/StageCard'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { Colors, Rounded } from '@/constants/Colors'
+import { Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useStyles } from '@/hooks/useColors'
 import { USED_TO_SMOKE, deviceHelpRegion, helpItemsFor } from '@/constants/help'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import React, { useEffect, useMemo } from 'react'
 import { Alert, Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 
 export default function Help() {
+  const styles = useStyles(makeStyles)
   const region = useMemo(deviceHelpRegion, [])
   const items = helpItemsFor(region)
   // Large accessibility text: the cloud goes above the lead instead of beside it.
@@ -98,15 +101,16 @@ export default function Help() {
   )
 }
 
-const styles = StyleSheet.create({
-  hello: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 8 },
-  helloStacked: { flexDirection: 'column', alignItems: 'flex-start' },
-  flex: { flex: 1 },
-  lead: { color: Colors.textMuted, fontSize: 16, lineHeight: 23 },
-  card: { marginTop: 16 },
-  title: { ...Rounded, color: Colors.text, fontSize: 19, fontWeight: '800' },
-  body: { color: Colors.textMuted, fontSize: 16, lineHeight: 23, marginTop: 6 },
-  action: { marginTop: 12 },
-  note: { color: Colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 24 },
-  disclaimer: { color: Colors.textFaint, fontSize: 13, lineHeight: 19, marginTop: 24 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    hello: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 8 },
+    helloStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+    flex: { flex: 1 },
+    lead: { color: colors.textMuted, fontSize: 16, lineHeight: 23 },
+    card: { marginTop: 16 },
+    title: { ...Rounded, color: colors.text, fontSize: 19, fontWeight: '800' },
+    body: { color: colors.textMuted, fontSize: 16, lineHeight: 23, marginTop: 6 },
+    action: { marginTop: 12 },
+    note: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 24 },
+    disclaimer: { color: colors.textFaint, fontSize: 13, lineHeight: 19, marginTop: 24 },
+  })

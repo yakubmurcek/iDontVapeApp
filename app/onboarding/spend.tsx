@@ -1,7 +1,10 @@
+import { glassRim } from '@/components/ui/Glass'
 import type { CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Chip } from '@/components/ui/Chip'
-import { Colors, Radius, Rounded, TABULAR } from '@/constants/Colors'
+import { Radius, Rounded, TABULAR } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import { useOnboardingStore } from '@/store/onboardingStore'
 import { parseAmount } from '@/utils/format'
 import { deviceCurrency } from '@/utils/locale'
@@ -12,6 +15,8 @@ import { StyleSheet, Text, TextInput, View } from 'react-native'
 const COMMON_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'CZK', 'PLN']
 
 export default function Spend() {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const storedSpend = useOnboardingStore((s) => s.weeklySpend)
   const storedCurrency = useOnboardingStore((s) => s.currency)
@@ -63,7 +68,7 @@ export default function Spend() {
           value={text}
           onChangeText={setText}
           placeholder="0"
-          placeholderTextColor={Colors.textFaint}
+          placeholderTextColor={colors.textFaint}
           keyboardType="decimal-pad"
           returnKeyType="done"
           maxLength={7}
@@ -93,25 +98,28 @@ export default function Spend() {
   )
 }
 
-const styles = StyleSheet.create({
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.borderStrong,
-    paddingHorizontal: 20,
-  },
-  input: {
-    ...Rounded,
-    flex: 1,
-    color: Colors.text,
-    fontSize: 40,
-    fontWeight: '800',
-    paddingVertical: 16,
-  },
-  code: { color: Colors.textMuted, fontSize: 20, fontWeight: '600' },
-  per: { color: Colors.textFaint, fontSize: 14, marginTop: 8, marginLeft: 4 },
-  currencies: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 24 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    inputRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surface,
+      ...glassRim(colors.dark),
+      borderRadius: Radius.lg,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      paddingHorizontal: 20,
+    },
+    input: {
+      minWidth: 0,
+      ...Rounded,
+      flex: 1,
+      color: colors.text,
+      fontSize: 40,
+      fontWeight: '800',
+      paddingVertical: 16,
+    },
+    code: { color: colors.textMuted, fontSize: 20, fontWeight: '600' },
+    per: { color: colors.textFaint, fontSize: 14, marginTop: 8, marginLeft: 4 },
+    currencies: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 24 },
+  })

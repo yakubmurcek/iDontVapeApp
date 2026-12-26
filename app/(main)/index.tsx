@@ -15,6 +15,7 @@
  * The paywall gate (mounted in the group layout) renders its blur here; this
  * is the one route a locked user may sit on.
  */
+import { Glass } from '@/components/ui/Glass'
 import { GateOverlay } from '@/components/GateOverlay'
 import { CloudHero } from '@/components/today/CloudHero'
 import { CravingDock } from '@/components/today/CravingDock'
@@ -24,6 +25,8 @@ import { PressableScale } from '@/components/ui/PressableScale'
 import { Sky } from '@/components/ui/Sky'
 import { useCountUp } from '@/hooks/useCountUp'
 import { Night, Radius, Rounded, TABULAR } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useStyles } from '@/hooks/useColors'
 import { currentStage, formatStageTime, nextStage } from '@/constants/timeline'
 import { useQuit } from '@/hooks/useQuit'
 import { useLogsStore } from '@/store/logsStore'
@@ -40,7 +43,7 @@ import {
   splitDuration,
 } from '@/utils/quit'
 import { SkyLight } from '@/components/today/SkyLight'
-import { SKIES } from '@/constants/Skies'
+import { AIR } from '@/constants/Air'
 import { useDaylight } from '@/hooks/useDaylight'
 import { useIsFocused } from '@react-navigation/native'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -68,6 +71,7 @@ function formatSpan(ms: number): string {
 }
 
 export default function Today() {
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const quit = useQuit()
   const logs = useLogsStore((s) => s.logs)
@@ -79,7 +83,7 @@ export default function Today() {
   const underWall = usePaywallGateStore((s) => s.isLocked && s.paywallPresented)
   const isFocused = useIsFocused()
   const light = useDaylight()
-  const sky = SKIES[light]
+  const sky = AIR[light]
   /** Bumped by "I'm in": the cloud cheers. */
   const [cheerKey, setCheerKey] = useState(0)
   const { width } = useWindowDimensions()
@@ -205,7 +209,11 @@ export default function Today() {
 
   return (
     <View style={styles.safe}>
-      <Sky />
+      <Sky
+        open
+        scrollY={scrollY}
+        active={!underWall}
+      />
       <View style={styles.flex}>
         <View
           style={styles.flex}
@@ -215,7 +223,7 @@ export default function Today() {
           <Animated.ScrollView
             contentContainerStyle={[
               styles.scroll,
-              { paddingTop: insets.top, paddingBottom: dockHeight },
+              { paddingTop: insets.top, paddingBottom: dockHeight + 20 },
             ]}
             showsVerticalScrollIndicator={false}
             onScroll={onScroll}
@@ -251,7 +259,7 @@ export default function Today() {
                 >
                   <BarChart3
                     size={22}
-                    color={Night.textMuted}
+                    color={Night.text}
                   />
                 </IconButton>
                 <IconButton
@@ -260,7 +268,7 @@ export default function Today() {
                 >
                   <Settings
                     size={22}
-                    color={Night.textMuted}
+                    color={Night.text}
                   />
                 </IconButton>
               </View>
@@ -318,12 +326,18 @@ export default function Today() {
             </Animated.View>
 
             <Animated.View entering={enter(2)}>
-              <Text
-                style={[styles.stat, TABULAR]}
-                accessibilityLabel={statA11y}
-              >
-                {statParts.join('  ·  ')}
-              </Text>
+              <View style={styles.statPill}>
+                <Glass
+                  radius={20}
+                  dense
+                />
+                <Text
+                  style={[styles.stat, TABULAR]}
+                  accessibilityLabel={statA11y}
+                >
+                  {statParts.join('  ·  ')}
+                </Text>
+              </View>
             </Animated.View>
 
             <Animated.View entering={enter(3)}>
@@ -365,6 +379,7 @@ export default function Today() {
             </Pressable>
           </Animated.ScrollView>
           <CravingDock
+            active={!underWall}
             onPress={() => router.push('/(main)/sos')}
             bottomInset={insets.bottom}
             onHeight={setDockHeight}
@@ -372,7 +387,7 @@ export default function Today() {
         </View>
       </View>
       <LinearGradient
-        colors={[sky.top, `${sky.top}00`]}
+        colors={[sky.open[0], `${sky.open[0]}00`]}
         locations={[0.55, 1]}
         style={[styles.statusFade, { height: insets.top }]}
         pointerEvents="none"
@@ -391,6 +406,7 @@ function IconButton({
   onPress: () => void
   children: React.ReactNode
 }) {
+  const styles = useStyles(makeStyles)
   return (
     <PressableScale
       onPress={onPress}
@@ -414,61 +430,71 @@ function enter(i: number) {
     .stiffness(170)
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  flex: { flex: 1 },
-  statusFade: { position: 'absolute', top: 0, left: 0, right: 0 },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-  },
-  topActions: { flexDirection: 'row', gap: 4 },
-  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  scroll: { paddingHorizontal: 20 },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255, 201, 168, 0.14)',
-    borderColor: 'rgba(255, 201, 168, 0.35)',
-    borderWidth: 1,
-    borderRadius: Radius.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  pillText: { ...Rounded, color: Night.peach, fontSize: 14, fontWeight: '700' },
-  headline: { alignItems: 'center', marginTop: 14 },
-  kicker: { ...Rounded, color: Night.textMuted, fontSize: 17, fontWeight: '700' },
-  big: {
-    ...Rounded,
-    color: Night.text,
-    fontSize: 46,
-    fontWeight: '900',
-    letterSpacing: -0.5,
-    // Clear of the sun or moon beside it.
-    maxWidth: 240,
-  },
-  run: { ...Rounded, color: Night.textMuted, fontSize: 15, fontWeight: '700' },
-  bleed: { marginHorizontal: -20, marginTop: -6 },
-  // The highest stars stay clear of the "Current run" line.
-  bleedUnderRun: { marginTop: 8 },
-  stat: {
-    ...Rounded,
-    color: Night.textMuted,
-    fontSize: 15,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginTop: -8,
-  },
-  todayCard: { marginTop: 24 },
-  glass: {
-    backgroundColor: Night.glass,
-    borderRadius: 28,
-    padding: 20,
-    marginTop: 14,
-  },
-  slip: { alignSelf: 'center', marginTop: 24, padding: 12 },
-  slipText: { ...Rounded, color: Night.textMuted, fontSize: 15, textDecorationLine: 'underline' },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    safe: { flex: 1 },
+    flex: { flex: 1 },
+    statusFade: { position: 'absolute', top: 0, left: 0, right: 0 },
+    topBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 6,
+    },
+    topActions: { flexDirection: 'row', gap: 4 },
+    iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    scroll: { paddingHorizontal: 20 },
+    pill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: 'rgba(255, 201, 168, 0.14)',
+      borderColor: 'rgba(255, 201, 168, 0.35)',
+      borderWidth: 1,
+      borderRadius: Radius.pill,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+    },
+    pillText: { ...Rounded, color: Night.text, fontSize: 14, fontWeight: '700' },
+    headline: { alignItems: 'center', marginTop: 14 },
+    kicker: { ...Rounded, color: Night.text, fontSize: 17, fontWeight: '700' },
+    big: {
+      ...Rounded,
+      color: Night.text,
+      fontSize: 46,
+      fontWeight: '900',
+      letterSpacing: -0.5,
+      // Clear of the sun or moon beside it.
+      maxWidth: 240,
+    },
+    run: { ...Rounded, color: Night.text, fontSize: 15, fontWeight: '700' },
+    bleed: { marginHorizontal: -20, marginTop: -6 },
+    // The highest stars stay clear of the "Current run" line.
+    bleedUnderRun: { marginTop: 8 },
+    // It rests on the foot of the scene.
+    statPill: {
+      alignSelf: 'center',
+      paddingHorizontal: 16,
+      paddingVertical: 9,
+      marginTop: -14,
+    },
+    stat: {
+      ...Rounded,
+      color: colors.text,
+      fontSize: 15,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
+    todayCard: { marginTop: 18 },
+    // Tucked over the edge between the two cards.
+    glass: {
+      marginTop: 14,
+    },
+    slip: { alignSelf: 'center', marginTop: 10, padding: 12 },
+    slipText: {
+      ...Rounded,
+      color: colors.textMuted,
+      fontSize: 15,
+      textDecorationLine: 'underline',
+    },
+  })

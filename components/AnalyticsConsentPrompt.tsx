@@ -6,7 +6,8 @@
  * have hydrated. Everywhere else analytics defaults to on (opt-out) and this
  * never renders. Mounted once in the root layout.
  */
-import { Colors, Night } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useStyles } from '@/hooks/useColors'
 import { PRIVACY_POLICY_URL } from '@/constants/links'
 import { useSettingsStore } from '@/store/settingsStore'
 import { shouldPromptForConsent } from '@/utils/consent'
@@ -16,6 +17,7 @@ import { useEffect, useState } from 'react'
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 export function AnalyticsConsentPrompt() {
+  const styles = useStyles(makeStyles)
   const analyticsConsent = useSettingsStore((s) => s.analyticsConsent)
   const setAnalyticsConsent = useSettingsStore((s) => s.setAnalyticsConsent)
   // Region is stable for the session — compute once.
@@ -78,61 +80,62 @@ export function AnalyticsConsentPrompt() {
   )
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(5, 8, 28, 0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 28,
-  },
-  card: {
-    width: '100%',
-    backgroundColor: Night.sky,
-    borderRadius: 28,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: Colors.text,
-    marginBottom: 12,
-  },
-  body: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: Colors.textMuted,
-    marginBottom: 12,
-  },
-  link: {
-    fontSize: 13,
-    color: Colors.accent,
-    fontWeight: '600',
-    textDecorationLine: 'underline',
-    marginBottom: 20,
-  },
-  primary: {
-    backgroundColor: Colors.accent,
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  primaryText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.onAccent,
-    letterSpacing: 0.3,
-  },
-  secondary: {
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  secondaryText: {
-    fontSize: 14,
-    color: Colors.textMuted,
-    fontWeight: '500',
-  },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    overlay: {
+      flex: 1,
+      backgroundColor: 'rgba(5, 8, 28, 0.7)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: 28,
+    },
+    card: {
+      width: '100%',
+      backgroundColor: colors.sheet,
+      borderRadius: 28,
+      padding: 24,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    title: {
+      fontSize: 20,
+      fontWeight: '700',
+      color: colors.text,
+      marginBottom: 12,
+    },
+    body: {
+      fontSize: 14,
+      lineHeight: 21,
+      color: colors.textMuted,
+      marginBottom: 12,
+    },
+    link: {
+      fontSize: 13,
+      color: colors.accent,
+      fontWeight: '600',
+      textDecorationLine: 'underline',
+      marginBottom: 20,
+    },
+    primary: {
+      backgroundColor: colors.accent,
+      borderRadius: 14,
+      paddingVertical: 14,
+      alignItems: 'center',
+      marginBottom: 10,
+    },
+    primaryText: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.onLilac,
+      letterSpacing: 0.3,
+    },
+    secondary: {
+      paddingVertical: 12,
+      alignItems: 'center',
+    },
+    secondaryText: {
+      fontSize: 14,
+      color: colors.textMuted,
+      fontWeight: '500',
+    },
+  })

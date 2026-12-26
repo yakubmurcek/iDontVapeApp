@@ -9,7 +9,7 @@
  * would otherwise be fully interactive behind the wall.
  */
 
-import { Colors, Night } from '@/constants/Colors'
+import { useColors } from '@/hooks/useColors'
 import { usePaywallGate } from '@/hooks/usePaywallGate'
 import { useUserHydrated } from '@/hooks/useUserHydrated'
 import { useUserStore } from '@/store/userStore'
@@ -19,6 +19,7 @@ import { Redirect, Stack, usePathname } from 'expo-router'
 import { useEffect, useRef } from 'react'
 
 export default function MainLayout() {
+  const colors = useColors()
   const { isLocked } = usePaywallGate()
   const pathname = usePathname()
   const setPendingRoute = usePaywallGateStore((state) => state.setPendingRoute)
@@ -66,7 +67,7 @@ export default function MainLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: Colors.bg },
+        contentStyle: { backgroundColor: colors.bg },
         presentation: 'modal',
       }}
     >
@@ -92,7 +93,7 @@ export default function MainLayout() {
           sheetAllowedDetents: 'fitToContents',
           sheetGrabberVisible: true,
           sheetCornerRadius: 28,
-          contentStyle: { backgroundColor: Night.sky },
+          contentStyle: { backgroundColor: colors.sheet },
         }}
       />
     </Stack>

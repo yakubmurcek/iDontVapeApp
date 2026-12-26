@@ -2,9 +2,14 @@
  * Frame for the modal screens (check-in, SOS, slip, progress, log,
  * settings): a grab bar, a title with a close button, and a scroll body.
  */
+import { rise } from '@/components/ui/rise'
+import { glassRim } from '@/components/ui/Glass'
 import { Sky } from '@/components/ui/Sky'
-import { Colors, Rounded } from '@/constants/Colors'
-import { useSky } from '@/hooks/useDaylight'
+import { Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
+import { AIR } from '@/constants/Air'
+import { useDaylight } from '@/hooks/useDaylight'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import { X } from 'lucide-react-native'
@@ -21,7 +26,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import Animated, { FadeInDown } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 interface SheetScreenProps {
@@ -48,11 +53,13 @@ export function SheetScreen({
   scroll = true,
   action,
 }: SheetScreenProps) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const close = onClose ?? (() => (router.canGoBack() ? router.back() : router.replace('/(main)')))
   const Body = scroll ? ScrollView : View
   const insets = useSafeAreaInsets()
-  const sky = useSky()
+  const foot = AIR[useDaylight()].foot.sheet
   // Without a footer the list runs under the home bar and fades out there.
   const underHomeBar = scroll && !footer
   // The fade would sit on the keyboard's top edge and hide the field being typed in.
@@ -94,7 +101,7 @@ export function SheetScreen({
           >
             <X
               size={20}
-              color={Colors.textMuted}
+              color={colors.textMuted}
             />
           </Pressable>
         </View>
@@ -134,7 +141,7 @@ export function SheetScreen({
           // Content fades out at the bottom edge instead of a hard cut.
           <LinearGradient
             pointerEvents="none"
-            colors={[`${sky.bottom}00`, sky.bottom]}
+            colors={[`${foot}00`, foot]}
             style={[styles.fade, { height: 28 + insets.bottom }]}
           />
         ) : null}
@@ -143,8 +150,15 @@ export function SheetScreen({
             {scroll || fadeAboveFooter ? (
               <LinearGradient
                 pointerEvents="none"
-                colors={[`${sky.bottom}00`, sky.bottom]}
+                colors={[`${foot}00`, foot]}
                 style={styles.footerFade}
+              />
+            ) : null}
+            {/* Solid under the buttons, so the fade has no edge where the clouds go on. */}
+            {scroll || fadeAboveFooter ? (
+              <View
+                pointerEvents="none"
+                style={[styles.footerFill, { backgroundColor: foot, bottom: -insets.bottom }]}
               />
             ) : null}
             {footer}
@@ -156,40 +170,43 @@ export function SheetScreen({
 }
 
 /** Sheet content rises in with a soft spring after the sheet lands. */
-const ENTER = FadeInDown.delay(120).springify().damping(20).stiffness(180)
+const ENTER = rise(120)
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.bg },
-  flex: { flex: 1 },
-  grow: { flexGrow: 1 },
-  grabber: {
-    alignSelf: 'center',
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: Colors.borderStrong,
-    marginTop: 8,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    gap: 12,
-    paddingTop: 14,
-    paddingBottom: 8,
-  },
-  title: { ...Rounded, color: Colors.text, fontSize: 24, fontWeight: '800', flex: 1 },
-  close: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: Colors.surfaceRaised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  body: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  footerFade: { position: 'absolute', left: 0, right: 0, top: -24, height: 24 },
-  footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, gap: 8 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: colors.bg },
+    flex: { flex: 1 },
+    grow: { flexGrow: 1 },
+    grabber: {
+      alignSelf: 'center',
+      width: 36,
+      height: 5,
+      borderRadius: 3,
+      backgroundColor: colors.borderStrong,
+      marginTop: 8,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 20,
+      gap: 12,
+      paddingTop: 14,
+      paddingBottom: 8,
+    },
+    title: { ...Rounded, color: colors.text, fontSize: 24, fontWeight: '800', flex: 1 },
+    close: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: colors.surfaceRaised,
+      ...glassRim(colors.dark),
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    body: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
+    fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+    footerFade: { position: 'absolute', left: 0, right: 0, top: -28, height: 28 },
+    footerFill: { position: 'absolute', left: 0, right: 0, top: 0 },
+    footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, gap: 8 },
+  })

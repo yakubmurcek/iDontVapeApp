@@ -2,10 +2,13 @@
  * The log: every check-in, craving beaten and slip, newest first, grouped by
  * day. Tap an entry to delete it. "I slipped" is always at the bottom.
  */
+import { glassRim } from '@/components/ui/Glass'
 import { CloudBuddy } from '@/components/cloud/CloudBuddy'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
-import { Colors, Night, Rounded } from '@/constants/Colors'
+import { Radius, Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import {
   CRAVING_BUCKETS,
   CRAVING_TRIGGERS,
@@ -55,22 +58,25 @@ function detail(log: VapingLog): string {
 }
 
 /** Each kind of entry keeps the colour it has everywhere else in the app. */
-const TYPE_LOOK: Record<VapingLog['entryType'], { icon: LucideIcon; color: string }> = {
-  checkIn: { icon: CalendarCheck, color: Colors.success },
-  dailyCheckIn: { icon: CalendarCheck, color: Colors.success },
-  cravingResisted: { icon: ShieldCheck, color: Night.pink },
-  relapse: { icon: RotateCcw, color: Colors.warm },
-  commit: { icon: Flag, color: Night.lilac },
+type LookColor = 'success' | 'pink' | 'warm' | 'lilac' | 'cloudGrey'
+const TYPE_LOOK: Record<VapingLog['entryType'], { icon: LucideIcon; color: LookColor }> = {
+  checkIn: { icon: CalendarCheck, color: 'success' },
+  dailyCheckIn: { icon: CalendarCheck, color: 'success' },
+  cravingResisted: { icon: ShieldCheck, color: 'pink' },
+  relapse: { icon: RotateCcw, color: 'warm' },
+  commit: { icon: Flag, color: 'lilac' },
 }
 
 function Icon({ type }: { type: VapingLog['entryType'] }) {
-  const look = TYPE_LOOK[type] ?? { icon: Flag, color: Night.cloudGrey }
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
+  const look = TYPE_LOOK[type] ?? { icon: Flag, color: 'cloudGrey' as const }
   const Glyph = look.icon
   return (
     <View style={styles.icon}>
       <Glyph
         size={22}
-        color={look.color}
+        color={colors[look.color]}
         strokeWidth={2.4}
       />
     </View>
@@ -78,6 +84,8 @@ function Icon({ type }: { type: VapingLog['entryType'] }) {
 }
 
 export default function Logs() {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const allLogs = useLogsStore((s) => s.logs)
   // Daily commitments are a one-tap ritual, not something to review or
@@ -173,7 +181,7 @@ export default function Logs() {
               </View>
               <MoreHorizontal
                 size={18}
-                color={Colors.textFaint}
+                color={colors.textFaint}
               />
             </Pressable>
           )
@@ -183,27 +191,38 @@ export default function Logs() {
   )
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  noPad: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
-  list: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 },
-  emptyBox: { alignItems: 'center', marginTop: 48, gap: 18 },
-  empty: { color: Colors.textMuted, fontSize: 15, lineHeight: 21, textAlign: 'center' },
-  day: {
-    ...Rounded,
-    color: Colors.textMuted,
-    fontSize: 14,
-    fontWeight: '800',
-    marginTop: 22,
-    marginBottom: 2,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 },
-  icon: {
-    width: 26,
-    height: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
-  detail: { color: Colors.textFaint, fontSize: 13, marginTop: 2 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    noPad: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
+    list: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 },
+    emptyBox: { alignItems: 'center', marginTop: 48, gap: 18 },
+    empty: { color: colors.textMuted, fontSize: 15, lineHeight: 21, textAlign: 'center' },
+    day: {
+      ...Rounded,
+      color: colors.textMuted,
+      fontSize: 14,
+      fontWeight: '800',
+      marginTop: 22,
+      marginBottom: 2,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      marginTop: 8,
+      borderRadius: Radius.md,
+      backgroundColor: colors.surface,
+      ...glassRim(colors.dark),
+    },
+    icon: {
+      width: 26,
+      height: 26,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    title: { ...Rounded, color: colors.text, fontSize: 16, fontWeight: '800' },
+    detail: { color: colors.textFaint, fontSize: 13, marginTop: 2 },
+  })

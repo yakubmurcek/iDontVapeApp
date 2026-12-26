@@ -24,10 +24,13 @@ import { SheetScreen } from '@/components/sheet/SheetScreen'
 import { Button } from '@/components/ui/Button'
 import { Orb, OrbStrip, OrbTile } from '@/components/ui/OrbTile'
 import { PressableScale } from '@/components/ui/PressableScale'
-import { Colors, Rounded, TABULAR } from '@/constants/Colors'
+import { Rounded, TABULAR } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useStyles } from '@/hooks/useColors'
 import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
 import { useScreenReader } from '@/hooks/useScreenReader'
-import { useSky } from '@/hooks/useDaylight'
+import { AIR } from '@/constants/Air'
+import { useDaylight } from '@/hooks/useDaylight'
 import { useNow } from '@/hooks/useQuit'
 import {
   CRAVING_TRIGGERS,
@@ -63,6 +66,7 @@ const heroSize = (windowHeight: number) =>
   Math.round(Math.min(214, Math.max(110, windowHeight - 620)))
 
 export default function Sos() {
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const motivation = useUserStore((s) => s.motivation)
   const userTriggers = useUserStore((s) => s.triggers)
@@ -108,7 +112,7 @@ export default function Sos() {
   const toTry = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => void (toTry.current && clearTimeout(toTry.current)), [])
   const isFocused = useIsFocused()
-  const sky = useSky()
+  const air = AIR[useDaylight()]
   const reduceMotion = useReducedMotion()
   const reading = useScreenReader()
   const { height, fontScale } = useWindowDimensions()
@@ -276,7 +280,8 @@ export default function Sos() {
         />
 
         <LinearGradient
-          colors={[sky.deep, sky.bottom]}
+          colors={[air.deep, `${air.deep}00`]}
+          locations={[0, 0.4]}
           style={styles.under}
         >
           <CalmLines
@@ -368,51 +373,52 @@ export default function Sos() {
   )
 }
 
-const styles = StyleSheet.create({
-  answers: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  // Large text: one under the other, "I made it" on top.
-  stacked: { flexDirection: 'column-reverse', alignItems: 'stretch' },
-  main: { flex: 1 },
-  body: { paddingBottom: 0, flexGrow: 1 },
-  // Clips the waves at the screen's edges.
-  scene: { marginHorizontal: -20, flexGrow: 1, overflow: 'hidden' },
-  // Words under the water, the strip down by the thumb, open space between.
-  under: {
-    flexGrow: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 20,
-  },
-  timerSmall: { fontSize: 22 },
-  timer: { ...Rounded, color: Colors.text, fontSize: 28, fontWeight: '900' },
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 44,
-    marginTop: 26,
-  },
-  q: {
-    ...Rounded,
-    flex: 1,
-    color: Colors.text,
-    fontSize: 18,
-    lineHeight: 23,
-    fontWeight: '800',
-  },
-  next: { ...Rounded, color: Colors.textFaint, fontSize: 16, fontWeight: '800' },
-  // Room for the cheer: the list clips what jumps over its top.
-  made: { alignItems: 'center', paddingTop: 64 },
-  madeNumber: { alignItems: 'center', justifyContent: 'center', minWidth: 160, minHeight: 110 },
-  madeBig: { ...Rounded, color: Colors.success, fontSize: 80, fontWeight: '900' },
-  madeText: {
-    ...Rounded,
-    color: Colors.text,
-    fontSize: 20,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginTop: 4,
-  },
-  madeHint: { color: Colors.textFaint, fontSize: 15, textAlign: 'center', marginTop: 18 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    answers: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    // Large text: one under the other, "I made it" on top.
+    stacked: { flexDirection: 'column-reverse', alignItems: 'stretch' },
+    main: { flex: 1 },
+    body: { paddingBottom: 0, flexGrow: 1 },
+    // Clips the waves at the screen's edges.
+    scene: { marginHorizontal: -20, flexGrow: 1, overflow: 'hidden' },
+    // Words under the water, the strip down by the thumb, open space between.
+    under: {
+      flexGrow: 1,
+      justifyContent: 'space-between',
+      paddingHorizontal: 20,
+      paddingTop: 8,
+      paddingBottom: 20,
+    },
+    timerSmall: { fontSize: 22 },
+    timer: { ...Rounded, color: colors.text, fontSize: 28, fontWeight: '900' },
+    head: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      minHeight: 44,
+      marginTop: 26,
+    },
+    q: {
+      ...Rounded,
+      flex: 1,
+      color: colors.text,
+      fontSize: 18,
+      lineHeight: 23,
+      fontWeight: '800',
+    },
+    next: { ...Rounded, color: colors.textFaint, fontSize: 16, fontWeight: '800' },
+    // Room for the cheer: the list clips what jumps over its top.
+    made: { alignItems: 'center', paddingTop: 64 },
+    madeNumber: { alignItems: 'center', justifyContent: 'center', minWidth: 160, minHeight: 110 },
+    madeBig: { ...Rounded, color: colors.success, fontSize: 80, fontWeight: '900' },
+    madeText: {
+      ...Rounded,
+      color: colors.text,
+      fontSize: 20,
+      fontWeight: '700',
+      textAlign: 'center',
+      marginTop: 4,
+    },
+    madeHint: { color: colors.textFaint, fontSize: 15, textAlign: 'center', marginTop: 18 },
+  })

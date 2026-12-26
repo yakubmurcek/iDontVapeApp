@@ -12,11 +12,12 @@
  * storefront's currency; if they can't load, the wall says so and offers
  * Try again instead of showing empty boxes.
  */
+import { LIQUID_GLASS } from '@/components/ui/nativeGlass'
 import { CloudHero } from '@/components/today/CloudHero'
 import { Burst } from '@/components/ui/Burst'
 import { Button } from '@/components/ui/Button'
 import { PressableScale } from '@/components/ui/PressableScale'
-import { Sky } from '@/components/ui/Sky'
+import { NightSky } from '@/components/ui/NightSky'
 import { Colors, Night, Radius, Rounded } from '@/constants/Colors'
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants/links'
 import { WALL_PLACEMENT } from '@/hooks/usePaywallGate'
@@ -44,11 +45,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  Platform,
   View,
   useWindowDimensions,
   type TextStyle,
-  type ViewProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
@@ -67,7 +66,6 @@ import Animated, {
   type EntryExitAnimationFunction,
 } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { requireOptionalNativeModule } from 'expo'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Bell, CalendarCheck, Wind, X } from 'lucide-react-native'
 
@@ -263,7 +261,7 @@ export function Paywall({
       style={StyleSheet.absoluteFill}
       accessibilityViewIsModal
     >
-      <Sky />
+      <NightSky />
       <SafeAreaView
         style={styles.safe}
         edges={['bottom']}
@@ -607,28 +605,6 @@ const HERO_FADE = 64
 
 /** The cloudy white of every icon on the wall: one color, no pastels. */
 const CLOUD_WHITE = 'rgba(236, 238, 255, 0.92)'
-
-/**
- * iOS Liquid Glass (iOS 26+) when the native module is in the build; looked up
- * optionally, so a build without it (or an older iOS) gets the plain
- * translucent card instead of crashing.
- */
-const LIQUID_GLASS: React.ComponentType<
-  ViewProps & {
-    glassEffectStyle?: 'regular' | 'clear'
-    colorScheme?: 'auto' | 'light' | 'dark'
-    tintColor?: string
-    isInteractive?: boolean
-  }
-> | null = (() => {
-  const native = requireOptionalNativeModule<{ isLiquidGlassAvailable?: boolean }>(
-    'ExpoGlassEffect',
-  )
-  if (Platform.OS !== 'ios' || !native?.isLiquidGlassAvailable) return null
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const glass = require('expo-glass-effect') as typeof import('expo-glass-effect')
-  return glass.isGlassEffectAPIAvailable() ? glass.GlassView : null
-})()
 
 function Glass({
   children,

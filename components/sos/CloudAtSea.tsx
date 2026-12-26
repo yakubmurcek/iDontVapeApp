@@ -14,8 +14,10 @@
  */
 import { CloudBuddy } from '@/components/cloud/CloudBuddy'
 import { Ring } from '@/components/today/Ring'
-import { Colors, Night, Rounded } from '@/constants/Colors'
-import { useSky } from '@/hooks/useDaylight'
+import { Night, Rounded } from '@/constants/Colors'
+import { AIR } from '@/constants/Air'
+import { useDaylight } from '@/hooks/useDaylight'
+import { useColors } from '@/hooks/useColors'
 import { mixHex, seaCalm } from '@/utils/sos'
 import {
   breathFill,
@@ -87,7 +89,8 @@ interface CloudAtSeaProps {
 
 export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaProps) {
   const still = useReducedMotion()
-  const sky = useSky()
+  const { deep } = AIR[useDaylight()]
+  const colors = useColors()
   const { width } = useWindowDimensions()
   const [inhaling, setInhaling] = useState(false)
 
@@ -332,12 +335,13 @@ export function CloudAtSea({ size, progress, timer, active = true }: CloudAtSeaP
           length={Math.round(width * 1.1)}
           amp={amp * 0.55}
           seconds={7.5}
-          top={sky.deep}
+          top={deep}
+          body={CALM_BODY}
         />
       </Water>
 
       <Text
-        style={styles.label}
+        style={[styles.label, { color: colors.text }]}
         // One steady line: announcing every turn would talk over everything else.
         accessibilityLabel="Breathe in for 4 seconds, and out for 6."
       >
@@ -366,6 +370,8 @@ function useSvgId() {
 
 /** Drawn this far below the still-water line; the rest is one flat colour. */
 const BODY = 90
+/** The calm water ends sooner, or it would show through the fading air below it. */
+const CALM_BODY = 48
 
 interface WaveProps {
   width: number
@@ -381,9 +387,21 @@ interface WaveProps {
   /** Or on its own: one wave length per this many seconds, negative = the other way. */
   clock?: SharedValue<number>
   seconds?: number
+  body?: number
 }
 
-function Wave({ width, length, amp, top, bottom, shine, phase, clock, seconds = 1 }: WaveProps) {
+function Wave({
+  width,
+  length,
+  amp,
+  top,
+  bottom,
+  shine,
+  phase,
+  clock,
+  seconds = 1,
+  body = BODY,
+}: WaveProps) {
   const still = useReducedMotion()
   const mid = amp * 1.2 + 2
   const span = width + length
@@ -396,7 +414,7 @@ function Wave({ width, length, amp, top, bottom, shine, phase, clock, seconds = 
         : clock.value / seconds
     return { transform: [{ translateX: -length * (turns - Math.floor(turns)) }] }
   })
-  const deep = mid + BODY
+  const deep = mid + body
   const fill = useSvgId()
   return (
     <>
@@ -656,5 +674,5 @@ const styles = StyleSheet.create({
   foam: { marginTop: -16 },
   ring: { position: 'absolute' },
   drop: { position: 'absolute', backgroundColor: '#FFE3F0' },
-  label: { ...Rounded, color: Colors.text, fontSize: 22, fontWeight: '900', marginTop: 24 },
+  label: { ...Rounded, fontSize: 22, fontWeight: '900', marginTop: 24 },
 })

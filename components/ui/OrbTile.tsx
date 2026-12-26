@@ -4,8 +4,13 @@
  * eye goes to the choice and not to ten colours at once. Used where a list of
  * word pills would be a lot to read (a craving, a slip).
  */
+import { GemFill } from '@/components/ui/Gem'
+import { GlassSheen } from '@/components/ui/GlassSheen'
+import { glassRim } from '@/components/ui/Glass'
 import { PressableScale } from '@/components/ui/PressableScale'
-import { Colors, Night, Rounded } from '@/constants/Colors'
+import { Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import type { Art } from '@/constants/cravingArt'
 import { GLYPHS } from '@/constants/glyphs'
 import React, { createContext, useContext, useEffect, useRef } from 'react'
@@ -21,23 +26,30 @@ import Svg, { Path } from 'react-native-svg'
 
 /** The disc alone: frosted glass like every card, filled when picked. */
 export function Orb({ art, size = 56, on = false }: { art: Art; size?: number; on?: boolean }) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const box = size * 0.5 * (art.zoom ?? 1)
   return (
-    <View
-      style={[
-        styles.disc,
-        { width: size, height: size, borderRadius: size / 2 },
-        on && styles.discOn,
-      ]}
-    >
+    <View style={[styles.disc, { width: size, height: size, borderRadius: size / 2 }]}>
+      {on ? (
+        <GemFill
+          color="pink"
+          radius={size / 2}
+        />
+      ) : null}
+      <GlassSheen
+        radius={size / 2}
+        dark={colors.dark}
+      />
       <Svg
+        style={styles.glyph}
         width={box}
         height={box}
         viewBox="0 0 24 24"
       >
         <Path
           d={GLYPHS[art.glyph]}
-          fill={on ? Colors.onAccent : Colors.accent}
+          fill={on ? colors.onAccent : colors.accent}
         />
       </Svg>
     </View>
@@ -59,6 +71,7 @@ const TileWidth = createContext(80)
 
 /** Goes into an `OrbStrip`, which sets its width. */
 export function OrbTile({ art, label, selected, tag, onPress }: OrbTileProps) {
+  const styles = useStyles(makeStyles)
   const width = useContext(TileWidth)
   const reduceMotion = useReducedMotion()
   const hop = useSharedValue(0)
@@ -113,6 +126,7 @@ export function OrbTile({ art, label, selected, tag, onPress }: OrbTileProps) {
 
 /** One row to swipe; the last tile peeks in from the edge to show there is more. */
 export function OrbStrip({ children, label }: { children: React.ReactNode; label: string }) {
+  const styles = useStyles(makeStyles)
   const { width, fontScale } = useWindowDimensions()
   // Larger text needs wider tiles, or words break in the middle.
   const shown = fontScale > 1.2 ? 3.4 : 4.5
@@ -132,35 +146,36 @@ export function OrbStrip({ children, label }: { children: React.ReactNode; label
   )
 }
 
-const styles = StyleSheet.create({
-  disc: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.accentDim,
-  },
-  // The pink of the waves above.
-  discOn: { backgroundColor: Night.pink },
-  strip: { marginHorizontal: -EDGE, flexGrow: 0 },
-  // Top room for the hop of a picked tile.
-  stripBody: { paddingHorizontal: EDGE - 8, paddingTop: 10 },
-  tile: { alignItems: 'center', paddingHorizontal: 4 },
-  label: {
-    ...Rounded,
-    color: Colors.textMuted,
-    fontSize: 13,
-    lineHeight: 16,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginTop: 7,
-  },
-  // Colour only: a heavier weight is wider and could wrap the word on selection.
-  labelOn: { color: Colors.text },
-  tag: {
-    ...Rounded,
-    color: Night.pink,
-    fontSize: 11,
-    fontWeight: '800',
-    textAlign: 'center',
-    marginTop: 2,
-  },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    glyph: { position: 'absolute' },
+    disc: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.dark ? 'rgba(200,212,255,0.12)' : 'rgba(255,255,255,0.42)',
+      ...glassRim(colors.dark),
+    },
+    strip: { marginHorizontal: -EDGE, flexGrow: 0 },
+    // Top room for the hop of a picked tile.
+    stripBody: { paddingHorizontal: EDGE - 8, paddingTop: 10 },
+    tile: { alignItems: 'center', paddingHorizontal: 4 },
+    label: {
+      ...Rounded,
+      color: colors.textMuted,
+      fontSize: 13,
+      lineHeight: 16,
+      fontWeight: '700',
+      textAlign: 'center',
+      marginTop: 7,
+    },
+    // Colour only: a heavier weight is wider and could wrap the word on selection.
+    labelOn: { color: colors.text },
+    tag: {
+      ...Rounded,
+      color: colors.pink,
+      fontSize: 11,
+      fontWeight: '800',
+      textAlign: 'center',
+      marginTop: 2,
+    },
+  })

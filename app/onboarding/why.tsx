@@ -1,7 +1,10 @@
+import { glassRim } from '@/components/ui/Glass'
 import type { CloudBuddyHandle } from '@/components/cloud/CloudBuddy'
 import { StepScreen } from '@/components/onboarding/StepScreen'
 import { Chip } from '@/components/ui/Chip'
-import { Colors, Radius } from '@/constants/Colors'
+import { Radius } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import { ONBOARDING_MOTIVATION_MAX_LENGTH, useOnboardingStore } from '@/store/onboardingStore'
 import { useRouter } from 'expo-router'
 import React, { useEffect, useRef } from 'react'
@@ -16,6 +19,8 @@ const STARTERS = [
 ]
 
 export default function Why() {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const router = useRouter()
   const motivation = useOnboardingStore((s) => s.motivation)
   const setMotivation = useOnboardingStore((s) => s.setMotivation)
@@ -43,7 +48,7 @@ export default function Why() {
         value={motivation}
         onChangeText={setMotivation}
         placeholder="I want to…"
-        placeholderTextColor={Colors.textFaint}
+        placeholderTextColor={colors.textFaint}
         multiline
         maxLength={ONBOARDING_MOTIVATION_MAX_LENGTH}
         returnKeyType="done"
@@ -73,21 +78,23 @@ export default function Why() {
   )
 }
 
-const styles = StyleSheet.create({
-  input: {
-    minHeight: 120,
-    color: Colors.text,
-    fontSize: 18,
-    lineHeight: 25,
-    padding: 18,
-    paddingTop: 18,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.borderStrong,
-    backgroundColor: Colors.surface,
-    textAlignVertical: 'top',
-  },
-  count: { color: Colors.textFaint, fontSize: 12, textAlign: 'right', marginTop: 6 },
-  label: { color: Colors.textFaint, fontSize: 13, marginTop: 20, marginBottom: 10 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    input: {
+      minHeight: 120,
+      color: colors.text,
+      fontSize: 18,
+      lineHeight: 25,
+      padding: 18,
+      paddingTop: 18,
+      borderRadius: Radius.lg,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surface,
+      ...glassRim(colors.dark),
+      textAlignVertical: 'top',
+    },
+    count: { color: colors.textFaint, fontSize: 12, textAlign: 'right', marginTop: 6 },
+    label: { color: colors.textFaint, fontSize: 13, marginTop: 20, marginBottom: 10 },
+    row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  })

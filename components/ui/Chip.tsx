@@ -1,5 +1,8 @@
+import { glassRim } from '@/components/ui/Glass'
 import { PressableScale } from '@/components/ui/PressableScale'
-import { Colors, Radius, Rounded } from '@/constants/Colors'
+import { Radius, Rounded } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useStyles } from '@/hooks/useColors'
 import React, { useEffect, useRef } from 'react'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import Animated, {
@@ -36,6 +39,7 @@ export function Chip({
   icon,
   sub,
 }: ChipProps) {
+  const styles = useStyles(makeStyles)
   const reduceMotion = useReducedMotion()
   const pop = useSharedValue(1)
   const wasSelected = useRef(selected)
@@ -83,24 +87,26 @@ export function Chip({
   )
 }
 
-const styles = StyleSheet.create({
-  chip: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    // Only the picked one gets an outline.
-    borderColor: 'transparent',
-    backgroundColor: Colors.surfaceRaised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tall: { borderRadius: Radius.md, paddingVertical: 10, paddingHorizontal: 12 },
-  selected: { backgroundColor: Colors.accentDim, borderColor: Colors.accent },
-  withIcon: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  stack: { alignItems: 'center' },
-  text: { ...Rounded, color: Colors.textMuted, fontSize: 15, fontWeight: '600' },
-  textSelected: { color: Colors.accent, fontWeight: '800' },
-  sub: { color: Colors.textFaint, fontSize: 12, marginTop: 2 },
-  subSelected: { color: Colors.accent },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    chip: {
+      minHeight: 44,
+      paddingHorizontal: 16,
+      borderRadius: Radius.pill,
+      borderWidth: 1,
+      // Only the picked one gets an outline.
+      borderColor: 'transparent',
+      backgroundColor: colors.surface,
+      ...glassRim(colors.dark),
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    tall: { borderRadius: Radius.md, paddingVertical: 10, paddingHorizontal: 12 },
+    selected: { backgroundColor: colors.accentDim, borderColor: colors.accent },
+    withIcon: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    stack: { alignItems: 'center' },
+    text: { ...Rounded, color: colors.textMuted, fontSize: 15, fontWeight: '600' },
+    textSelected: { color: colors.accent, fontWeight: '800' },
+    sub: { color: colors.textFaint, fontSize: 12, marginTop: 2 },
+    subSelected: { color: colors.accent },
+  })

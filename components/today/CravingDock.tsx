@@ -4,15 +4,23 @@
  * says so and leads back to it.
  */
 import { PressableScale } from '@/components/ui/PressableScale'
-import { Night, Rounded, TABULAR } from '@/constants/Colors'
-import { useSky } from '@/hooks/useDaylight'
+import { Rounded, TABULAR } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
+import { DriftingCloud } from '@/components/ui/Cloudscape'
+import { PEARL_RIM } from '@/components/ui/Button'
+import { AIR } from '@/constants/Air'
+import { useDaylight } from '@/hooks/useDaylight'
 import { useNow } from '@/hooks/useQuit'
 import { useSosStore } from '@/store/sosStore'
 import { formatCountdown, sosRemainingMs } from '@/utils/sos'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Wind } from 'lucide-react-native'
 import React, { useEffect } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+
+/** Lifts the painting so its crest shows over the button, not behind it. */
+const BANK_TOP = -72
 
 /** The dock covers the list, so it stops growing before it hides half the screen. */
 const MAX_TEXT_SCALE = 1.5
@@ -20,12 +28,18 @@ const MAX_TEXT_SCALE = 1.5
 interface CravingDockProps {
   onPress: () => void
   bottomInset: number
+  /** Off under the paywall, so its cloud rests. */
+  active: boolean
   /** The dock's height, so the list can end above it. */
   onHeight: (height: number) => void
 }
 
-export function CravingDock({ onPress, bottomInset, onHeight }: CravingDockProps) {
-  const sky = useSky()
+export function CravingDock({ active, onPress, bottomInset, onHeight }: CravingDockProps) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
+  const air = AIR[useDaylight()]
+  const foot = air.foot.open
+  const { width } = useWindowDimensions()
   const startedAt = useSosStore((s) => s.startedAt)
   const end = useSosStore((s) => s.end)
   // A countdown nobody answered ends by itself, so the button goes back to normal.
@@ -40,16 +54,30 @@ export function CravingDock({ onPress, bottomInset, onHeight }: CravingDockProps
       pointerEvents="box-none"
       onLayout={(e) => onHeight(e.nativeEvent.layout.height)}
     >
-      <LinearGradient
-        colors={[`${sky.bottom}00`, sky.bottom]}
-        locations={[0, 0.3]}
-        style={StyleSheet.absoluteFill}
+      {/* The button lies in a bank of cloud; the list sinks into it. */}
+      <View
+        style={styles.bank}
         pointerEvents="none"
-      />
+      >
+        <LinearGradient
+          colors={[`${foot}00`, foot]}
+          locations={[0.3, 0.8]}
+          style={StyleSheet.absoluteFill}
+        />
+        <DriftingCloud
+          active={active}
+          width={width * 1.55}
+          drift={-16}
+          seconds={12}
+          opacity={air.clouds}
+          style={{ left: -width * 0.09, top: BANK_TOP }}
+        />
+      </View>
       <PressableScale
         onPress={onPress}
         haptic="medium"
         scaleTo={0.95}
+        glow={32}
         accessibilityRole="button"
         accessibilityLabel={startedAt === null ? "I'm craving" : 'Keep riding it out'}
         accessibilityHint={
@@ -60,14 +88,14 @@ export function CravingDock({ onPress, bottomInset, onHeight }: CravingDockProps
         style={styles.shadow}
       >
         <LinearGradient
-          colors={[Night.lilac, '#F3D9F2']}
+          colors={['#FFFFFF', '#FFD3E8', '#D3CDFF']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.button}
         >
           <Wind
             size={24}
-            color={Night.onLilac}
+            color={colors.onAccent}
             strokeWidth={2.4}
           />
           {startedAt === null ? (
@@ -88,6 +116,7 @@ export function CravingDock({ onPress, bottomInset, onHeight }: CravingDockProps
 
 /** Its own component, so only this text re-renders every second. */
 function RunningLabel({ startedAt }: { startedAt: number }) {
+  const styles = useStyles(makeStyles)
   const left = sosRemainingMs(startedAt, useNow(1000).getTime())
   return (
     <Text
@@ -99,31 +128,34 @@ function RunningLabel({ startedAt }: { startedAt: number }) {
   )
 }
 
-const styles = StyleSheet.create({
-  dock: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: 20,
-    paddingTop: 40,
-  },
-  shadow: {
-    borderRadius: 32,
-    shadowColor: Night.lilacStrong,
-    shadowOpacity: 0.55,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 6 },
-  },
-  button: {
-    minHeight: 64,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 32,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  text: { ...Rounded, color: Night.onLilac, fontSize: 20, fontWeight: '900', flexShrink: 1 },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    bank: { ...StyleSheet.absoluteFillObject, top: -24, overflow: 'hidden' },
+    dock: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      paddingHorizontal: 20,
+      paddingTop: 40,
+    },
+    shadow: {
+      borderRadius: 32,
+      shadowColor: colors.lilacStrong,
+      shadowOpacity: 0.55,
+      shadowRadius: 20,
+      shadowOffset: { width: 0, height: 6 },
+    },
+    button: {
+      ...PEARL_RIM,
+      minHeight: 64,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderRadius: 32,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+    },
+    text: { ...Rounded, color: colors.onAccent, fontSize: 20, fontWeight: '900', flexShrink: 1 },
+  })

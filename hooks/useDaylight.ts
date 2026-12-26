@@ -2,7 +2,6 @@
  * The light outside (utils/daylight.ts), for every sky, cloud and sea in the
  * app: one shared clock, looked at once a minute and when the app comes back.
  */
-import { SKIES } from '@/constants/Skies'
 import { LIGHT_CHECK_MS, lightAt, type Light } from '@/utils/daylight'
 import { useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
@@ -40,9 +39,4 @@ function subscribe(listener: () => void) {
 
 export function useDaylight(): Light {
   return useSyncExternalStore(subscribe, () => light)
-}
-
-/** The colours of the sky right now. */
-export function useSky() {
-  return SKIES[useDaylight()]
 }

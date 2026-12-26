@@ -1,74 +1,106 @@
 /**
- * The sky every screen sits on, with three soft glows so it has a little colour
- * without turning loud. It follows the light outside (hooks/useDaylight.ts):
- * blue by day, warm at dawn and dusk, and really dark at night. Render it first
- * inside a screen's root view; it fills the view and ignores touches.
+ * The air every screen sits in: high over a sea of cloud, by day, at dawn, at
+ * dusk or at night (hooks/useDaylight.ts). Large soft light and no edges, because words
+ * lie on it; it sways very slowly and slides with the list. Clouds with a shape
+ * belong to the hero and the dock. Render it first inside a screen's
+ * root view; it fills the view and ignores touches.
  */
-import { SKIES } from '@/constants/Skies'
+import { AIR } from '@/constants/Air'
 import { useDaylight } from '@/hooks/useDaylight'
 import type { Light } from '@/utils/daylight'
+import { useIsFocused } from '@react-navigation/native'
 import { LinearGradient } from 'expo-linear-gradient'
-import React from 'react'
-import { StyleSheet, View } from 'react-native'
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg'
+import React, { memo, useEffect } from 'react'
+import { type ImageSourcePropType, StyleSheet, useWindowDimensions, View } from 'react-native'
+import Animated, {
+  cancelAnimation,
+  Easing,
+  type SharedValue,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated'
 
-/** Low on the left, high on the right, at the foot. */
-const PLACES = [
-  { cx: 8, cy: 118, rx: 70, ry: 48 },
-  { cx: 96, cy: 40, rx: 62, ry: 46 },
-  { cx: 80, cy: 182, rx: 60, ry: 36 },
-]
+const PICTURE: Record<Light, ImageSourcePropType> = {
+  dawn: require('@/assets/images/sky/air-dawn.webp'),
+  day: require('@/assets/images/sky/air-day.webp'),
+  dusk: require('@/assets/images/sky/air-dusk.webp'),
+  night: require('@/assets/images/sky/air-night.webp'),
+}
+/** Larger than the screen by this much, so it can move without showing an edge. */
+const SPARE = 1.14
 
-/** `light`: always this one, for a picture that must not change with the hour. */
-export function Sky({ light }: { light?: Light }) {
-  const now = useDaylight()
-  const shown = light ?? now
-  const c = SKIES[shown]
+/** Kept as it is while its screen counts seconds. */
+export const Sky = memo(function Sky({
+  open = false,
+  solid = 0.3,
+  scrollY,
+  active = true,
+}: {
+  /** Under the open sky, with a scene at the top, instead of inside the mist. */
+  open?: boolean
+  /** How far down the deep sky stays solid (0..1): to the end of the white words. */
+  solid?: number
+  /** The clouds slide a little with the list over them. */
+  scrollY?: SharedValue<number>
+  active?: boolean
+}) {
+  const light = useDaylight()
+  const air = AIR[light]
+  const { width, height } = useWindowDimensions()
+  const still = useReducedMotion()
+  const focused = useIsFocused()
+  const t = useSharedValue(0)
+  useEffect(() => {
+    if (still || !focused || !active) return
+    t.value = withRepeat(
+      withTiming(t.value > 0 ? -1 : 1, { duration: 26000, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true,
+    )
+    return () => cancelAnimation(t)
+  }, [active, focused, still, t])
+  const sway = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: t.value * width * 0.05 },
+      { translateY: scrollY ? Math.max(-height * 0.06, -scrollY.value * 0.1) : 0 },
+      { scale: SPARE + t.value * 0.015 },
+    ],
+  }))
+  // It leaves with the hero, or the cards would slide up onto the dark.
+  const leave = useAnimatedStyle(() => ({
+    transform: [{ translateY: scrollY ? -Math.max(0, scrollY.value) : 0 }],
+  }))
   return (
     <View
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, styles.clip]}
       pointerEvents="none"
     >
+      <Animated.Image
+        source={PICTURE[light]}
+        resizeMode="cover"
+        fadeDuration={0}
+        accessible={false}
+        style={[{ width, height }, sway]}
+      />
       <LinearGradient
-        colors={[c.top, c.sky, c.low, c.ground, c.bottom]}
-        locations={[0, 0.22, 0.42, 0.62, 1]}
+        colors={air.veil}
+        locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
       />
-      <Svg
-        style={StyleSheet.absoluteFill}
-        viewBox="0 0 100 200"
-        preserveAspectRatio="none"
-      >
-        <Defs>
-          {c.glows.map((g, i) => (
-            <RadialGradient
-              key={i}
-              id={`${shown}Glow${i}`}
-              cx="50%"
-              cy="50%"
-              r="50%"
-            >
-              <Stop
-                offset="0"
-                stopColor={g.color}
-                stopOpacity={g.opacity}
-              />
-              <Stop
-                offset="1"
-                stopColor={g.color}
-                stopOpacity={0}
-              />
-            </RadialGradient>
-          ))}
-        </Defs>
-        {PLACES.map((p, i) => (
-          <Ellipse
-            key={i}
-            {...p}
-            fill={`url(#${shown}Glow${i})`}
+      {open ? (
+        <Animated.View style={[StyleSheet.absoluteFill, leave]}>
+          <LinearGradient
+            colors={[air.open[0], air.open[1], `${air.open[1]}00`]}
+            locations={[0, solid, solid + 0.17]}
+            style={StyleSheet.absoluteFill}
           />
-        ))}
-      </Svg>
+        </Animated.View>
+      ) : null}
     </View>
   )
-}
+})
+
+const styles = StyleSheet.create({ clip: { overflow: 'hidden' } })

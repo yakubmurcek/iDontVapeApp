@@ -2,7 +2,7 @@
  * A small circular progress ring with something (an icon) in the middle.
  * The arc fills from empty to `progress` just after the screen lands.
  */
-import { Night } from '@/constants/Colors'
+import { useColors } from '@/hooks/useColors'
 import React, { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, {
@@ -27,6 +27,7 @@ interface RingProps {
 }
 
 export function Ring({ progress, color, size = 64, stroke = 7, children }: RingProps) {
+  const colors = useColors()
   const reduceMotion = useReducedMotion()
   const clamped = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0))
   const shown = useSharedValue(reduceMotion ? clamped : 0)
@@ -54,7 +55,7 @@ export function Ring({ progress, color, size = 64, stroke = 7, children }: RingP
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={Night.track}
+          stroke={colors.track}
           strokeWidth={stroke}
           fill="none"
         />

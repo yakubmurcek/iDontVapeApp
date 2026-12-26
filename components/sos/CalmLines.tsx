@@ -4,7 +4,8 @@
  * stops it moving on). The box is as high as its longest line, so nothing
  * below it jumps. With VoiceOver on it waits for the tap.
  */
-import { Colors, Night } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useStyles } from '@/hooks/useColors'
 import { useScreenReader } from '@/hooks/useScreenReader'
 import React, { useEffect, useState } from 'react'
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -32,6 +33,7 @@ function Line({
   shown: boolean
   onHeight: (h: number) => void
 }) {
+  const styles = useStyles(makeStyles)
   const fade = useAnimatedStyle(() => ({
     opacity: withTiming(shown ? 1 : 0, { duration: 450 }),
   }))
@@ -115,16 +117,17 @@ export function CalmLines({
   )
 }
 
-const styles = StyleSheet.create({
-  line: { position: 'absolute', left: 0, right: 0, top: 0, alignItems: 'center' },
-  words: { alignItems: 'center' },
-  label: { color: Night.pink, fontSize: 13, fontWeight: '800', marginBottom: 2 },
-  text: {
-    color: Colors.text,
-    fontSize: 17,
-    lineHeight: 24,
-    fontWeight: '600',
-    textAlign: 'center',
-    paddingHorizontal: 16,
-  },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    line: { position: 'absolute', left: 0, right: 0, top: 0, alignItems: 'center' },
+    words: { alignItems: 'center' },
+    label: { color: colors.pink, fontSize: 13, fontWeight: '800', marginBottom: 2 },
+    text: {
+      color: colors.text,
+      fontSize: 17,
+      lineHeight: 24,
+      fontWeight: '600',
+      textAlign: 'center',
+      paddingHorizontal: 16,
+    },
+  })

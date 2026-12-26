@@ -3,7 +3,10 @@
  * did you last vape?" in onboarding). Plain views, no native module: the days
  * after today are off, and the months stop at today and ten years back.
  */
-import { Colors, Radius, Rounded, TABULAR } from '@/constants/Colors'
+import { Glass } from '@/components/ui/Glass'
+import { Radius, Rounded, TABULAR } from '@/constants/Colors'
+import type { Palette } from '@/constants/Palettes'
+import { useColors, useStyles } from '@/hooks/useColors'
 import { monthWeeks } from '@/utils/calendar'
 import { WEEKDAY_LETTERS } from '@/utils/checkins'
 import { deviceFirstWeekday } from '@/utils/locale'
@@ -22,6 +25,8 @@ interface MonthCalendarProps {
 }
 
 export function MonthCalendar({ value, onChange }: MonthCalendarProps) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const today = new Date()
   const start = value ?? today
   const [month, setMonth] = useState(() => new Date(start.getFullYear(), start.getMonth(), 1, 12))
@@ -34,6 +39,10 @@ export function MonthCalendar({ value, onChange }: MonthCalendarProps) {
 
   return (
     <View style={styles.box}>
+      <Glass
+        radius={Radius.lg}
+        kind="inset"
+      />
       <View style={styles.head}>
         <Arrow
           label="Previous month"
@@ -42,7 +51,7 @@ export function MonthCalendar({ value, onChange }: MonthCalendarProps) {
         >
           <ChevronLeft
             size={20}
-            color={Colors.text}
+            color={colors.text}
           />
         </Arrow>
         <Text
@@ -58,7 +67,7 @@ export function MonthCalendar({ value, onChange }: MonthCalendarProps) {
         >
           <ChevronRight
             size={20}
-            color={Colors.text}
+            color={colors.text}
           />
         </Arrow>
       </View>
@@ -137,6 +146,7 @@ function Arrow({
   onPress: () => void
   children: React.ReactNode
 }) {
+  const styles = useStyles(makeStyles)
   return (
     <Pressable
       onPress={onPress}
@@ -151,38 +161,38 @@ function Arrow({
   )
 }
 
-const styles = StyleSheet.create({
-  box: {
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.md,
-    padding: 8,
-    marginTop: 12,
-  },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  month: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '800' },
-  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  arrowOff: { opacity: 0.25 },
-  week: { flexDirection: 'row' },
-  cell: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  letter: {
-    ...Rounded,
-    minHeight: 0,
-    color: Colors.textFaint,
-    fontSize: 12,
-    fontWeight: '700',
-    textAlign: 'center',
-    paddingVertical: 4,
-  },
-  day: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  today: { borderWidth: 1.5, borderColor: Colors.borderStrong },
-  dayOn: { backgroundColor: Colors.accent, borderColor: Colors.accent },
-  dayText: { ...Rounded, color: Colors.text, fontSize: 16, fontWeight: '600' },
-  dayOff: { opacity: 0.3 },
-  dayTextOn: { color: Colors.onAccent, fontWeight: '900' },
-})
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    box: {
+      borderRadius: Radius.md,
+      padding: 8,
+      marginTop: 12,
+    },
+    head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    month: { ...Rounded, color: colors.text, fontSize: 16, fontWeight: '800' },
+    arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    arrowOff: { opacity: 0.25 },
+    week: { flexDirection: 'row' },
+    cell: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+    letter: {
+      ...Rounded,
+      minHeight: 0,
+      color: colors.textFaint,
+      fontSize: 12,
+      fontWeight: '700',
+      textAlign: 'center',
+      paddingVertical: 4,
+    },
+    day: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    today: { borderWidth: 1.5, borderColor: colors.borderStrong },
+    dayOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+    dayText: { ...Rounded, color: colors.text, fontSize: 16, fontWeight: '600' },
+    dayOff: { opacity: 0.3 },
+    dayTextOn: { color: colors.onLilac, fontWeight: '900' },
+  })
