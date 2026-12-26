@@ -32,7 +32,7 @@ import { formatHourRange, parseAmount } from '@/utils/format'
 import { requestPermissions } from '@/utils/notifications'
 import { deviceLocale } from '@/utils/locale'
 import { syncNotifications } from '@/utils/notificationSync'
-import { formatMoney, localDateKey, shiftCalendarDays } from '@/utils/quit'
+import { formatMoney, localDateKey } from '@/utils/quit'
 import { writeToJakub } from '@/utils/support'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
@@ -105,7 +105,7 @@ export default function SettingsScreen() {
   const atToday = localDateKey(quitDate) >= localDateKey(new Date())
 
   const moveQuitDate = (deltaDays: number) => {
-    user.setQuitDate(shiftCalendarDays(quitDate, deltaDays))
+    user.moveQuitDate(deltaDays)
     void syncNotifications()
   }
 
@@ -147,7 +147,15 @@ export default function SettingsScreen() {
           text: 'Reset',
           style: 'destructive',
           onPress: async () => {
-            await resetAppData()
+            try {
+              await resetAppData()
+            } catch {
+              Alert.alert(
+                "Couldn't delete everything",
+                'Some of your data is still on this phone. Try again.',
+              )
+              return
+            }
             router.replace('/onboarding')
           },
         },

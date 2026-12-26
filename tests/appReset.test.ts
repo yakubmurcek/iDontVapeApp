@@ -5,7 +5,7 @@ describe('performAppReset', () => {
   it('clears all persisted app state, analytics identity, and cancels notifications', async () => {
     const clearUserData = vi.fn()
     const clearLogs = vi.fn()
-    const removeLegacyStorage = vi.fn().mockResolvedValue(undefined)
+    const finishStorage = vi.fn().mockResolvedValue(undefined)
     const resetSettings = vi.fn()
     const resetOnboarding = vi.fn()
     const resetAnalytics = vi.fn()
@@ -14,7 +14,7 @@ describe('performAppReset', () => {
     await performAppReset({
       clearUserData,
       clearLogs,
-      removeLegacyStorage,
+      finishStorage,
       resetSettings,
       resetOnboarding,
       cancelNotifications,
@@ -23,7 +23,7 @@ describe('performAppReset', () => {
 
     expect(clearUserData).toHaveBeenCalledTimes(1)
     expect(clearLogs).toHaveBeenCalledTimes(1)
-    expect(removeLegacyStorage).toHaveBeenCalledTimes(1)
+    expect(finishStorage).toHaveBeenCalledTimes(1)
     expect(resetSettings).toHaveBeenCalledTimes(1)
     expect(resetOnboarding).toHaveBeenCalledTimes(1)
     expect(resetAnalytics).toHaveBeenCalledTimes(1)
@@ -36,7 +36,7 @@ describe('performAppReset', () => {
       performAppReset({
         clearUserData: vi.fn(),
         clearLogs: vi.fn(),
-        removeLegacyStorage: vi.fn().mockRejectedValue(new Error('storage')),
+        finishStorage: vi.fn().mockRejectedValue(new Error('storage')),
         resetSettings: vi.fn(),
         resetOnboarding: vi.fn(),
         cancelNotifications,
