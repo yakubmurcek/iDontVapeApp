@@ -6,11 +6,12 @@
  * bullets as they were live), plus "Not now" (his yes 2026-12-05), which
  * closes the wall and leaves the app locked.
  *
- * App Review 3.1.2 on this screen: plan name and length, the billed price as
- * the only price shown (VoiceOver also reads yearly per month), the renewal
- * terms next to the button, Restore, Terms and Privacy. Prices come from StoreKit in the
- * storefront's currency; if they can't load, the wall says so and offers
- * Try again instead of showing empty boxes.
+ * App Review 3.1.2 on this screen: plan name and length, the billed price, the
+ * yearly plan's price per month under it and smaller (Apple's February message
+ * asked for the price per unit; the billed amount must stay the most
+ * prominent), the renewal terms next to the button, Restore, Terms and Privacy.
+ * Prices come from StoreKit in the storefront's currency; if they can't load,
+ * the wall says so and offers Try again instead of showing empty boxes.
  */
 import { LIQUID_GLASS } from '@/components/ui/nativeGlass'
 import { CloudHero } from '@/components/today/CloudHero'
@@ -582,10 +583,13 @@ function PlanRow({
             ) : null}
           </View>
         </View>
-        <Text style={styles.planPrice}>
-          {shownPrice}
-          <Text style={styles.planPer}> / {per}</Text>
-        </Text>
+        <View style={styles.planRight}>
+          <Text style={styles.planPrice}>
+            {shownPrice}
+            <Text style={styles.planPer}> / {per}</Text>
+          </Text>
+          {monthly ? <Text style={styles.planMonthly}>{monthly} / month</Text> : null}
+        </View>
       </Glass>
     </PressableScale>
   )
@@ -853,6 +857,9 @@ const styles = StyleSheet.create({
   },
   badgeText: { ...Rounded, color: Colors.text, fontSize: 11, fontWeight: '800' },
   planPrice: { ...Rounded, color: Colors.text, fontSize: 17, fontWeight: '800' },
+  planRight: { alignItems: 'flex-end', gap: 1 },
+  // Smaller and fainter than the billed price (Apple's billing-amount rule).
+  planMonthly: { color: Colors.textFaint, fontSize: 12, fontWeight: '500' },
   planPer: { color: Colors.textFaint, fontSize: 14, fontWeight: '500' },
   plansMessage: {
     padding: 18,

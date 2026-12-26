@@ -101,7 +101,7 @@ export function perMonthPrice(plan: Plan, locale?: string): string | null {
  * of decimals. Null when `sample` holds no number this can read.
  */
 export function formatLike(sample: string, value: number, maxDecimals?: number): string | null {
-  const match = sample.match(/\d[\d.,\s\u00a0\u202f']*\d|\d/)
+  const match = sample.match(/\d[\d.,\s\u00a0\u202f'\u2019]*\d|\d/)
   if (!match || match.index === undefined) return null
   const num = match[0]
   const tail = num.match(/([.,])(\d{1,2})$/)
