@@ -3,6 +3,7 @@
  */
 
 import { AnalyticsConsentPrompt } from '@/components/AnalyticsConsentPrompt'
+import { StorageGate } from '@/components/StorageGate'
 import { SubscriptionTracker } from '@/components/SubscriptionTracker'
 import { Colors } from '@/constants/Colors'
 import { useSettingsStore } from '@/store/settingsStore'
@@ -190,6 +191,7 @@ function RootLayout() {
           </Stack>
           <AnalyticsConsentPrompt />
           <SubscriptionTracker />
+          <StorageGate />
         </View>
       </GestureHandlerRootView>
     </SafeAreaProvider>

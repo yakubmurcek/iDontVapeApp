@@ -95,6 +95,12 @@ export const useSettingsStore = create<SettingsState>()(
           firstOnboardedAt: null,
         } as SettingsState
       },
+      // A no said before the saved settings could be read beats a stored yes.
+      merge: (persisted, current) => ({
+        ...current,
+        ...(persisted as Partial<SettingsState> | undefined),
+        ...(current.analyticsConsent === 'denied' ? { analyticsConsent: 'denied' as const } : {}),
+      }),
       partialize: (s) => ({
         notificationsEnabled: s.notificationsEnabled,
         dailyReminderTime: s.dailyReminderTime,
