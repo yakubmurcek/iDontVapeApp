@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 
 let uuid = 0
 vi.mock('expo-crypto', () => ({ randomUUID: () => `id-${uuid++}` }))
+vi.mock('posthog-react-native', () => ({ default: class {} }))
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
     getItem: vi.fn().mockResolvedValue(null),
@@ -10,9 +11,10 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   },
 }))
 
-const { useLogsStore } = await import('../store/logsStore')
+const { stampCheckInDays, useLogsStore } = await import('../store/logsStore')
+const { useUserStore } = await import('../store/userStore')
 const { checkInForDay, checkInStreak } = await import('../utils/checkins')
-const { dayIndexSince, starCounts } = await import('../utils/dailyLoop')
+const { checkInDay, dayIndexSince, starCounts } = await import('../utils/dailyLoop')
 const { calmStreak } = await import('../utils/notificationPlan')
 const { localDateKey, shiftCalendarDays } = await import('../utils/quit')
 
@@ -61,7 +63,67 @@ describe('flying east after closing the day', () => {
   })
 })
 
+describe('check-ins saved before the day was stored with them', () => {
+  const legacy = (iso: string) => ({ id: iso, timestamp: iso, entryType: 'checkIn' as const })
+
+  it("are not replaced by the next day's after flying east", () => {
+    // Monday 20:00 in New York; Tuesday evening in Prague.
+    at('Europe/Prague', '2026-12-15T19:00:00Z')
+    useLogsStore.setState({ logs: [legacy('2026-12-15T01:00:00Z')] })
+    useLogsStore.getState().saveCheckIn(0, 5)
+    expect(useLogsStore.getState().logs).toHaveLength(2)
+  })
+
+  it('get their day on the first load, except the last hours, which a flight may have moved', () => {
+    const now = at('America/New_York', '2026-12-16T12:00:00Z')
+    const old = legacy('2026-12-11T01:00:00Z') // the 10th in New York
+    const recent = legacy('2026-12-16T01:00:00Z')
+    const slip = { ...legacy('2026-12-11T02:00:00Z'), entryType: 'relapse' as const }
+    expect(stampCheckInDays([recent, slip, old], now)).toEqual([
+      recent,
+      slip,
+      { ...old, day: '2026-12-10' },
+    ])
+  })
+})
+
+describe('closing the day after midnight', () => {
+  const day = (iso: string, onboardedAt: string | null = '2026-12-01T10:00:00Z') =>
+    localDateKey(checkInDay(at('Europe/Prague', iso), onboardedAt))
+
+  it('closes the evening that just ended, until 4 in the morning', () => {
+    expect(day('2026-12-15T23:30:00Z')).toBe('2026-12-15') // 00:30 on the 16th
+    expect(day('2026-12-16T02:59:00Z')).toBe('2026-12-15')
+    expect(day('2026-12-16T03:00:00Z')).toBe('2026-12-16') // 04:00
+    expect(day('2026-12-31T23:30:00Z')).toBe('2026-12-31') // New Year's night
+  })
+
+  it('never goes back past the first day', () => {
+    expect(day('2026-12-15T23:30:00Z', '2026-12-15T23:10:00Z')).toBe('2026-12-16')
+  })
+
+  it('leaves the new day open for its own evening', () => {
+    const night = at('Europe/Prague', '2026-12-15T23:30:00Z')
+    useLogsStore.getState().saveCheckIn(1, 3, checkInDay(night, null))
+    expect(checkInForDay(useLogsStore.getState().logs, night)).toBeUndefined()
+    const evening = at('Europe/Prague', '2026-12-16T19:00:00Z')
+    useLogsStore.getState().saveCheckIn(0, 5)
+    expect(useLogsStore.getState().logs).toHaveLength(2)
+    expect(checkInStreak(useLogsStore.getState().logs, evening)).toBe(2)
+  })
+})
+
 describe('moving the start date by a day', () => {
+  it('moves the stored date by the calendar when the clocks change', () => {
+    at('Europe/Prague', '2026-11-20T12:00:00Z')
+    useUserStore.getState().setQuitDate(new Date(2026, 9, 25, 0, 30))
+    useUserStore.getState().moveQuitDate(1)
+    expect(localDateKey(new Date(useUserStore.getState().quitDate!))).toBe('2026-10-26')
+    useUserStore.getState().setQuitDate(new Date(2026, 2, 30, 0, 30))
+    useUserStore.getState().moveQuitDate(-1)
+    expect(localDateKey(new Date(useUserStore.getState().quitDate!))).toBe('2026-03-29')
+  })
+
   it('never skips or repeats a date when the clocks change', () => {
     process.env.TZ = 'Europe/Prague'
     // Clocks go forward on 2026-03-29: that day has 23 hours.

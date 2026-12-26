@@ -51,6 +51,19 @@ export function commitToTomorrowKey(now: Date): string {
   return now.getHours() < NIGHT_ENDS_HOUR ? localDateKey(now) : tomorrowKey(now)
 }
 
+/**
+ * The day a check-in closes: today, except in the small hours, when it is the
+ * evening that just ended (the same rule as above). Never a day before the user
+ * started with the app.
+ */
+export function checkInDay(now: Date, onboardedAt: string | null): Date {
+  const today = daysBefore(now, 0)
+  if (now.getHours() >= NIGHT_ENDS_HOUR) return today
+  const yesterday = daysBefore(now, 1)
+  const start = onboardedAt ? localDateKey(new Date(onboardedAt)) : ''
+  return localDateKey(yesterday) < start ? today : yesterday
+}
+
 export type TodayCardState =
   | { kind: 'commit'; day: number | null; step: DailyStep | undefined }
   | { kind: 'step'; day: number | null; step: DailyStep | undefined; plan: Tactic | undefined }

@@ -12,6 +12,7 @@ import type { RiskWindow } from '@/store/onboardingStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
+import { shiftCalendarDays } from '@/utils/quit'
 import { type MoneyGoal, type UserProfileV1, migrateUserProfileV0 } from '@/utils/userMigration'
 import { type Plans, sanitizePlans, withPlan } from '@/utils/plans'
 import type { Tactic } from '@/store/logsStore'
@@ -43,6 +44,8 @@ interface UserState extends UserProfileV1 {
   completeOnboarding: (result: OnboardingResult) => void
   recordSlip: (context?: SlipContext) => void
   setQuitDate: (date: Date) => void
+  /** Move the start by whole calendar days, at the same time of day. */
+  moveQuitDate: (days: number) => void
   updateProfile: (
     patch: Partial<Pick<UserProfileV1, 'weeklySpend' | 'currency' | 'motivation' | 'riskWindow'>>,
   ) => void
@@ -139,6 +142,11 @@ export const useUserStore = create<UserState>()(
       setQuitDate: (date) => {
         const clamped = date.getTime() > Date.now() ? new Date() : date
         set({ quitDate: clamped.toISOString(), celebratedStageIds: [] })
+      },
+
+      moveQuitDate: (days) => {
+        const { quitDate, setQuitDate } = get()
+        setQuitDate(shiftCalendarDays(quitDate ? new Date(quitDate) : new Date(), days))
       },
 
       updateProfile: (patch) => {
