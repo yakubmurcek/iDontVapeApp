@@ -48,7 +48,7 @@
     "expo-splash-screen": "~31.0.13",
     "expo-status-bar": "~3.0.9",
     "expo-superwall": "^1.0.2",
-    "expo-web-browser": "~15.0.10",
+    "expo-web-browser": "~58.1.0",
     "lucide-react-native": "^0.563.0",
     "nativewind": "^4.2.7",
     "posthog-react-native": "^4.44.4",
