@@ -13,7 +13,7 @@
  */
 import { stepForDay, type DailyStep } from '@/constants/steps'
 import type { Tactic, VapingLog } from '@/store/logsStore'
-import { checkInForDay, daysBefore } from '@/utils/checkins'
+import { checkInForDay, daysBefore, logDayKey } from '@/utils/checkins'
 import { MS_PER_DAY, localDateKey } from '@/utils/quit'
 
 /**
@@ -51,6 +51,19 @@ export function commitToTomorrowKey(now: Date): string {
   return now.getHours() < NIGHT_ENDS_HOUR ? localDateKey(now) : tomorrowKey(now)
 }
 
+/**
+ * The day a check-in closes: today, except in the small hours, when it is the
+ * evening that just ended (the same rule as above). Never a day before the user
+ * started with the app.
+ */
+export function checkInDay(now: Date, onboardedAt: string | null): Date {
+  const today = daysBefore(now, 0)
+  if (now.getHours() >= NIGHT_ENDS_HOUR) return today
+  const yesterday = daysBefore(now, 1)
+  const start = onboardedAt ? localDateKey(new Date(onboardedAt)) : ''
+  return localDateKey(yesterday) < start ? today : yesterday
+}
+
 export type TodayCardState =
   | { kind: 'commit'; day: number | null; step: DailyStep | undefined }
   | { kind: 'step'; day: number | null; step: DailyStep | undefined; plan: Tactic | undefined }
@@ -60,7 +73,8 @@ export type TodayCardState =
  * What the Today card shows:
  * - `commit`: nothing done today yet ("Today, I don't vape. I'm in").
  * - `step`: committed, day still open: today's step and "Close the day".
- * - `closed`: today's check-in exists ("Day closed. See you tomorrow").
+ * - `closed`: today's check-in exists ("Day closed. See you tomorrow"). In the
+ *   small hours that is the check-in for the evening that just ended (checkInDay).
  * Closing without committing still closes the day: the evening act counts.
  */
 export function todayCardState(input: {
@@ -70,7 +84,10 @@ export function todayCardState(input: {
 }): TodayCardState {
   const { logs, now } = input
   const day = dayIndexSince(input.onboardedAt, now)
-  if (checkInForDay(logs, now)) return { kind: 'closed', day }
+  const closing = checkInDay(now, input.onboardedAt)
+  if (checkInForDay(logs, closing)) {
+    return { kind: 'closed', day: dayIndexSince(input.onboardedAt, closing) }
+  }
   const step = day === null ? undefined : stepForDay(day)
   const commit = commitForDay(logs, localDateKey(now))
   if (!commit) return { kind: 'commit', day, step }
@@ -92,7 +109,7 @@ export function starCounts(logs: VapingLog[]): StarCounts {
   const days = new Set<string>()
   let cravingsBeaten = 0
   for (const log of logs) {
-    if (log.entryType === 'checkIn') days.add(localDateKey(new Date(log.timestamp)))
+    if (log.entryType === 'checkIn') days.add(logDayKey(log))
     else if (log.entryType === 'cravingResisted') cravingsBeaten++
   }
   return { closedDays: days.size, cravingsBeaten }

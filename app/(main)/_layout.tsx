@@ -11,6 +11,7 @@
 
 import { Colors, Night } from '@/constants/Colors'
 import { usePaywallGate } from '@/hooks/usePaywallGate'
+import { useDataReady } from '@/hooks/useDataReady'
 import { useUserHydrated } from '@/hooks/useUserHydrated'
 import { useUserStore } from '@/store/userStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
@@ -22,6 +23,7 @@ export default function MainLayout() {
   const { isLocked } = usePaywallGate()
   const pathname = usePathname()
   const setPendingRoute = usePaywallGateStore((state) => state.setPendingRoute)
+  const dataReady = useDataReady()
   const userHydrated = useUserHydrated()
   const hasCompletedOnboarding = useUserStore((state) => state.hasCompletedOnboarding)
 
@@ -50,6 +52,10 @@ export default function MainLayout() {
     // right screen, they just pass through the entitlement check first.
     if (shouldReplayRoute(pathname)) setPendingRoute(pathname)
   }, [blocked, pathname, setPendingRoute])
+
+  // No sheet above components/StorageGate.tsx: a tapped notification's route
+  // stays in the URL and opens once the data has loaded.
+  if (!dataReady) return null
 
   // Nobody without a profile belongs here: a data reset, or a deep link on a
   // fresh install. (`/` would resolve to this group's own index, so the

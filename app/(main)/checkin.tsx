@@ -27,7 +27,7 @@ import { useSettingsStore } from '@/store/settingsStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { useUserStore } from '@/store/userStore'
 import { checkInForDay } from '@/utils/checkins'
-import { dayIndexSince } from '@/utils/dailyLoop'
+import { checkInDay, dayIndexSince } from '@/utils/dailyLoop'
 import { requestPermissions } from '@/utils/notifications'
 import { syncNotifications } from '@/utils/notificationSync'
 import * as Haptics from 'expo-haptics'
@@ -97,9 +97,11 @@ function Dots({ count, color }: { count: number; color: string }) {
 
 export default function CheckIn() {
   const router = useRouter()
-  const existing = useLogsStore((s) => checkInForDay(s.logs, new Date()))
   const saveCheckIn = useLogsStore((s) => s.saveCheckIn)
   const onboardedAt = useUserStore((s) => s.onboardedAt)
+  // Fixed when the sheet opens, so midnight cannot change which day is being closed.
+  const [day] = useState(() => checkInDay(new Date(), onboardedAt))
+  const existing = useLogsStore((s) => checkInForDay(s.logs, day))
   const [cravings, setCravings] = useState<CravingBucket | null>(existing?.cravings ?? null)
   const [mood, setMood] = useState<Mood | null>(existing?.mood ?? null)
   const [askReminder, setAskReminder] = useState(false)
@@ -131,12 +133,12 @@ export default function CheckIn() {
 
   const save = () => {
     if (cravings === null || mood === null || closing) return
-    saveCheckIn(cravings, mood)
+    saveCheckIn(cravings, mood, day)
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
     // Only that a check-in happened: the answers stay on the device (privacy policy, section 1).
     track(ANALYTICS_EVENTS.checkInLogged, { edited: Boolean(existing) })
     if (!existing) {
-      track(ANALYTICS_EVENTS.dayClosed, { day: dayIndexSince(onboardedAt, new Date()) })
+      track(ANALYTICS_EVENTS.dayClosed, { day: dayIndexSince(onboardedAt, day) })
     }
     // Tonight's "close the day" reminder is no longer needed.
     void syncNotifications()

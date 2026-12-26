@@ -226,6 +226,43 @@ export function isDeferred(error: { code?: string } | null | undefined): boolean
   return error?.code === DEFERRED_PAYMENT
 }
 
+/** The fields that say whether a delivered transaction still entitles its buyer. */
+export interface TransactionLike {
+  productId: string
+  expirationDateIOS?: number | null
+  revocationDateIOS?: number | null
+}
+
+/**
+ * The longest a purchase StoreKit has verified outweighs an entitlement list
+ * that does not show it yet (utils/verifiedPurchase.ts). The list normally
+ * follows within seconds, but Apple's forum has reports of far longer. Three
+ * days, or the purchase's own expiry if that is sooner, covers a weekend of
+ * trouble at Apple; the most it can give away is three days to someone who got
+ * a refund before the list ever showed the purchase.
+ */
+export const FRESH_PURCHASE_MS = 3 * 24 * 60 * 60_000
+
+/**
+ * Refunded, or withdrawn (e.g. left Family Sharing). OpenIAP 3.0.1 does not
+ * deliver such transactions: a refund is seen when the entitlement list is next
+ * read (launch, every foreground) and no longer has the purchase.
+ */
+export function isRevoked(purchase: TransactionLike): boolean {
+  return purchase.revocationDateIOS != null
+}
+
+/**
+ * May this transaction unlock the app on its own, when StoreKit's entitlement
+ * list does not show it (yet)? A fresh purchase may: the person has just paid.
+ * A refund or an old one replayed after it ran out may not; the billing grace
+ * period is no exception, because the entitlement list itself shows that one.
+ */
+export function transactionUnlocks(purchase: TransactionLike, now: number): boolean {
+  if (isRevoked(purchase)) return false
+  return purchase.expirationDateIOS == null || purchase.expirationDateIOS > now
+}
+
 /** Our products only: the purchase listener also sees anything else StoreKit replays. */
 export function isOurProduct(productId: string | null | undefined): boolean {
   return typeof productId === 'string' && ALL_PRODUCT_IDS.includes(productId)

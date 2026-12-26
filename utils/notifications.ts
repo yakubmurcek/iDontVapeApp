@@ -12,6 +12,7 @@ import {
   type PlannedNotification,
   planNotifications,
 } from '@/utils/notificationPlan'
+import { NOTIFICATION_KEYS } from '@/utils/notificationKeys'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
@@ -111,7 +112,7 @@ export type ScheduleInput = Omit<PlanInput, 'now' | 'sentAt'>
 // the users who drift away). Compare templates within the same cohort.
 // Older builds stored bare fire times (numbers); those read as already
 // reported, so they still count toward the cap but are never reported.
-const PLANNED_TIMES_KEY = 'notificationPlannedTimes'
+const PLANNED_TIMES_KEY = NOTIFICATION_KEYS.planned
 const SENT_MEMORY_MS = 2 * 24 * 60 * 60 * 1000
 
 interface PlannedRecord {
@@ -221,7 +222,7 @@ export async function scheduleAll(input: ScheduleInput): Promise<void> {
 
 // De-dupe key for cold-start routing: the delivery time of the last response
 // acted on (identifiers repeat across daily fires, delivery times don't).
-const LAST_HANDLED_NOTIFICATION_KEY = 'lastHandledNotificationDate'
+const LAST_HANDLED_NOTIFICATION_KEY = NOTIFICATION_KEYS.lastHandled
 
 export async function markNotificationHandled(
   response: Notifications.NotificationResponse,

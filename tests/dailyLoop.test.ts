@@ -11,6 +11,7 @@ import {
   starCounts,
   starField,
   todayCardState,
+  checkInDay,
   commitToTomorrowKey,
   tomorrowKey,
 } from '../utils/dailyLoop'
@@ -67,6 +68,21 @@ describe('todayCardState', () => {
   it('is closed once today has a check-in, committed or not', () => {
     const logs = [log('checkIn', now, { cravings: 1, mood: 3 })]
     expect(todayCardState({ logs, now, onboardedAt: onboarded.toISOString() }).kind).toBe('closed')
+  })
+
+  it('stays closed after a check-in past midnight, until the night is over', () => {
+    const night = new Date(2026, 11, 4, 1, 0)
+    const start = onboarded.toISOString()
+    const logs = [
+      log('commit', night, { day: localDateKey(night) }),
+      log('checkIn', night, { day: localDateKey(checkInDay(night, start)) }),
+    ]
+    expect(todayCardState({ logs, now: night, onboardedAt: start })).toEqual({
+      kind: 'closed',
+      day: 3,
+    })
+    const morning = new Date(2026, 11, 4, 8, 0)
+    expect(todayCardState({ logs, now: morning, onboardedAt: start }).kind).toBe('step')
   })
 
   it('a slip today does not close or reset the day', () => {

@@ -6,6 +6,7 @@ import {
   failureCode,
   isDeferred,
   isOurProduct,
+  isRevoked,
   isUserCancel,
   restoreOutcome,
   msUntilExpiryCheck,
@@ -13,10 +14,20 @@ import {
   statusFromActive,
   statusFromEntitlements,
   toPlans,
+  transactionUnlocks,
+  type EntitlementLike,
   type Plan,
   type StoreProductLike,
   type SubscriptionStatus,
 } from '@/utils/purchases'
+import {
+  forgetVerifiedPurchase,
+  loadVerifiedPurchase,
+  saveVerifiedPurchase,
+  shows,
+  verifiedPurchase,
+  type VerifiedPurchase,
+} from '@/utils/verifiedPurchase'
 import {
   endConnection,
   fetchProducts,
@@ -34,8 +45,9 @@ import { create } from 'zustand'
 /**
  * Subscription state, straight from StoreKit 2 (see utils/purchases.ts).
  *
- * Not persisted: every launch re-reads StoreKit's own entitlement cache, which
- * works offline, so a flag on disk could only ever be a stale or edited one.
+ * The status is not persisted: every launch re-reads StoreKit's own entitlement
+ * cache, which works offline. Only a purchase that list does not show yet is
+ * kept, for a limited time (utils/verifiedPurchase.ts).
  *
  * The subscribed check goes through our own native module
  * (modules/store-entitlement: Transaction.currentEntitlements), because
@@ -119,6 +131,39 @@ let newestApplied = 0
 // app that stays open (StoreKit sends no event for it).
 let expiryTimer: ReturnType<typeof setTimeout> | null = null
 
+// A purchase StoreKit has just verified that its entitlement list may not show
+// yet: until then an INACTIVE (or failed) read is lag, not a lapse. Ends with
+// the first later read that does show it, with a refund, or at its `until`.
+let fresh: { purchase: VerifiedPurchase; afterRead: number } | null = null
+/** The one saved by an earlier run has been looked for. */
+let freshLoaded = false
+
+function endFresh() {
+  fresh = null
+  forgetVerifiedPurchase()
+}
+
+async function loadFresh(): Promise<void> {
+  if (freshLoaded) return
+  try {
+    const saved = await loadVerifiedPurchase(Date.now())
+    // A purchase made while this was loading is newer.
+    if (saved && !freshLoaded) fresh = { purchase: saved, afterRead: 0 }
+    freshLoaded = true
+  } catch (err) {
+    if (__DEV__) console.warn('[purchases] saved purchase unreadable:', err)
+  }
+}
+
+type Read = Awaited<ReturnType<typeof readStatus>> | null
+
+/** What to believe after read number `id`, given a purchase the list may still be missing. */
+function believe(read: Read, id: number): 'ACTIVE' | 'INACTIVE' | null {
+  if (fresh && read && id > fresh.afterRead && shows(read.entitlements, fresh.purchase)) endFresh()
+  if (fresh && Date.now() >= fresh.purchase.until) endFresh()
+  return fresh ? 'ACTIVE' : (read?.status ?? null)
+}
+
 // Transactions already handled this session: the listener and the resolved
 // requestPurchase can both deliver the same one.
 const handled = new Set<string>()
@@ -127,6 +172,7 @@ const handled = new Set<string>()
 async function readStatus(): Promise<{
   status: 'ACTIVE' | 'INACTIVE'
   recheckInMs: number | null
+  entitlements: readonly EntitlementLike[]
 }> {
   const native = readCurrentEntitlements()
   if (native) {
@@ -134,13 +180,16 @@ async function readStatus(): Promise<{
     return {
       status: statusFromEntitlements(entitlements),
       recheckInMs: msUntilExpiryCheck(entitlements, Date.now()),
+      entitlements,
     }
   }
   // No native module (should not happen in an iOS build): expo-iap's read.
   await connect()
+  const active = await getActiveSubscriptions(ALL_PRODUCT_IDS)
   return {
-    status: statusFromActive(await getActiveSubscriptions(ALL_PRODUCT_IDS)),
+    status: statusFromActive(active),
     recheckInMs: null,
+    entitlements: active.filter((s) => s.isActive).map((s) => ({ productId: s.productId })),
   }
 }
 
@@ -156,23 +205,47 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => {
   const onPurchase = async (purchase: Purchase) => {
     if (!isOurProduct(purchase.productId)) return
     if (purchase.purchaseState !== 'purchased') return
-    const key = purchase.transactionId ?? purchase.id
+    // A refund would be the same transaction again, with a revocation date: not a
+    // duplicate. OpenIAP 3.0.1 drops those; the re-read on foreground sees them.
+    const id = purchase.transactionId ?? purchase.id
+    const key = id && isRevoked(purchase) ? `${id}:revoked` : id
     if (key && handled.has(key)) return
     if (key) handled.add(key)
 
     // Read the entitlement first, finish second: an unfinished transaction is
     // replayed at the next launch, so a crash in between loses nothing.
-    const read = await get().refresh()
-    if (read !== 'ACTIVE') {
+    const now = Date.now()
+    const unlocks = transactionUnlocks(purchase, now)
+    let saved = true
+    if (unlocks) {
       // StoreKit verified this transaction for one of our products, so the
-      // person paid even if the read failed or lagged: let them in now.
-      set({ status: 'ACTIVE' })
+      // person paid, and no read that lags behind it may lock them out again.
+      fresh = { purchase: verifiedPurchase(purchase, id ?? '', now), afterRead: readsStarted }
+      freshLoaded = true
+      try {
+        await saveVerifiedPurchase(fresh.purchase)
+      } catch (err) {
+        saved = false
+        if (__DEV__) console.warn('[purchases] could not save the purchase:', err)
+      }
+    } else if (isRevoked(purchase)) {
+      await loadFresh()
+      if (fresh?.purchase.transactionId === id) endFresh()
     }
-    try {
-      await finishTransaction({ purchase, isConsumable: false })
-    } catch (err) {
-      if (__DEV__) console.warn('[purchases] finishTransaction failed:', err)
+    const read = await get().refresh()
+    // Also when the read failed.
+    if (read !== 'ACTIVE' && unlocks) set({ status: 'ACTIVE' })
+    // Finished means Apple never delivers it again, so not while the list still
+    // lacks it and it could not be saved: the next launch would know nothing.
+    if (saved || !fresh) {
+      try {
+        await finishTransaction({ purchase, isConsumable: false })
+      } catch (err) {
+        if (__DEV__) console.warn('[purchases] finishTransaction failed:', err)
+      }
     }
+    // A refund or a run-out transaction says nothing about a purchase in progress.
+    if (!unlocks && read !== 'ACTIVE') return
     // Only a purchase this session asked for is a conversion; renewals and
     // replays also arrive here.
     if (get().purchaseStarted) {
@@ -234,25 +307,28 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => {
 
     refresh: async () => {
       const id = ++readsStarted
-      let result: Awaited<ReturnType<typeof readStatus>> | null = null
+      await loadFresh()
+      let result: Read = null
       try {
         result = await readStatus()
       } catch (err) {
         if (__DEV__) console.warn('[purchases] entitlement read failed:', err)
       }
-      if (!result) return null
-      if (id < newestApplied) return result.status // an older read finished late
+      const read = believe(result, id)
+      if (read === null) return null
+      if (id < newestApplied) return read // an older read finished late
       newestApplied = id
 
-      const status = nextStatus(get().status, result.status)
+      const status = nextStatus(get().status, read)
       if (status !== get().status) set({ status })
 
       if (expiryTimer) clearTimeout(expiryTimer)
+      const recheckInMs = fresh
+        ? fresh.purchase.until - Date.now() + 1000
+        : (result?.recheckInMs ?? null)
       expiryTimer =
-        result.recheckInMs === null
-          ? null
-          : setTimeout(() => void get().refresh(), result.recheckInMs)
-      return result.status
+        recheckInMs === null ? null : setTimeout(() => void get().refresh(), recheckInMs)
+      return read
     },
 
     loadPlans: async () => {
@@ -284,7 +360,17 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => {
         if (get().flow === 'buying') {
           const purchases = (Array.isArray(result) ? result : result ? [result] : []) as Purchase[]
           const ours = purchases.find((p) => isOurProduct(p.productId))
+          if (ours?.purchaseState === 'pending') {
+            set({ flow: 'pending' })
+            return
+          }
           if (ours) await onPurchase(ours)
+          // Nothing new came back: read the entitlement once more and free the
+          // wall, whose button and cross both wait while a purchase is open.
+          if (get().flow === 'buying') {
+            await get().refresh()
+            set({ flow: 'idle' })
+          }
         }
       } catch (err) {
         onPurchaseError(err as PurchaseErrorLike)
@@ -314,6 +400,8 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => {
       readsStarted = 0
       newestApplied = 0
       handled.clear()
+      fresh = null
+      freshLoaded = false
       if (expiryTimer) clearTimeout(expiryTimer)
       expiryTimer = null
       set({ ...initialState })

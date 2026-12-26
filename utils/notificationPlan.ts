@@ -41,6 +41,7 @@ import { shortTipForDay } from '@/constants/steps'
 import { TIMELINE } from '@/constants/timeline'
 import type { VapingLog } from '@/store/logsStore'
 import type { RiskWindow } from '@/store/onboardingStore'
+import { logDayKey } from '@/utils/checkins'
 import { MS_PER_DAY, MS_PER_HOUR, freeWindowEndsAt, localDateKey } from '@/utils/quit'
 
 export type NotificationType =
@@ -196,7 +197,7 @@ export function calmStreak(logs: readonly VapingLog[], now: Date): number {
   const checkIns = new Map<string, VapingLog>()
   for (const l of logs) {
     if (l.entryType !== 'checkIn') continue
-    const key = localDateKey(new Date(l.timestamp))
+    const key = logDayKey(l)
     const prev = checkIns.get(key)
     if (!prev || prev.timestamp < l.timestamp) checkIns.set(key, l)
   }

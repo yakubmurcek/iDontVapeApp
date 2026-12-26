@@ -103,6 +103,23 @@ export function purgeLegacyCravingLostLogs(logs: VapingLog[]): VapingLog[] {
   return logs.filter((log) => (log.entryType as string) !== RETIRED_ENTRY_TYPE)
 }
 
+/** A flight moves the local date by at most about 26 hours. */
+const DAY_UNSURE_MS = 36 * 60 * 60 * 1000
+
+/**
+ * Check-ins saved before the day was stored with them get it now, from their
+ * moment, while the phone is most likely still in the zone they were made in.
+ * Not the last hours' ones: the user may have just landed.
+ */
+export function stampCheckInDays(logs: VapingLog[], now: Date): VapingLog[] {
+  return logs.map((log) => {
+    if (log.entryType !== 'checkIn' || log.day) return log
+    const at = new Date(log.timestamp)
+    if (!(now.getTime() - at.getTime() > DAY_UNSURE_MS)) return log
+    return { ...log, day: localDateKey(at) }
+  })
+}
+
 const KNOWN_ENTRY_TYPES: ReadonlySet<string> = new Set(LOG_ENTRY_TYPES)
 
 /**
@@ -193,7 +210,7 @@ export interface VapingLog {
   mood?: Mood
   /** cravingResisted: what helped. commit: the plan for next time (from the slip flow). */
   tactic?: Tactic
-  /** commit only: the local day (YYYY-MM-DD) the commitment is for. */
+  /** Local day (YYYY-MM-DD). commit: the day it is for. checkIn: the day it closed. */
   day?: string
 }
 
@@ -212,8 +229,11 @@ interface LogsState {
 
   // Actions
   addLog: (type: LogEntryType, options?: AddLogOptions) => void
-  /** Today's check-in replaces an earlier one from the same local day. */
-  saveCheckIn: (cravings: CravingBucket, mood: Mood) => void
+  /**
+   * Closes `day` (today unless given), replacing an earlier check-in for that day.
+   * One without a stored day is kept: after a flight it may be another day's.
+   */
+  saveCheckIn: (cravings: CravingBucket, mood: Mood, day?: Date) => void
   /**
    * Commit to a local day (YYYY-MM-DD). A second commit for the same day
    * replaces the first, keeping a plan the new one does not carry.
@@ -257,23 +277,19 @@ export const useLogsStore = create<LogsState>()(
         }))
       },
 
-      saveCheckIn: (cravings, mood) => {
+      saveCheckIn: (cravings, mood, closes) => {
         const now = new Date()
-        const today = localDateKey(now)
+        const day = localDateKey(closes ?? now)
         const log: VapingLog = {
           id: generateId(),
           timestamp: now.toISOString(),
           entryType: 'checkIn',
+          day,
           cravings,
           mood,
         }
         set((state) => ({
-          logs: [
-            log,
-            ...state.logs.filter(
-              (l) => !(l.entryType === 'checkIn' && localDateKey(new Date(l.timestamp)) === today),
-            ),
-          ],
+          logs: [log, ...state.logs.filter((l) => !(l.entryType === 'checkIn' && l.day === day))],
         }))
       },
 
@@ -331,12 +347,16 @@ export const useLogsStore = create<LogsState>()(
       name: 'vaping-logs',
       // v0 -> v1: drop rows of the retired entry type so the narrowed
       // LogEntryType union stays honest on installs that predate the removal.
-      version: 1,
+      // v1 -> v2: check-ins get the local day they closed.
+      version: 2,
       migrate: (persisted) => {
         if (!persisted || typeof persisted !== 'object') return persisted as LogsState
         const state = persisted as LogsState
         if (!Array.isArray(state.logs)) return state
-        return { ...state, logs: purgeLegacyCravingLostLogs(state.logs) }
+        return {
+          ...state,
+          logs: stampCheckInDays(purgeLegacyCravingLostLogs(state.logs), new Date()),
+        }
       },
       // Every load, after any migration: only rows this build can show.
       merge: (persisted, current) => {

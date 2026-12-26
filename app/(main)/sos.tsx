@@ -1,6 +1,6 @@
 /**
- * "I'm craving": the user's own reason first, paced breathing, a real 15
- * minute countdown, what worked last time, then "I made it" or "I slipped".
+ * "I'm craving": paced breathing, a real 15 minute countdown, the
+ * user's own reason, what worked last time, then "I made it" or "I slipped".
  *
  * Why 15 minutes: a single craving usually passes in 3 to 5 (HSE, see
  * constants/timeline.ts `cravingsComeAndGo`); 15 gives a margin and a goal.

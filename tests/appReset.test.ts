@@ -5,7 +5,7 @@ describe('performAppReset', () => {
   it('clears all persisted app state, analytics identity, and cancels notifications', async () => {
     const clearUserData = vi.fn()
     const clearLogs = vi.fn()
-    const removeLegacyStorage = vi.fn().mockResolvedValue(undefined)
+    const finishStorage = vi.fn().mockResolvedValue(undefined)
     const resetSettings = vi.fn()
     const resetOnboarding = vi.fn()
     const resetAnalytics = vi.fn()
@@ -14,7 +14,7 @@ describe('performAppReset', () => {
     await performAppReset({
       clearUserData,
       clearLogs,
-      removeLegacyStorage,
+      finishStorage,
       resetSettings,
       resetOnboarding,
       cancelNotifications,
@@ -23,10 +23,26 @@ describe('performAppReset', () => {
 
     expect(clearUserData).toHaveBeenCalledTimes(1)
     expect(clearLogs).toHaveBeenCalledTimes(1)
-    expect(removeLegacyStorage).toHaveBeenCalledTimes(1)
+    expect(finishStorage).toHaveBeenCalledTimes(1)
     expect(resetSettings).toHaveBeenCalledTimes(1)
     expect(resetOnboarding).toHaveBeenCalledTimes(1)
     expect(resetAnalytics).toHaveBeenCalledTimes(1)
+    expect(cancelNotifications).toHaveBeenCalledTimes(1)
+  })
+
+  it('still cancels the reminders when removing old storage fails', async () => {
+    const cancelNotifications = vi.fn().mockResolvedValue(undefined)
+    await expect(
+      performAppReset({
+        clearUserData: vi.fn(),
+        clearLogs: vi.fn(),
+        finishStorage: vi.fn().mockRejectedValue(new Error('storage')),
+        resetSettings: vi.fn(),
+        resetOnboarding: vi.fn(),
+        cancelNotifications,
+        resetAnalytics: vi.fn(),
+      }),
+    ).rejects.toThrow('storage')
     expect(cancelNotifications).toHaveBeenCalledTimes(1)
   })
 })

@@ -2,31 +2,18 @@
  * Index - Entry point that redirects based on onboarding status
  */
 
-import { useEffect, useState } from 'react'
 import { Redirect } from 'expo-router'
 import { View, ActivityIndicator, StyleSheet } from 'react-native'
 import { useUserStore } from '@/store/userStore'
 import { Colors } from '@/constants/Colors'
+import { useDataReady } from '@/hooks/useDataReady'
 
 export default function Index() {
-  const [isHydrated, setIsHydrated] = useState(false)
+  // Profile, logs and settings: with one missing, new entries could not be saved.
+  const isHydrated = useDataReady()
   const hasCompletedOnboarding = useUserStore((state) => state.hasCompletedOnboarding)
 
-  useEffect(() => {
-    // Wait for store to hydrate from storage
-    const unsubscribe = useUserStore.persist.onFinishHydration(() => {
-      setIsHydrated(true)
-    })
-
-    // If already hydrated
-    if (useUserStore.persist.hasHydrated()) {
-      setIsHydrated(true)
-    }
-
-    return unsubscribe
-  }, [])
-
-  // Show loading while hydrating
+  // Show loading while hydrating; if a read fails, components/StorageGate.tsx covers this.
   if (!isHydrated) {
     return (
       <View style={styles.container}>
