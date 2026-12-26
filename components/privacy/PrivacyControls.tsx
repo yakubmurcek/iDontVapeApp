@@ -1,5 +1,7 @@
 /**
- * The analytics switch, the legal links and "Reset all data".
+ * The analytics switch, the legal links and "Reset all data". Shared by
+ * Settings and the privacy screen a locked user can open (app/(main)/privacy.tsx),
+ * so both always offer the same controls.
  */
 import { Card } from '@/components/ui/Card'
 import { LinkRow } from '@/components/ui/LinkRow'

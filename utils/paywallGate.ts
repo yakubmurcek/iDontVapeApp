@@ -95,14 +95,24 @@ export function isGateHostPath(pathname: string): boolean {
 }
 
 /**
+ * The privacy screen (analytics switch, policy, "Reset all data") stays open
+ * while locked: withdrawing consent and deleting data must not need a plan
+ * (App Review 5.1.1(ii)).
+ */
+export function isOpenWhileLocked(pathname: string): boolean {
+  return pathname === '/privacy' || pathname === '/(main)/privacy'
+}
+
+/**
  * True when a locked user is somewhere they must not be — any `(main)` route
- * other than the dashboard (scan, logs, sos, relapse, settings, organ/[id]).
+ * other than the dashboard and the privacy screen (check-in, logs, sos, slip,
+ * settings, plans).
  * These are modal/stack screens that render no lock of their own, so without
  * this guard a deep link (notification tap, widget, universal link) lands
  * straight inside the app.
  */
 export function shouldRedirectToGate(pathname: string, isLocked: boolean): boolean {
-  return isLocked && !isGateHostPath(pathname)
+  return isLocked && !isGateHostPath(pathname) && !isOpenWhileLocked(pathname)
 }
 
 /**

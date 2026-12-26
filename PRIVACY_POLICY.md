@@ -172,6 +172,9 @@ Because of how the app is built, you can exercise these directly:
 - **Analytics & crash diagnostics:** turn these off in **Settings → Privacy** to
   stop collection and reset the anonymous profile.
 
+When the app is locked because there is no subscription, both are under **Privacy
+and data** on the locked screen. Neither ever needs a subscription.
+
 Please note: because analytics is **anonymous and not linked to your identity**,
 we generally cannot locate or single out the events associated with a specific
 person, so some identity-based requests (e.g. "export everything about me") may

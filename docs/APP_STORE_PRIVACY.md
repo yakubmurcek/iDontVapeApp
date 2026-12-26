@@ -137,9 +137,9 @@ Once choice 2 is made, the same types can be declared under `ios.privacyManifest
    `screen_viewed`). Then Health becomes No. Cost: no view of whether the core features get used. Keeping
    them is allowed when declared and consented to.
 
-3. **A way to change the privacy switch while locked.** After day 3 without a plan Settings cannot be opened,
-   so neither analytics can be turned off nor data deleted in the app. 5.1.1(ii) asks for "an easily
-   accessible" way to withdraw. Recommended: a small "Privacy and data" link on the locked screen.
+3. **A way to change the privacy switch while locked.** Done on 2026-12-26: the locked screen links to "Privacy
+   and data", with the analytics switch, the policy and "Reset all data" (5.1.1(ii), "an easily accessible" way
+   to withdraw).
 
 4. **An opt-out survives "Reset all data".** Done on 2026-12-26: a No stays a No. A Yes is forgotten.
 
