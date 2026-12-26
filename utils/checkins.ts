@@ -5,12 +5,19 @@
 import type { CravingBucket, Tactic, VapingLog } from '@/store/logsStore'
 import { MS_PER_DAY, localDateKey } from '@/utils/quit'
 
+/**
+ * The local day an entry belongs to. A check-in stores the day it closed,
+ * because the same moment is another date after a flight; entries from before
+ * that was stored fall back to their timestamp.
+ */
+export function logDayKey(log: Pick<VapingLog, 'timestamp' | 'day'>): string {
+  return log.day ?? localDateKey(new Date(log.timestamp))
+}
+
 /** The check-in logged on the given local day, if any (newest wins). */
 export function checkInForDay(logs: VapingLog[], day: Date): VapingLog | undefined {
   const key = localDateKey(day)
-  return logs.find(
-    (log) => log.entryType === 'checkIn' && localDateKey(new Date(log.timestamp)) === key,
-  )
+  return logs.find((log) => log.entryType === 'checkIn' && logDayKey(log) === key)
 }
 
 export interface CravingDay {
@@ -67,9 +74,7 @@ export function lastWorkingTactic(logs: VapingLog[]): Tactic | undefined {
 
 /** Consecutive local days with a check-in, ending today or yesterday. */
 export function checkInStreak(logs: VapingLog[], now: Date = new Date()): number {
-  const days = new Set(
-    logs.filter((l) => l.entryType === 'checkIn').map((l) => localDateKey(new Date(l.timestamp))),
-  )
+  const days = new Set(logs.filter((l) => l.entryType === 'checkIn').map(logDayKey))
   let cursor = daysBefore(now, 0)
   if (!days.has(localDateKey(cursor))) cursor = daysBefore(cursor, 1)
   let streak = 0
@@ -123,31 +128,33 @@ export interface LogSection {
   data: VapingLog[]
 }
 
-/** Logs (newest first) grouped by local day, in the same order. */
+/**
+ * Logs (newest first) grouped by local day, newest day first. A check-in is
+ * listed under the day it closed, also when a flight has since moved its moment
+ * to another date; everything else goes by its moment.
+ */
 export function logsByDay(logs: VapingLog[], now: Date = new Date()): LogSection[] {
-  const sections: LogSection[] = []
+  const byKey = new Map<string, VapingLog[]>()
+  for (const log of logs) {
+    const key = log.entryType === 'checkIn' ? logDayKey(log) : localDateKey(new Date(log.timestamp))
+    const day = byKey.get(key)
+    if (day) day.push(log)
+    else byKey.set(key, [log])
+  }
   const today = localDateKey(now)
   const yesterday = localDateKey(daysBefore(now, 1))
-  for (const log of logs) {
-    const day = new Date(log.timestamp)
-    const key = localDateKey(day)
-    const last = sections[sections.length - 1]
-    if (last?.key === key) {
-      last.data.push(log)
-      continue
-    }
-    const title =
-      key === today
-        ? 'Today'
-        : key === yesterday
-          ? 'Yesterday'
-          : day.toLocaleDateString(undefined, {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-              ...(day.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' as const }),
-            })
-    sections.push({ key, title, data: [log] })
+  const title = (key: string) => {
+    if (key === today) return 'Today'
+    if (key === yesterday) return 'Yesterday'
+    const [year, month, date] = key.split('-').map(Number)
+    return new Date(year, month - 1, date, 12).toLocaleDateString(undefined, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      ...(year === now.getFullYear() ? {} : { year: 'numeric' as const }),
+    })
   }
-  return sections
+  return [...byKey]
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .map(([key, data]) => ({ key, title: title(key), data }))
 }

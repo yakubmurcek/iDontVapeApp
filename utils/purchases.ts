@@ -226,6 +226,29 @@ export function isDeferred(error: { code?: string } | null | undefined): boolean
   return error?.code === DEFERRED_PAYMENT
 }
 
+/** The fields that say whether a delivered transaction still entitles its buyer. */
+export interface TransactionLike {
+  productId: string
+  expirationDateIOS?: number | null
+  revocationDateIOS?: number | null
+}
+
+/** Refunded, or withdrawn (e.g. left Family Sharing). StoreKit re-sends the same transaction then. */
+export function isRevoked(purchase: TransactionLike): boolean {
+  return purchase.revocationDateIOS != null
+}
+
+/**
+ * May this transaction unlock the app on its own, when StoreKit's entitlement
+ * list does not show it (yet)? A fresh purchase may: the person has just paid.
+ * A refund or an old one replayed after it ran out may not; the billing grace
+ * period is no exception, because the entitlement list itself shows that one.
+ */
+export function transactionUnlocks(purchase: TransactionLike, now: number): boolean {
+  if (isRevoked(purchase)) return false
+  return purchase.expirationDateIOS == null || purchase.expirationDateIOS > now
+}
+
 /** Our products only: the purchase listener also sees anything else StoreKit replays. */
 export function isOurProduct(productId: string | null | undefined): boolean {
   return typeof productId === 'string' && ALL_PRODUCT_IDS.includes(productId)

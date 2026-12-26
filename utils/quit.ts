@@ -22,6 +22,16 @@ export function localDateKey(date: Date): string {
   return `${year}-${month}-${day}`
 }
 
+/**
+ * The same local time `n` calendar days later (or earlier). Adding 24 h blocks
+ * skips or repeats a date near midnight when the clocks change.
+ */
+export function shiftCalendarDays(date: Date, n: number): Date {
+  const shifted = new Date(date)
+  shifted.setDate(shifted.getDate() + n)
+  return shifted
+}
+
 function toMs(iso: string | null | undefined): number | null {
   if (!iso) return null
   const ms = new Date(iso).getTime()

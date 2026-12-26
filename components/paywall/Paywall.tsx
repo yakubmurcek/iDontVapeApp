@@ -72,13 +72,14 @@ import { Bell, CalendarCheck, Wind, X } from 'lucide-react-native'
 // Headline and button are the copy Jakub approved on 2026-12-05 for the
 // Superwall wall (ai-brain ios-app-playbook round3-for-idontvape.md); the
 // benefits are his three, shortened to one line each, plus craving-time
-// reminders. Look (Jakub, 2026-12-14, after three rejected versions): no
+// reminders. "A new craving tactic every day" was untrue after day 7 (constants/steps.ts)
+// and became the plans line on 2026-12-26. Look (Jakub, 2026-12-14, after three rejected versions): no
 // cards, one cloudy-white icon color, lots of air, a close cross instead of a
 // "Not now" button (like Opal and Endel), and real iOS Liquid Glass only on
 // the two plans.
 const BULLETS = [
   { text: 'Ride out any craving in 15 minutes', Icon: Wind },
-  { text: 'A new craving tactic every day', Icon: CalendarCheck },
+  { text: 'A plan for what pulls you back', Icon: CalendarCheck },
   { text: 'A nudge before your hardest hours', Icon: Bell },
 ] as const
 

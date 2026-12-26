@@ -38,7 +38,7 @@ export default function Why() {
     <StepScreen
       step="why"
       title="Why are you done with vaping?"
-      subtitle="In your own words. When a craving hits, this is the first thing you'll see."
+      subtitle="In your own words. When a craving hits, you'll see this."
       continueDisabled={motivation.trim().length === 0}
       onContinue={next}
       onSkip={next}

@@ -6,6 +6,7 @@ import {
   failureCode,
   isDeferred,
   isOurProduct,
+  isRevoked,
   isUserCancel,
   restoreOutcome,
   msUntilExpiryCheck,
@@ -13,6 +14,7 @@ import {
   statusFromActive,
   statusFromEntitlements,
   toPlans,
+  transactionUnlocks,
   type Plan,
   type StoreProductLike,
   type SubscriptionStatus,
@@ -156,14 +158,17 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => {
   const onPurchase = async (purchase: Purchase) => {
     if (!isOurProduct(purchase.productId)) return
     if (purchase.purchaseState !== 'purchased') return
-    const key = purchase.transactionId ?? purchase.id
+    // A refund is the same transaction again, with a revocation date: not a duplicate.
+    const id = purchase.transactionId ?? purchase.id
+    const key = id && isRevoked(purchase) ? `${id}:revoked` : id
     if (key && handled.has(key)) return
     if (key) handled.add(key)
 
     // Read the entitlement first, finish second: an unfinished transaction is
     // replayed at the next launch, so a crash in between loses nothing.
     const read = await get().refresh()
-    if (read !== 'ACTIVE') {
+    const unlocks = transactionUnlocks(purchase, Date.now())
+    if (read !== 'ACTIVE' && unlocks) {
       // StoreKit verified this transaction for one of our products, so the
       // person paid even if the read failed or lagged: let them in now.
       set({ status: 'ACTIVE' })
@@ -173,6 +178,8 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => {
     } catch (err) {
       if (__DEV__) console.warn('[purchases] finishTransaction failed:', err)
     }
+    // A refund or a run-out transaction says nothing about a purchase in progress.
+    if (!unlocks && read !== 'ACTIVE') return
     // Only a purchase this session asked for is a conversion; renewals and
     // replays also arrive here.
     if (get().purchaseStarted) {
@@ -284,7 +291,17 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => {
         if (get().flow === 'buying') {
           const purchases = (Array.isArray(result) ? result : result ? [result] : []) as Purchase[]
           const ours = purchases.find((p) => isOurProduct(p.productId))
+          if (ours?.purchaseState === 'pending') {
+            set({ flow: 'pending' })
+            return
+          }
           if (ours) await onPurchase(ours)
+          // Nothing new came back: read the entitlement once more and free the
+          // wall, whose button and cross both wait while a purchase is open.
+          if (get().flow === 'buying') {
+            await get().refresh()
+            set({ flow: 'idle' })
+          }
         }
       } catch (err) {
         onPurchaseError(err as PurchaseErrorLike)

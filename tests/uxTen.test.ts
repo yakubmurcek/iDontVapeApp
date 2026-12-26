@@ -72,6 +72,17 @@ describe('logsByDay', () => {
     expect(sections.slice(0, 2).map((s) => s.title)).toEqual(['Today', 'Yesterday'])
     expect(sections[2].title).toContain('2025')
   })
+  it('lists a check-in under the day it closed, after a flight too', () => {
+    const now = new Date(2026, 11, 23, 10)
+    // Closed on the 22nd at home; its moment is already the 23rd here.
+    const closed = { ...log(new Date(2026, 11, 23, 3)), day: '2026-12-22' }
+    const slip = { ...log(new Date(2026, 11, 23, 2)), entryType: 'relapse' as const }
+    const sections = logsByDay([closed, slip, log(new Date(2026, 11, 22, 8))], now)
+    expect(sections.map((s) => [s.title, s.data.length])).toEqual([
+      ['Today', 1],
+      ['Yesterday', 2],
+    ])
+  })
 })
 
 describe('the sea behind the countdown', () => {
