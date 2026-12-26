@@ -89,8 +89,8 @@ only deleting the app changes it. An opt-out itself triggers one more flag reque
 | `support_email_tapped`        | `source`                                                                                     | `utils/support.ts:19`                                                                           |
 | `logs_viewed`                 | `count` (entries in the log)                                                                 | `app/(main)/logs.tsx:77`                                                                        |
 | `quit_fund_goal_set`          | none                                                                                         | `app/(main)/progress.tsx:80`                                                                    |
-| `notifications_enabled`       | `source`                                                                                     | `app/onboarding/commit.tsx:142`, `app/(main)/checkin.tsx:168`, `app/(main)/settings.tsx:106`    |
-| `notifications_disabled`      | `source`                                                                                     | `app/(main)/settings.tsx:84`                                                                    |
+| `notifications_enabled`       | `source`                                                                                     | `app/onboarding/commit.tsx:142`, `app/(main)/checkin.tsx:168`, `app/(main)/settings.tsx:99`     |
+| `notifications_disabled`      | `source`                                                                                     | `app/(main)/settings.tsx:77`                                                                    |
 | `notification_sent`           | `type`, `template`, `fire_hour`, `fire_minute`, `fire_weekday`, `fired_at`                   | `utils/notifications.ts:173`                                                                    |
 | `notification_opened`         | `type`, `screen`, `template`, `fire_hour`, `fire_weekday`                                    | `app/_layout.tsx:145`                                                                           |
 | `paywall_triggered`           | `placement`, `trigger`, `paywall_name`                                                       | `hooks/usePaywallGate.ts:91`, `app/(main)/plans.tsx:34`                                         |
@@ -135,9 +135,9 @@ Once choice 2 is made, the same types can be declared under `ios.privacyManifest
    `check_in_logged`, `day_closed`, `commit_made`, `days_clean_bucket`, `days`, and `/slip` and `/sos` in
    `screen_viewed`). Then Health becomes No. Cost: no view of whether the core features get used. Keeping
    them is allowed when declared and consented to.
-3. **A way to change the privacy switch while locked.** After day 3 without a plan Settings cannot be opened,
-   so neither analytics can be turned off nor data deleted in the app. 5.1.1(ii) asks for "an easily
-   accessible" way to withdraw. Recommended: a small "Privacy and data" link on the locked screen.
+3. **A way to change the privacy switch while locked.** Done on 2026-12-26: the locked screen links to "Privacy
+   and data", with the analytics switch, the policy and "Reset all data" (5.1.1(ii), "an easily accessible" way
+   to withdraw).
 4. **An opt-out survives "Reset all data".** Done on 2026-12-26: a No stays a No. A Yes is asked for again.
 5. **A text that says more than is true** (his wording, not changed here; `PRIVACY_POLICY.md`, the support page
    and the consent prompt were corrected on 2026-12-26): `docs/store/listing-and-paywall-2026-11.md`, "Your

@@ -9,6 +9,7 @@
  *   the same wall back.
  * - After the recovery timeout (the subscription status never resolved): Try
  *   again and Restore Purchases, so a subscriber is never stuck.
+ * - Both of those also link to the privacy screen (opt out, delete data).
  * - Otherwise a spinner while StoreKit answers.
  */
 import { Paywall } from '@/components/paywall/Paywall'
@@ -18,6 +19,7 @@ import { useGateRecoveryActions } from '@/hooks/usePaywallGate'
 import { useRestorePurchases } from '@/hooks/useRestorePurchases'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { BlurView } from 'expo-blur'
+import { useRouter } from 'expo-router'
 import { CELEBRATION_MS, unlockedFromWall } from '@/utils/paywallGate'
 import React, { useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
@@ -69,6 +71,7 @@ export function GateOverlay() {
           onPress={() => void restore()}
           loading={restoring}
         />
+        <PrivacyLink />
       </View>
     )
   } else if (paywallDeclined) {
@@ -79,6 +82,7 @@ export function GateOverlay() {
           title="See plans"
           onPress={seePlans}
         />
+        <PrivacyLink />
       </View>
     )
   } else {
@@ -102,6 +106,21 @@ export function GateOverlay() {
   )
 }
 
+/** Opting out and deleting your data never need a plan (App Review 5.1.1(ii)). */
+function PrivacyLink() {
+  const router = useRouter()
+  return (
+    <Text
+      style={styles.link}
+      onPress={() => router.push('/(main)/privacy')}
+      accessibilityRole="link"
+      suppressHighlighting
+    >
+      Privacy and data
+    </Text>
+  )
+}
+
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
@@ -111,4 +130,5 @@ const styles = StyleSheet.create({
   },
   box: { width: '82%', gap: 12 },
   text: { color: Colors.text, fontSize: 16, lineHeight: 23, textAlign: 'center', marginBottom: 8 },
+  link: { color: Colors.textFaint, fontSize: 13, textAlign: 'center', paddingVertical: 10 },
 })

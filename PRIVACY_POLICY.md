@@ -93,7 +93,8 @@ above.
 **Your consent and control:**
 
 - Analytics is **off until you allow it** in an in-app prompt, wherever you live.
-- You can change your answer **at any time** in **Settings → Privacy**.
+- You can change your answer **at any time** in **Settings → Privacy**, or under
+  **Privacy and data** when the app is locked.
 - Turning analytics off stops usage events and resets the anonymous profile. A random
   installation identifier used by PostHog stays on your device until you delete the
   app.

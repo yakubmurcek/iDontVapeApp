@@ -3,10 +3,11 @@
  *
  * Also the home of the hard entry gate. `usePaywallGate()` is mounted here
  * rather than in `index.tsx` so it runs for EVERY route in the group, and the
- * guard below bounces a locked user off any route that isn't the dashboard.
- * The dashboard is the only screen that renders the lock overlay, so it is the
- * only place a locked user may sit; every other route here is a modal that
- * would otherwise be fully interactive behind the wall.
+ * guard below bounces a locked user off any route that isn't the dashboard or
+ * the privacy screen. The dashboard is the only screen that renders the lock
+ * overlay; the privacy screen holds nothing a subscription pays for. Every
+ * other route here is a modal that would otherwise be fully interactive behind
+ * the wall.
  */
 
 import { Colors, Night } from '@/constants/Colors'
@@ -81,6 +82,7 @@ export default function MainLayout() {
       <Stack.Screen name="logs" />
       <Stack.Screen name="settings" />
       <Stack.Screen name="help" />
+      <Stack.Screen name="privacy" />
       <Stack.Screen
         name="plans"
         options={{ presentation: 'fullScreenModal' }}

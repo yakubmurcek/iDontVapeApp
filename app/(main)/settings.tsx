@@ -4,22 +4,19 @@
  */
 import { CloudPeek } from '@/components/cloud/CloudPeek'
 import { SheetScreen } from '@/components/sheet/SheetScreen'
+import { PrivacyCard, ResetAllData } from '@/components/privacy/PrivacyControls'
 import { Card } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
+import { LinkRow } from '@/components/ui/LinkRow'
+import { SWITCH_TRACK } from '@/components/ui/switchTrack'
 import { Colors, Radius, TABULAR, Rounded } from '@/constants/Colors'
-import {
-  MANAGE_SUBSCRIPTIONS_URL,
-  PRIVACY_POLICY_URL,
-  SUPPORT_EMAIL,
-  TERMS_OF_USE_URL,
-} from '@/constants/links'
+import { MANAGE_SUBSCRIPTIONS_URL, SUPPORT_EMAIL } from '@/constants/links'
 import { useRestorePurchases } from '@/hooks/useRestorePurchases'
 import { RISK_WINDOWS, ONBOARDING_MOTIVATION_MAX_LENGTH } from '@/store/onboardingStore'
 import { usePaywallGateStore } from '@/store/paywallGateStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
-import { resetAppData } from '@/utils/appReset'
 import { formatHourRange, parseAmount } from '@/utils/format'
 import { requestPermissions } from '@/utils/notifications'
 import { syncNotifications } from '@/utils/notificationSync'
@@ -27,7 +24,6 @@ import { localDateKey } from '@/utils/quit'
 import { writeToJakub } from '@/utils/support'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
-import * as WebBrowser from 'expo-web-browser'
 import { Minus, Plus } from 'lucide-react-native'
 import React, { useState } from 'react'
 import {
@@ -52,7 +48,6 @@ import { planPrompt } from '@/utils/plans'
 
 const REMINDER_TIMES = ['18:00', '19:00', '20:00', '21:00', '22:00']
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'CZK', 'PLN']
-const SWITCH_TRACK = { true: Colors.accent, false: 'rgba(255, 255, 255, 0.15)' }
 
 export default function SettingsScreen() {
   const router = useRouter()
@@ -61,8 +56,6 @@ export default function SettingsScreen() {
   const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled)
   const reminderTime = useSettingsStore((s) => s.dailyReminderTime)
   const setReminderTime = useSettingsStore((s) => s.setDailyReminderTime)
-  const analyticsConsent = useSettingsStore((s) => s.analyticsConsent)
-  const setAnalyticsConsent = useSettingsStore((s) => s.setAnalyticsConsent)
   const { restore, restoring } = useRestorePurchases()
   const inFreeDays = usePaywallGateStore((s) => s.unlockedBy === 'freeWindow')
 
@@ -106,33 +99,6 @@ export default function SettingsScreen() {
     track(ANALYTICS_EVENTS.notificationsEnabled, { source: 'settings' })
   }
 
-  const confirmReset = () => {
-    Alert.alert(
-      'Reset all data?',
-      'This permanently clears your start date, check-ins, slips and settings on this device. It cannot be undone. Your subscription is not affected.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Reset',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await resetAppData()
-            } catch {
-              Alert.alert(
-                "Couldn't delete everything",
-                'Some of your data is still on this phone. Try again.',
-              )
-              return
-            }
-            router.replace('/onboarding')
-          },
-        },
-      ],
-    )
-  }
-
-  const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => {})
   const version = Constants.expoConfig?.version ?? '1.0.0'
 
   return (
@@ -339,48 +305,14 @@ export default function SettingsScreen() {
         />
       </Card>
 
-      <Card
-        label="Privacy"
-        style={styles.card}
-      >
-        <View style={styles.switchRow}>
-          <View style={styles.flex}>
-            <Text style={styles.rowTitle}>Anonymous analytics and crash reports</Text>
-            <Text style={styles.hint}>
-              Which screens get used and when the app crashes. Never your notes or your why.
-            </Text>
-          </View>
-          <Switch
-            value={analyticsConsent === 'granted'}
-            onValueChange={(v) => setAnalyticsConsent(v ? 'granted' : 'denied')}
-            trackColor={SWITCH_TRACK}
-            thumbColor="#fff"
-            accessibilityLabel="Anonymous analytics and crash reports"
-          />
-        </View>
-        <LinkRow
-          title="Privacy Policy"
-          onPress={() => open(PRIVACY_POLICY_URL)}
-        />
-        <LinkRow
-          title="Terms of Use"
-          onPress={() => open(TERMS_OF_USE_URL)}
-          last
-        />
-      </Card>
+      <PrivacyCard style={styles.card} />
 
       <Text style={styles.disclaimer}>
         General wellness information, not medical advice. If you have symptoms that worry you, talk
         to a doctor.
       </Text>
 
-      <Pressable
-        onPress={confirmReset}
-        style={styles.reset}
-        accessibilityRole="button"
-      >
-        <Text style={styles.resetText}>Reset all data</Text>
-      </Pressable>
+      <ResetAllData />
 
       <Text style={styles.version}>I Don&apos;t Vape · v{version}</Text>
     </SheetScreen>
@@ -473,22 +405,6 @@ function PlansCard() {
   )
 }
 
-function LinkRow({ title, onPress, last }: { title: string; onPress: () => void; last?: boolean }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.linkRow,
-        !last && styles.rowBorder,
-        pressed && { opacity: 0.6 },
-      ]}
-    >
-      <Text style={styles.linkText}>{title}</Text>
-    </Pressable>
-  )
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   card: { marginTop: 16 },
@@ -538,10 +454,7 @@ const styles = StyleSheet.create({
   hint: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 3 },
   linkRow: { paddingVertical: 14 },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: Colors.border },
-  linkText: { color: Colors.text, fontSize: 16 },
   planSet: { color: Colors.success, fontSize: 15, fontWeight: '700' },
   disclaimer: { color: Colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 20 },
-  reset: { alignSelf: 'flex-start', paddingVertical: 14, marginTop: 8 },
-  resetText: { color: Colors.danger, fontSize: 16, fontWeight: '500' },
   version: { color: Colors.textFaint, fontSize: 12, marginTop: 12 },
 })
