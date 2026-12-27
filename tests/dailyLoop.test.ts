@@ -16,7 +16,7 @@ import {
   commitToTomorrowKey,
   tomorrowKey,
 } from '../utils/dailyLoop'
-import { MS_PER_DAY, computeQuitStats, hasHeadStart, localDateKey } from '../utils/quit'
+import { MS_PER_DAY, computeQuitStats, programDayMisleads, localDateKey } from '../utils/quit'
 
 let n = 0
 function log(
@@ -181,12 +181,14 @@ describe('the label on the Today card', () => {
     expect(todayCardLabel({ kind: 'closed', day: 1 }, true)).toBe('Today · closed')
   })
 
-  it('knows a head start by the local day, not the hours', () => {
+  it('compares stop date and setup by the local day, not the hours', () => {
     const setup = new Date(2026, 11, 2, 0, 30).toISOString()
-    expect(hasHeadStart(new Date(2026, 11, 1, 23, 50).toISOString(), setup)).toBe(true)
-    expect(hasHeadStart(new Date(2026, 11, 2, 0, 5).toISOString(), setup)).toBe(false)
-    expect(hasHeadStart(null, setup)).toBe(false)
-    expect(hasHeadStart('nonsense', setup)).toBe(false)
+    expect(programDayMisleads(new Date(2026, 11, 1, 23, 50).toISOString(), setup)).toBe(true)
+    expect(programDayMisleads(new Date(2026, 11, 2, 0, 5).toISOString(), setup)).toBe(false)
+    // moved the stop date to a later day in Settings
+    expect(programDayMisleads(new Date(2026, 11, 6, 9).toISOString(), setup)).toBe(true)
+    expect(programDayMisleads(null, setup)).toBe(false)
+    expect(programDayMisleads('nonsense', setup)).toBe(false)
   })
 })
 

@@ -44,7 +44,13 @@ import { TIMELINE } from '@/constants/timeline'
 import type { VapingLog } from '@/store/logsStore'
 import type { RiskWindow } from '@/store/onboardingStore'
 import { logDayKey } from '@/utils/checkins'
-import { MS_PER_DAY, MS_PER_HOUR, freeWindowEndsAt, hasHeadStart, localDateKey } from '@/utils/quit'
+import {
+  MS_PER_DAY,
+  MS_PER_HOUR,
+  freeWindowEndsAt,
+  programDayMisleads,
+  localDateKey,
+} from '@/utils/quit'
 
 export type NotificationType =
   | 'stage'
@@ -142,6 +148,8 @@ export interface PlanInput {
   programStartedAt: string | null
   /** When they stopped vaping, as they told the app; can be long before the setup. Unknown = the setup day. */
   quitDate?: string | null
+  /** False when they gave no weekly spend: day 14 has no savings to show. Unknown = true. */
+  hasSpend?: boolean
   /** "HH:MM", local, for the evening close. */
   reminderTime: string
   riskWindow: RiskWindow | null
@@ -311,7 +319,7 @@ export const HEAD_START_THEMES: Readonly<Record<number, DayTheme>> = {
   7: { title: 'Your first week here', body: "Look how far you've come.", screen: 'index' },
   8: {
     title: 'Some days are harder',
-    body: "That's normal. You know what to do.",
+    body: "That's normal. One craving at a time.",
     screen: 'index',
   },
   14: {
@@ -321,8 +329,12 @@ export const HEAD_START_THEMES: Readonly<Record<number, DayTheme>> = {
   },
 }
 
+/** The day whose theme is about the money saved. */
+const SAVINGS_DAY = 14
+
 /** The theme of a programme day and its analytics name; undefined on days without one. */
-function themeFor(dayNo: number, headStart: boolean) {
+function themeFor(dayNo: number, headStart: boolean, hasSpend: boolean) {
+  if (dayNo === SAVINGS_DAY && !hasSpend) return undefined
   const own = headStart ? HEAD_START_THEMES[dayNo] : undefined
   const theme = own ?? DAY_THEMES[dayNo]
   return theme && { ...theme, template: own ? `day.${dayNo}.headStart` : `day.${dayNo}` }
@@ -400,7 +412,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
 
   // Daily: close the day, and the risk-window heads-up, for the horizon.
   const { hour, minute } = parseTimeString(input.reminderTime)
-  const headStart = hasHeadStart(input.quitDate, input.programStartedAt)
+  const headStart = programDayMisleads(input.quitDate, input.programStartedAt)
   const calm = (input.calmStreak ?? 0) >= CALM_STREAK_DAYS
   for (let offset = 0; offset < HORIZON_DAYS; offset++) {
     const dayAt = atLocal(now, offset, 12, 0)
@@ -426,7 +438,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
       if (early) {
         total = RISK_WINDOW_NUDGE_FLOOR_HOUR * 60 + pickForDay(CHECK_IN_OFFSETS_MIN, day, 3)
       }
-      const theme = themeFor(dayNo, headStart)
+      const theme = themeFor(dayNo, headStart, input.hasSpend !== false)
       out.push({
         type: 'riskWindow',
         fireAt: atLocal(now, offset, 0, total),

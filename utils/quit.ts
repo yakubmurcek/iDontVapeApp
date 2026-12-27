@@ -64,17 +64,18 @@ function parseSlip(slip: string | Slip): { ms: number; dayStart: number } | null
 }
 
 /**
- * True when they stopped vaping on an earlier day than the one they set the
- * app up on: programme day numbers ("Day 1") would contradict their own count.
+ * True when their stop date is another day than the one they set the app up on
+ * (stopped long before, or moved the date later in Settings): programme day
+ * numbers ("Day 6", "One week in") would contradict their own count.
  */
-export function hasHeadStart(
+export function programDayMisleads(
   quitDate: string | null | undefined,
   programStartedAt: string | null,
 ): boolean {
   const quit = toMs(quitDate)
   const started = toMs(programStartedAt)
   if (quit === null || started === null) return false
-  return localDateKey(new Date(quit)) < localDateKey(new Date(started))
+  return localDateKey(new Date(quit)) !== localDateKey(new Date(started))
 }
 
 export interface QuitStats {

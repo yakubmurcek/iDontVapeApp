@@ -39,7 +39,7 @@ import {
   MS_PER_HOUR,
   formatMoney,
   freeHoursLeft,
-  hasHeadStart,
+  programDayMisleads,
   slipNote,
   splitDuration,
 } from '@/utils/quit'
@@ -346,7 +346,7 @@ export default function Today() {
                 state={card}
                 logs={logs}
                 now={quit.now}
-                headStart={hasHeadStart(quitDate, startedAt)}
+                headStart={programDayMisleads(quitDate, startedAt)}
                 disabled={isLocked}
                 style={styles.todayCard}
                 onCommit={() => setCheerKey((k) => k + 1)}

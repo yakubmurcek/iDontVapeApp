@@ -237,6 +237,8 @@ export function TodayCard({
 function StepBody({ step }: { step: DailyStep }) {
   const colors = useColors()
   const styles = useStyles(makeStyles)
+  // Read aloud as it is shown: a full title can say "your first day" to someone weeks in.
+  const source = `Source: ${step.sourceName.split(/[(:]/)[0].trim()}`
   return (
     <>
       <Text
@@ -252,7 +254,7 @@ function StepBody({ step }: { step: DailyStep }) {
           void WebBrowser.openBrowserAsync(step.sourceUrl).catch(() => {})
         }}
         accessibilityRole="link"
-        accessibilityLabel={`Source: ${step.sourceName}`}
+        accessibilityLabel={source}
         hitSlop={6}
         style={styles.source}
       >
@@ -264,7 +266,7 @@ function StepBody({ step }: { step: DailyStep }) {
           style={styles.sourceText}
           numberOfLines={1}
         >
-          {`Source: ${step.sourceName.split(/[(:]/)[0].trim()}`}
+          {source}
         </Text>
       </Pressable>
     </>

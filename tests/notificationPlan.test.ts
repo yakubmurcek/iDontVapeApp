@@ -488,6 +488,38 @@ describe('someone who stopped before installing the app', () => {
     expect(ofType(twoWeeks(30, null), 'dayTwo')[0].title).toBe(HEAD_START_THEMES[2].title)
   })
 
+  it('gets no day count after moving the stop date later in Settings either', () => {
+    const quit = new Date(2026, 11, 6, 9)
+    const plan = Array.from({ length: 9 }, (_, d) => new Date(2026, 11, 6 + d, 10)).flatMap((now) =>
+      planNotifications(
+        input({ now, runStart: quit, quitDate: quit.toISOString(), riskWindow: evening }),
+      ).filter((n) => localDateKey(n.fireAt) === localDateKey(now) && n.type !== 'stage'),
+    )
+    expect(text(plan)).toMatch(/Your first week here/)
+    expect(text(plan)).not.toMatch(/one week in|week two|two weeks in|\bday \d/i)
+  })
+
+  it('no savings push without a weekly spend, for anyone', () => {
+    for (const quitDate of [new Date(2026, 10, 1, 9), onboarded]) {
+      const now = new Date(2026, 11, 14, 7)
+      const on14 = (hasSpend: boolean) =>
+        text(
+          planNotifications(
+            input({
+              now,
+              runStart: quitDate,
+              quitDate: quitDate.toISOString(),
+              riskWindow: evening,
+              hasSpend,
+            }),
+          ),
+        )
+      expect(on14(true)).toMatch(/saved/)
+      expect(on14(false)).not.toMatch(/saved/)
+      expect(on14(false)).toMatch(/cravings ahead/)
+    }
+  })
+
   it('changes nothing for someone who stops on the day they install', () => {
     const plan = twoWeeks(0)
     expect(text(plan)).toMatch(/Your first day/)
