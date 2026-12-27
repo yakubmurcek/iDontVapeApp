@@ -8,7 +8,7 @@ import { SourceLink } from '@/components/today/StageCard'
 import { Rounded } from '@/constants/Colors'
 import type { Palette } from '@/constants/Palettes'
 import { useColors, useStyles } from '@/hooks/useColors'
-import { TIMELINE, formatStageTime } from '@/constants/timeline'
+import { TIMELINE, stageLabel } from '@/constants/timeline'
 import { useQuit } from '@/hooks/useQuit'
 import { MS_PER_HOUR } from '@/utils/quit'
 import { Redirect, useLocalSearchParams } from 'expo-router'
@@ -24,12 +24,9 @@ export default function StageSheetScreen() {
   const stage = TIMELINE.find((s) => s.id === id)
   if (!stage) return <Redirect href="/(main)" />
 
-  const reached = stage.hours <= quit.currentRunMs / MS_PER_HOUR
-  const label = reached
-    ? stage.kind === 'body'
-      ? 'Now in your body'
-      : 'Now in your head'
-    : `Coming up at ${formatStageTime(stage.hours)}`
+  const runHours = quit.currentRunMs / MS_PER_HOUR
+  const reached = stage.hours <= runHours
+  const label = stageLabel(stage, runHours)
 
   return (
     <ScrollView

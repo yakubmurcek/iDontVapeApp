@@ -45,6 +45,7 @@ const base = {
   reminderTime: '21:30',
   riskWindow: null as RiskWindow | null,
   onboardedAt: new Date().toISOString(),
+  programStartedAt: new Date().toISOString(),
   until: null as Date | null,
   closedToday: false,
 }
@@ -96,6 +97,7 @@ describe('scheduleAll', () => {
         ...base,
         runStart: start,
         onboardedAt: start.toISOString(),
+        programStartedAt: start.toISOString(),
         riskWindow: evening,
       })
       const [nudge] = ofType('riskWindow')
@@ -119,6 +121,7 @@ describe('scheduleAll', () => {
         ...base,
         runStart: start,
         onboardedAt: start.toISOString(),
+        programStartedAt: start.toISOString(),
         riskWindow: evening,
       }
       await scheduleAll(input)
@@ -143,7 +146,12 @@ describe('scheduleAll', () => {
     try {
       const start = new Date(2026, 11, 1, 14, 0)
       vi.setSystemTime(start)
-      const input = { ...base, runStart: start, onboardedAt: start.toISOString() }
+      const input = {
+        ...base,
+        runStart: start,
+        onboardedAt: start.toISOString(),
+        programStartedAt: start.toISOString(),
+      }
       await scheduleAll(input)
       expect(tracked).toHaveLength(0)
       const first = scheduled()[0]

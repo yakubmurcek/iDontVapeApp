@@ -17,6 +17,11 @@ export interface UserProfileV1 {
   quitDate: string | null
   /** When the app was set up; starts the free window. ISO. */
   onboardedAt: string | null
+  /**
+   * The latest onboarding: day 1 of the daily steps. Unlike `onboardedAt` it
+   * starts over after "Reset all data" or a reinstall. ISO.
+   */
+  programStartedAt: string | null
   weeklySpend: number
   currency: string
   motivation: string
@@ -52,6 +57,7 @@ export function migrateUserProfileV0(raw: unknown): UserProfileV1 {
     // moment, so it is the closest truth: an install from the last 72 hours
     // gets the rest of its free window, an older one goes straight to the wall.
     onboardedAt: v0.quitDate ?? null,
+    programStartedAt: v0.quitDate ?? null,
     weeklySpend,
     currency: 'USD',
     motivation: typeof v0.motivation === 'string' ? v0.motivation.trim() : '',

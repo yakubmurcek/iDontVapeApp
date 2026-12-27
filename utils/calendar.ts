@@ -32,14 +32,22 @@ export function withTimeOf(day: Date, time: Date): Date {
 
 /**
  * The moment of the last vape from the onboarding answer: that calendar day at
- * the current time of day (24 h blocks would land a day off across DST).
+ * the time of day it was answered (24 h blocks would land a day off across
+ * DST). Counted from the answer, not from the end of onboarding, so
+ * "Yesterday" said just before midnight keeps its day. "Just now" is `now`.
  */
 export function lastVapeAt(
-  answer: { lastVapeDaysAgo: number; lastVapeOn: string | null },
+  answer: {
+    lastVapeDaysAgo: number
+    lastVapeOn: string | null
+    lastVapeAnsweredAt?: string | null
+  },
   now: Date,
 ): Date {
+  if (!answer.lastVapeOn && answer.lastVapeDaysAgo === 0) return now
+  const answered = answer.lastVapeAnsweredAt ? new Date(answer.lastVapeAnsweredAt) : now
   const day = answer.lastVapeOn
     ? new Date(answer.lastVapeOn)
-    : daysBefore(now, answer.lastVapeDaysAgo)
-  return withTimeOf(day, now)
+    : daysBefore(answered, answer.lastVapeDaysAgo)
+  return withTimeOf(day, answered)
 }

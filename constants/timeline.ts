@@ -182,13 +182,22 @@ export function nextStage(runHours: number): TimelineStage | undefined {
   return TIMELINE.find((stage) => stage.hours > runHours)
 }
 
-/** "30 min", "3 hours", "2 days", "3 weeks", "1 year". */
+/** "30 min", "3 hours", "2 days", "3 weeks", "1 year". Rounded before the unit is picked: never "60 min" or "1 hours". */
 export function formatStageTime(hours: number): string {
-  if (hours < 1) return `${Math.round(hours * 60)} min`
-  if (hours < 48) return hours === 1 ? '1 hour' : `${Math.round(hours)} hours`
-  const days = hours / 24
-  if (days < 14) return `${Math.round(days)} days`
+  const minutes = Math.max(1, Math.round(hours * 60))
+  if (minutes < 60) return `${minutes} min`
+  const wholeHours = Math.round(hours)
+  if (wholeHours < 48) return wholeHours === 1 ? '1 hour' : `${wholeHours} hours`
+  const days = Math.round(hours / 24)
+  if (days < 14) return `${days} days`
   if (days < 300) return `${Math.round(days / 7)} weeks`
   const years = Math.round(days / 365)
   return years === 1 ? '1 year' : `${years} years`
+}
+
+/** The line over a stage. Only the latest one reached is "now"; older ones say when they came. */
+export function stageLabel(stage: TimelineStage, runHours: number): string {
+  if (stage.hours > runHours) return `Coming up at ${formatStageTime(stage.hours)}`
+  if (currentStage(runHours)?.id !== stage.id) return `Reached at ${formatStageTime(stage.hours)}`
+  return stage.kind === 'body' ? 'Now in your body' : 'Now in your head'
 }

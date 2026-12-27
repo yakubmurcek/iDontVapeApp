@@ -17,6 +17,7 @@ const base = {
   riskWindow: null,
   runStart: new Date('2026-11-20T10:00:00Z'),
   onboardedAt: '2026-11-20T10:00:00Z',
+  programStartedAt: '2026-11-20T10:00:00Z',
   until: null,
   closedToday: false,
 }

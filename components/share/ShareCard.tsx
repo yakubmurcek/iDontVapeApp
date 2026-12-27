@@ -12,19 +12,22 @@ import { CloudFace } from '@/components/cloud/CloudFace'
 import { BRAND } from '@/constants/brand'
 import { NightSky } from '@/components/ui/NightSky'
 import { Colors, Night, Rounded } from '@/constants/Colors'
+import { shareHeadline } from '@/utils/format'
 import React, { forwardRef } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 
 interface ShareCardProps {
-  days: number
+  /** The current run. */
+  runMs: number
   money: string | null
   cravingsBeaten: number
 }
 
 export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
-  { days, money, cravingsBeaten },
+  { runMs, money, cravingsBeaten },
   ref,
 ) {
+  const { kicker, big } = shareHeadline(runMs)
   return (
     <View
       ref={ref}
@@ -34,10 +37,8 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
       <NightSky light="dusk" />
       <Text style={styles.brand}>{BRAND.wordmark}</Text>
       <View style={styles.headline}>
-        <Text style={styles.kicker}>I haven&apos;t vaped in</Text>
-        <Text style={styles.big}>
-          {days} {days === 1 ? 'day' : 'days'}
-        </Text>
+        <Text style={styles.kicker}>{kicker}</Text>
+        <Text style={styles.big}>{big}</Text>
       </View>
       <View style={styles.scene}>
         <Image
@@ -67,7 +68,9 @@ export const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
         ) : null}
         <View style={styles.stat}>
           <Text style={[styles.statValue, { color: Night.pink }]}>{cravingsBeaten}</Text>
-          <Text style={styles.statLabel}>cravings beaten</Text>
+          <Text style={styles.statLabel}>
+            {cravingsBeaten === 1 ? 'craving beaten' : 'cravings beaten'}
+          </Text>
         </View>
       </View>
       <Text style={styles.tagline}>{BRAND.tagline}</Text>

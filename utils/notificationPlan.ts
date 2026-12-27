@@ -81,7 +81,7 @@ export const CALM_STREAK_DAYS = 3
 export const CALM_RISK_EVERY_DAYS = 3
 /** The first days always get the heads-up, calm or not (highest relapse risk). */
 export const ALWAYS_RISK_FIRST_DAYS = 14
-/** The "one free day left" push is kept inside waking hours. */
+/** Milestones, the free window's last day and "Your days still count" stay inside these hours. */
 const QUIET_BEFORE_HOUR = 9
 const QUIET_AFTER_HOUR = 21
 
@@ -132,8 +132,10 @@ export interface PlanInput {
   now: Date
   /** Start of the current run (last slip, else the quit date). null = not onboarded. */
   runStart: Date | null
-  /** When the user finished onboarding (starts the free window and the day count). */
+  /** Start of the free window: the first onboarding this phone ever saw. */
   onboardedAt: string | null
+  /** Start of the day count and the daily themes: the latest onboarding. */
+  programStartedAt: string | null
   /** "HH:MM", local, for the evening close. */
   reminderTime: string
   riskWindow: RiskWindow | null
@@ -302,10 +304,14 @@ export function riskWindowBody(tip: string): string {
   return words(tip).slice(0, RISK_BODY_MAX_WORDS).join(' ')
 }
 
-function dayNumber(onboardedAt: string | null, at: Date): number {
-  if (!onboardedAt) return 1
-  const start = new Date(onboardedAt)
-  if (!Number.isFinite(start.getTime())) return 1
+function validDate(iso: string | null): Date | null {
+  const date = iso ? new Date(iso) : null
+  return date && Number.isFinite(date.getTime()) ? date : null
+}
+
+function dayNumber(startedAt: string | null, at: Date): number {
+  const start = validDate(startedAt)
+  if (!start) return 1
   const a = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 12).getTime()
   const b = new Date(at.getFullYear(), at.getMonth(), at.getDate(), 12).getTime()
   return Math.max(1, Math.round((b - a) / MS_PER_DAY) + 1)
@@ -334,6 +340,17 @@ function intoWakingHours(at: Date): Date {
   return at
 }
 
+/**
+ * A milestone's push, never at night and never before it is true: outside
+ * waking hours it waits for the next morning (moving it earlier would claim
+ * "seven days" too soon).
+ */
+function milestoneTime(at: Date): Date {
+  if (at.getHours() < QUIET_BEFORE_HOUR) return atLocal(at, 0, QUIET_BEFORE_HOUR, 0)
+  if (at.getHours() >= QUIET_AFTER_HOUR) return atLocal(at, 1, QUIET_BEFORE_HOUR, 0)
+  return at
+}
+
 /** Every candidate push before the cap and the `until` cut. */
 function candidates(input: PlanInput): PlannedNotification[] {
   const { now, runStart, riskWindow } = input
@@ -345,7 +362,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
   for (let offset = 0; offset < HORIZON_DAYS; offset++) {
     const dayAt = atLocal(now, offset, 12, 0)
     const day = localDayIndex(dayAt)
-    const dayNo = dayNumber(input.onboardedAt, dayAt)
+    const dayNo = dayNumber(input.programStartedAt, dayAt)
     if (!(offset === 0 && input.closedToday)) {
       const t = day % CHECK_IN_TEMPLATES.length
       const { title, body } = CHECK_IN_TEMPLATES[t](dayNo)
@@ -404,32 +421,29 @@ function candidates(input: PlanInput): PlannedNotification[] {
     data: { type: 'reactivation', screen: 'index' },
   })
 
-  if (input.onboardedAt) {
-    const start = new Date(input.onboardedAt)
-    if (Number.isFinite(start.getTime())) {
-      // The morning after onboarding, for users with no craving time: day 2's
-      // theme. With one, the heads-up carries it, so none here (a closed
-      // evening could otherwise leave room for the same push twice).
-      if (!riskWindow) {
-        out.push({
-          type: 'dayTwo',
-          fireAt: atLocal(start, 1, DAY_TWO_HOUR, DAY_TWO_MINUTE),
-          title: DAY_THEMES[2].title,
-          body: DAY_THEMES[2].body,
-          data: { type: 'dayTwo', screen: 'index' },
-        })
-      }
-      // Hour 48 of the free window, moved into waking hours (F25: no surprise).
-      if (input.until) {
-        out.push({
-          type: 'freeWindowEnding',
-          fireAt: intoWakingHours(new Date(start.getTime() + 48 * MS_PER_HOUR)),
-          title: 'Free days end tomorrow',
-          body: 'Your progress stays saved.',
-          data: { type: 'freeWindowEnding', screen: 'index' },
-        })
-      }
-    }
+  // The morning after onboarding, for users with no craving time: day 2's
+  // theme. With one, the heads-up carries it, so none here (a closed
+  // evening could otherwise leave room for the same push twice).
+  const started = validDate(input.programStartedAt)
+  if (started && !riskWindow) {
+    out.push({
+      type: 'dayTwo',
+      fireAt: atLocal(started, 1, DAY_TWO_HOUR, DAY_TWO_MINUTE),
+      title: DAY_THEMES[2].title,
+      body: DAY_THEMES[2].body,
+      data: { type: 'dayTwo', screen: 'index' },
+    })
+  }
+  // Hour 48 of the free window, moved into waking hours (F25: no surprise).
+  const freeFrom = validDate(input.onboardedAt)
+  if (freeFrom && input.until) {
+    out.push({
+      type: 'freeWindowEnding',
+      fireAt: intoWakingHours(new Date(freeFrom.getTime() + 48 * MS_PER_HOUR)),
+      title: 'Free days end tomorrow',
+      body: 'Your progress stays saved.',
+      data: { type: 'freeWindowEnding', screen: 'index' },
+    })
   }
 
   if (runStart) {
@@ -437,7 +451,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
       if (stage.hours < STAGE_ALERT_MIN_HOURS) continue
       out.push({
         type: 'stage',
-        fireAt: new Date(runStart.getTime() + stage.hours * MS_PER_HOUR),
+        fireAt: milestoneTime(new Date(runStart.getTime() + stage.hours * MS_PER_HOUR)),
         title: stage.push?.title ?? stage.title,
         body: stage.push?.body ?? stage.body,
         data: { type: 'stage', stageId: stage.id, screen: 'progress' },
@@ -446,7 +460,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
     for (const a of ANNIVERSARIES) {
       out.push({
         type: 'anniversary',
-        fireAt: new Date(runStart.getTime() + a.days * MS_PER_DAY),
+        fireAt: milestoneTime(new Date(runStart.getTime() + a.days * MS_PER_DAY)),
         title: a.title,
         body: a.body,
         data: { type: 'anniversary', days: a.days, screen: 'index' },
@@ -458,8 +472,8 @@ function candidates(input: PlanInput): PlannedNotification[] {
 }
 
 /** Slot priority of `n`; the heads-up leads in the first programme days. */
-function rank(n: PlannedNotification, onboardedAt: string | null): number {
-  if (n.type === 'riskWindow' && dayNumber(onboardedAt, n.fireAt) <= ALWAYS_RISK_FIRST_DAYS) {
+function rank(n: PlannedNotification, startedAt: string | null): number {
+  if (n.type === 'riskWindow' && dayNumber(startedAt, n.fireAt) <= ALWAYS_RISK_FIRST_DAYS) {
     return EARLY_RISK_PRIORITY
   }
   return PRIORITY[n.type]
@@ -502,7 +516,7 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
   }
   const kept: PlannedNotification[] = []
   const byRank = (a: PlannedNotification, b: PlannedNotification) =>
-    rank(a, input.onboardedAt) - rank(b, input.onboardedAt) ||
+    rank(a, input.programStartedAt) - rank(b, input.programStartedAt) ||
     a.fireAt.getTime() - b.fireAt.getTime()
   for (const [key, day] of byDay) {
     day.sort(byRank)

@@ -60,6 +60,7 @@ const EMPTY_PROFILE: UserProfileV1 = {
   hasCompletedOnboarding: false,
   quitDate: null,
   onboardedAt: null,
+  programStartedAt: null,
   weeklySpend: 0,
   currency: 'USD',
   motivation: '',
@@ -106,6 +107,8 @@ export const useUserStore = create<UserState>()(
           hasCompletedOnboarding: true,
           quitDate: lastVape.toISOString(),
           onboardedAt,
+          // The daily steps do start over: day 1 is this onboarding.
+          programStartedAt: now.toISOString(),
           weeklySpend: Math.max(0, result.weeklySpend),
           currency: result.currency,
           motivation: result.motivation.trim(),
@@ -180,12 +183,19 @@ export const useUserStore = create<UserState>()(
       // trigger or tactic could be renamed later, so keep only valid pairs.
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<UserState>
-        return { ...current, ...p, plans: sanitizePlans(p.plans) }
+        return {
+          ...current,
+          ...p,
+          // Added later too; until then the one start served both purposes.
+          programStartedAt: p.programStartedAt ?? p.onboardedAt ?? null,
+          plans: sanitizePlans(p.plans),
+        }
       },
       partialize: (state) => ({
         hasCompletedOnboarding: state.hasCompletedOnboarding,
         quitDate: state.quitDate,
         onboardedAt: state.onboardedAt,
+        programStartedAt: state.programStartedAt,
         weeklySpend: state.weeklySpend,
         currency: state.currency,
         motivation: state.motivation,

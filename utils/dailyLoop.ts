@@ -56,11 +56,11 @@ export function commitToTomorrowKey(now: Date): string {
  * evening that just ended (the same rule as above). Never a day before the user
  * started with the app.
  */
-export function checkInDay(now: Date, onboardedAt: string | null): Date {
+export function checkInDay(now: Date, startedAt: string | null): Date {
   const today = daysBefore(now, 0)
   if (now.getHours() >= NIGHT_ENDS_HOUR) return today
   const yesterday = daysBefore(now, 1)
-  const start = onboardedAt ? localDateKey(new Date(onboardedAt)) : ''
+  const start = startedAt ? localDateKey(new Date(startedAt)) : ''
   return localDateKey(yesterday) < start ? today : yesterday
 }
 
@@ -72,7 +72,8 @@ export type TodayCardState =
 /**
  * What the Today card shows:
  * - `commit`: nothing done today yet ("Today, I don't vape. I'm in").
- * - `step`: committed, day still open: today's step and "Close the day".
+ * - `step`: committed, day still open: today's step and "Close the day". In
+ *   the small hours the evening before, while it is still open, comes first.
  * - `closed`: today's check-in exists ("Day closed. See you tomorrow"). In the
  *   small hours that is the check-in for the evening that just ended (checkInDay).
  * Closing without committing still closes the day: the evening act counts.
@@ -80,13 +81,25 @@ export type TodayCardState =
 export function todayCardState(input: {
   logs: VapingLog[]
   now: Date
-  onboardedAt: string | null
+  startedAt: string | null
 }): TodayCardState {
   const { logs, now } = input
-  const day = dayIndexSince(input.onboardedAt, now)
-  const closing = checkInDay(now, input.onboardedAt)
+  const day = dayIndexSince(input.startedAt, now)
+  const closing = checkInDay(now, input.startedAt)
   if (checkInForDay(logs, closing)) {
-    return { kind: 'closed', day: dayIndexSince(input.onboardedAt, closing) }
+    return { kind: 'closed', day: dayIndexSince(input.startedAt, closing) }
+  }
+  // Past midnight an evening they committed to can still be closed, until the
+  // night is over: keep showing that day, or its "Close the day" is gone.
+  const lateCommit = commitForDay(logs, localDateKey(closing))
+  if (lateCommit) {
+    const closingDay = dayIndexSince(input.startedAt, closing)
+    return {
+      kind: 'step',
+      day: closingDay,
+      step: closingDay === null ? undefined : stepForDay(closingDay),
+      plan: lateCommit.tactic,
+    }
   }
   const step = day === null ? undefined : stepForDay(day)
   const commit = commitForDay(logs, localDateKey(now))
