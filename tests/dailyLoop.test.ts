@@ -42,32 +42,32 @@ describe('todayCardState', () => {
   const now = new Date(2026, 11, 3, 10, 0)
 
   it('asks to commit when nothing happened today', () => {
-    const state = todayCardState({ logs: [], now, onboardedAt: onboarded.toISOString() })
+    const state = todayCardState({ logs: [], now, startedAt: onboarded.toISOString() })
     expect(state).toMatchObject({ kind: 'commit', day: 3 })
     expect(state.kind === 'commit' && state.step?.id).toBe(STEPS[2].id)
   })
 
   it("shows today's step and the plan after committing", () => {
     const logs = [log('commit', now, { day: localDateKey(now), tactic: 'A walk' })]
-    const state = todayCardState({ logs, now, onboardedAt: onboarded.toISOString() })
+    const state = todayCardState({ logs, now, startedAt: onboarded.toISOString() })
     expect(state).toMatchObject({ kind: 'step', day: 3, plan: 'A walk' })
   })
 
   it('honours a commitment made the night before ("Commit to tomorrow")', () => {
     const lastNight = new Date(2026, 11, 2, 22, 0)
     const logs = [log('commit', lastNight, { day: tomorrowKey(lastNight) })]
-    expect(todayCardState({ logs, now, onboardedAt: onboarded.toISOString() }).kind).toBe('step')
+    expect(todayCardState({ logs, now, startedAt: onboarded.toISOString() }).kind).toBe('step')
   })
 
   it('ignores yesterday’s commitment', () => {
     const yesterday = new Date(2026, 11, 2, 9, 0)
     const logs = [log('commit', yesterday, { day: localDateKey(yesterday) })]
-    expect(todayCardState({ logs, now, onboardedAt: onboarded.toISOString() }).kind).toBe('commit')
+    expect(todayCardState({ logs, now, startedAt: onboarded.toISOString() }).kind).toBe('commit')
   })
 
   it('is closed once today has a check-in, committed or not', () => {
     const logs = [log('checkIn', now, { cravings: 1, mood: 3 })]
-    expect(todayCardState({ logs, now, onboardedAt: onboarded.toISOString() }).kind).toBe('closed')
+    expect(todayCardState({ logs, now, startedAt: onboarded.toISOString() }).kind).toBe('closed')
   })
 
   it('stays closed after a check-in past midnight, until the night is over', () => {
@@ -77,22 +77,22 @@ describe('todayCardState', () => {
       log('commit', night, { day: localDateKey(night) }),
       log('checkIn', night, { day: localDateKey(checkInDay(night, start)) }),
     ]
-    expect(todayCardState({ logs, now: night, onboardedAt: start })).toEqual({
+    expect(todayCardState({ logs, now: night, startedAt: start })).toEqual({
       kind: 'closed',
       day: 3,
     })
     const morning = new Date(2026, 11, 4, 8, 0)
-    expect(todayCardState({ logs, now: morning, onboardedAt: start }).kind).toBe('step')
+    expect(todayCardState({ logs, now: morning, startedAt: start }).kind).toBe('step')
   })
 
   it('a slip today does not close or reset the day', () => {
     const logs = [log('relapse', now), log('commit', now, { day: localDateKey(now) })]
-    expect(todayCardState({ logs, now, onboardedAt: onboarded.toISOString() }).kind).toBe('step')
+    expect(todayCardState({ logs, now, startedAt: onboarded.toISOString() }).kind).toBe('step')
   })
 
   it('has no step after the seven written days', () => {
     const day9 = new Date(2026, 11, 9, 10, 0)
-    const state = todayCardState({ logs: [], now: day9, onboardedAt: onboarded.toISOString() })
+    const state = todayCardState({ logs: [], now: day9, startedAt: onboarded.toISOString() })
     expect(state.kind === 'commit' && state.step).toBeUndefined()
   })
 })

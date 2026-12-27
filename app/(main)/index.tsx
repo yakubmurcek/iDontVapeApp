@@ -76,6 +76,7 @@ export default function Today() {
   const quit = useQuit()
   const logs = useLogsStore((s) => s.logs)
   const onboardedAt = useUserStore((s) => s.onboardedAt)
+  const startedAt = useUserStore((s) => s.programStartedAt)
   const quitDate = useUserStore((s) => s.quitDate)
   const isLocked = usePaywallGateStore((s) => s.isLocked)
   const unlockedBy = usePaywallGateStore((s) => s.unlockedBy)
@@ -111,7 +112,7 @@ export default function Today() {
   const shownSaved = useCountUp(quit.saved, 1100)
   const freeLeft = unlockedBy === 'freeWindow' ? freeHoursLeft(onboardedAt, quit.now) : 0
 
-  const card = todayCardState({ logs, now: quit.now, onboardedAt })
+  const card = todayCardState({ logs, now: quit.now, startedAt })
 
   // The cloud's stage follows the highest total ever reached: a slip never
   // makes it regress.

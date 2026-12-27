@@ -36,6 +36,178 @@ const profile = () => ({
   plans: {},
 })
 
+describe('starting again after "Reset all data"', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    return () => vi.useRealTimers()
+  })
+
+  it('is day 1 with its step, but the free window does not restart', () => {
+    const first = dec(1, 9)
+    vi.setSystemTime(first)
+    useUserStore.getState().completeOnboarding(profile())
+    vi.setSystemTime(dec(20, 9))
+    useUserStore.getState().clearData()
+    useLogsStore.getState().clearLogs()
+    useSettingsStore.getState().resetSettings()
+    useUserStore.getState().completeOnboarding(profile())
+
+    const { onboardedAt, programStartedAt } = useUserStore.getState()
+    expect(onboardedAt).toBe(first.toISOString())
+    const card = todayCardState({ logs: [], now: new Date(), startedAt: programStartedAt })
+    expect(card).toMatchObject({ kind: 'commit', day: 1, step: expect.anything() })
+    const plan = planNotifications({
+      now: new Date(),
+      runStart: new Date(),
+      onboardedAt,
+      programStartedAt,
+      reminderTime: '20:00',
+      riskWindow: null,
+      until: null,
+      closedToday: false,
+    })
+    expect(plan.find((n) => n.type === 'dayTwo')?.fireAt.getDate()).toBe(21)
+  })
+
+  it('moving the free window start leaves the day count alone', () => {
+    vi.setSystemTime(dec(20, 9))
+    useUserStore.getState().completeOnboarding(profile())
+    useUserStore.getState().setOnboardedAt(dec(1).toISOString())
+    expect(useUserStore.getState().programStartedAt).toBe(dec(20, 9).toISOString())
+  })
+
+  it('a profile saved before the split keeps its day count', () => {
+    const merge = useUserStore.persist.getOptions().merge!
+    const old = { onboardedAt: dec(3).toISOString() }
+    expect(merge(old, useUserStore.getInitialState()).programStartedAt).toBe(old.onboardedAt)
+  })
+})
+
+describe('milestone pushes', () => {
+  const milestones = (runStart: Date) =>
+    planNotifications({
+      now: new Date(runStart.getTime() + 60_000),
+      runStart,
+      onboardedAt: runStart.toISOString(),
+      programStartedAt: runStart.toISOString(),
+      reminderTime: '20:00',
+      riskWindow: null,
+      until: null,
+      closedToday: false,
+    }).filter((n) => n.type === 'stage' || n.type === 'anniversary')
+
+  it.each([dec(6, 2, 15), dec(6, 22, 30)])('never fire at night (run from %s)', (start) => {
+    const out = milestones(start)
+    expect(out.length).toBeGreaterThan(3)
+    for (const n of out) {
+      expect(n.fireAt.getHours()).toBeGreaterThanOrEqual(9)
+      expect(n.fireAt.getHours()).toBeLessThan(21)
+    }
+  })
+
+  it('never claim a milestone before it is reached', () => {
+    const start = dec(6, 22, 30)
+    for (const n of milestones(start)) {
+      const hours =
+        n.type === 'anniversary'
+          ? Number(n.data.days) * 24
+          : TIMELINE.find((s) => s.id === n.data.stageId)!.hours
+      expect(n.fireAt.getTime()).toBeGreaterThanOrEqual(start.getTime() + hours * MS_PER_HOUR)
+    }
+  })
+})
+
+describe('the first week with a craving time', () => {
+  /** Opens the app every morning and closes each day at 19:54, before the reminder. */
+  function received(start: Date, days: number, closes: boolean) {
+    const got: { at: Date; type: string }[] = []
+    let pending: { fireAt: Date; type: string }[] = []
+    const open = (now: Date, closedToday: boolean) => {
+      for (const n of pending) if (n.fireAt <= now) got.push({ at: n.fireAt, type: n.type })
+      pending = planNotifications({
+        now,
+        runStart: start,
+        onboardedAt: start.toISOString(),
+        programStartedAt: start.toISOString(),
+        reminderTime: '20:00',
+        riskWindow: { start: 18, end: 22, label: 'Evening' },
+        until: null,
+        closedToday,
+        sentAt: got,
+      })
+    }
+    open(start, false)
+    for (let d = start.getDate() + 1; d <= start.getDate() + days; d++) {
+      open(dec(d, 8), false)
+      open(dec(d, 9, 30), false)
+      if (closes) open(dec(d, 19, 54), true)
+    }
+    return got
+  }
+
+  it.each([
+    [dec(6, 22, 30), true],
+    [dec(6, 22, 30), false],
+    [dec(6, 15), true],
+    [dec(6, 15), false],
+  ])('still brings "One week" and that day\'s heads-up (start %s, closes %s)', (start, closes) => {
+    const got = received(start, 12, closes)
+    const week = got.filter((n) => n.type === 'anniversary')
+    expect(week).toHaveLength(1)
+    const sameDay = got.filter((n) => localDateKey(n.at) === localDateKey(week[0].at))
+    expect(sameDay.map((n) => n.type).sort()).toEqual(['anniversary', 'riskWindow'])
+  })
+
+  it('does not send two pushes in the same minute a week after a slip', () => {
+    const slip = dec(6, 2, 15)
+    const plan = planNotifications({
+      now: slip,
+      runStart: slip,
+      onboardedAt: dec(1).toISOString(),
+      programStartedAt: dec(1).toISOString(),
+      reminderTime: '20:00',
+      riskWindow: null,
+      until: null,
+      closedToday: false,
+    })
+    const week = plan.filter((n) => localDateKey(n.fireAt) === '2026-12-13')
+    expect(week.map((n) => [n.type, n.fireAt.getHours()])).toEqual([
+      ['anniversary', 9],
+      ['reactivation', 10],
+    ])
+  })
+})
+
+describe('Today after midnight', () => {
+  const startedAt = dec(1).toISOString()
+  const evening = {
+    id: 'a',
+    timestamp: dec(5, 8).toISOString(),
+    entryType: 'commit' as const,
+    day: localDateKey(dec(5)),
+  }
+
+  it('still offers to close the evening they committed to, until 4:00', () => {
+    const at = (now: Date) => todayCardState({ logs: [evening], now, startedAt })
+    expect(at(dec(5, 23, 50))).toMatchObject({ kind: 'step', day: 5 })
+    expect(at(dec(6, 0, 10))).toEqual(at(dec(5, 23, 50)))
+    expect(at(dec(6, 4, 0))).toMatchObject({ kind: 'commit', day: 6 })
+  })
+
+  it('shows the plan picked after midnight', () => {
+    const picked = { ...evening, id: 'b', day: localDateKey(dec(6)), tactic: 'A walk' as const }
+    const card = todayCardState({ logs: [picked, evening], now: dec(6, 0, 32), startedAt })
+    expect(card).toMatchObject({ kind: 'step', day: 5, plan: 'A walk' })
+  })
+
+  it('without a commitment the evening before, asks about the new day', () => {
+    expect(todayCardState({ logs: [], now: dec(6, 0, 10), startedAt })).toMatchObject({
+      kind: 'commit',
+      day: 6,
+    })
+  })
+})
+
 describe('share picture headline', () => {
   it('never says zero and gets the plural right', () => {
     expect(shareHeadline(10 * 60_000)).toEqual({ kicker: 'My vape-free run', big: 'starts now' })
