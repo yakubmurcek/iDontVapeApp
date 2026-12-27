@@ -22,9 +22,9 @@ import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { captureAndShare } from '@/utils/shareCard'
 import { cravingSeries, cravingTrend, lastWorkingTactic, topTrigger } from '@/utils/checkins'
-import { parseAmount } from '@/utils/format'
+import { parseAmount, totalRestLine } from '@/utils/format'
 import { deviceLocale } from '@/utils/locale'
-import { MS_PER_DAY, MS_PER_HOUR, formatMoney } from '@/utils/quit'
+import { MS_PER_DAY, MS_PER_HOUR, formatMoney, slipNote } from '@/utils/quit'
 import { useRouter } from 'expo-router'
 import { Check, ChevronRight, Info, Pencil } from 'lucide-react-native'
 import React, { useMemo, useRef, useState } from 'react'
@@ -41,7 +41,7 @@ import {
 import Animated, { FadeInDown } from 'react-native-reanimated'
 
 const TOTAL_EXPLAINED =
-  'Total counts all the time since your start date, minus a day for each day with a slip.'
+  'Total counts your time since your start date. A slip never lowers it: it rests for up to a day, then grows again.'
 
 /** One part at a time: the screen used to be five screens long. */
 const TABS = [
@@ -116,13 +116,23 @@ export default function Progress() {
   const goalPercent = Math.floor(goalProgress * 100)
   const daysToGoal =
     moneyGoal && quit.weeklySpend > 0 && quit.saved < moneyGoal.amount
-      ? Math.ceil((moneyGoal.amount - quit.saved) / (quit.weeklySpend / 7))
+      ? Math.ceil(
+          (moneyGoal.amount - quit.saved) / (quit.weeklySpend / 7) +
+            quit.totalRestsForMs / MS_PER_DAY,
+        )
       : null
 
   const label = (ms: number) => Object.values(days(ms)).join(' ')
   const sameRun =
     label(quit.currentRunMs) === label(quit.longestRunMs) &&
     label(quit.longestRunMs) === label(quit.totalVapeFreeMs)
+  // Said softly while it is fresh: the total itself no longer shows a slip.
+  const afterSlip = [
+    slipNote(quit.slipDays > 0 ? quit.runStart : null, quit.now),
+    totalRestLine(quit.totalRestsForMs),
+  ]
+    .filter(Boolean)
+    .join(' ')
   const noPatterns = beaten === 0 && !top && !worked && quit.slipDays === 0
 
   const toggleTotal = () => {
@@ -191,6 +201,9 @@ export default function Progress() {
           cravingsBeaten={beaten}
         />
       </View>
+      {afterSlip ? (
+        <Text style={[styles.muted, styles.center, styles.afterSlip]}>{afterSlip}</Text>
+      ) : null}
       {explainTotal ? <Text style={[styles.fine, styles.center]}>{TOTAL_EXPLAINED}</Text> : null}
 
       <Tabs
@@ -549,6 +562,7 @@ const makeStyles = (colors: Palette) =>
       textAlign: 'center',
     },
     tileUnit: { fontSize: 14, fontWeight: '700' },
+    afterSlip: { marginTop: 12 },
     fine: { color: colors.textFaint, fontSize: 13, lineHeight: 18, marginTop: 8 },
     card: { marginTop: 12 },
     muted: { color: colors.textMuted, fontSize: 15, lineHeight: 21 },

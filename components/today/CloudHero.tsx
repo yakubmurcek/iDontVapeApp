@@ -27,8 +27,8 @@
  * Off screen (another screen or a sheet on top, or `active` false) its loops and face timers rest.
  * With Reduce Motion the cloud stays still (stars still land, haptics stay).
  *
- * The stage picture is keyed to the highest TOTAL vape-free days ever
- * reached (`stageIndex`, utils/dailyLoop.ts `cloudStageIndex`), never the
+ * The stage picture is keyed to the TOTAL vape-free days, which never go
+ * down (`stageIndex`, utils/dailyLoop.ts `cloudStageIndex`), never the
  * current run, so a slip never makes the cloud regress (F10). Every stage
  * uses the interim art cut from the owner's reference until his five stage
  * renders (day 1 → day 90) arrive; then they go into `STAGE_ART`, split into

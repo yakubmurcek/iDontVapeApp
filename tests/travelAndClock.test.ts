@@ -11,12 +11,13 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   },
 }))
 
-const { stampCheckInDays, useLogsStore } = await import('../store/logsStore')
+const { stampCheckInDays, stampSlipDayStarts, useLogsStore } = await import('../store/logsStore')
 const { useUserStore } = await import('../store/userStore')
 const { checkInForDay, checkInStreak } = await import('../utils/checkins')
 const { checkInDay, dayIndexSince, starCounts } = await import('../utils/dailyLoop')
 const { calmStreak } = await import('../utils/notificationPlan')
-const { localDateKey, shiftCalendarDays } = await import('../utils/quit')
+const { computeQuitStats, localDateKey, nowIncluding, shiftCalendarDays, slipNote } =
+  await import('../utils/quit')
 
 const realTz = process.env.TZ
 function at(tz: string, iso: string): Date {
@@ -140,5 +141,68 @@ describe('moving the start date by a day', () => {
     expect(localDateKey(shiftCalendarDays(start, 1))).toBe('2027-01-01')
     expect(localDateKey(shiftCalendarDays(new Date(2027, 0, 1, 9), -1))).toBe('2026-12-31')
     expect(dayIndexSince(start.toISOString(), new Date(2027, 0, 1, 0, 5))).toBe(2)
+  })
+})
+
+describe('flying after a slip', () => {
+  const quitDate = '2026-11-01T08:00:00Z'
+  const total = (tz: string) => {
+    const now = at(tz, '2026-11-25T12:00:00Z')
+    const slipDates = useLogsStore
+      .getState()
+      .logs.filter((l) => l.entryType === 'relapse')
+      .map((l) => ({ at: l.timestamp, dayStart: l.dayStart }))
+    return computeQuitStats({ quitDate, slipDates, now })
+  }
+
+  it('keeps the total and the slip days the same in every time zone', () => {
+    for (const day of ['05', '10', '15']) {
+      at('Europe/Prague', `2026-11-${day}T09:00:00Z`)
+      useLogsStore.getState().addLog('relapse')
+    }
+    const home = total('Europe/Prague')
+    // 10:00 in Prague: ten hours of each of the three days do not count.
+    expect(home.totalVapeFreeMs).toBe((24 * 24 + 4 - 30) * 3_600_000)
+    expect(total('Asia/Tokyo')).toEqual(home)
+    expect(total('America/New_York')).toEqual(home)
+  })
+
+  it('stamps older slips once and leaves everything else alone', () => {
+    at('Europe/Prague', '2026-11-25T12:00:00Z')
+    const slip = { id: 's', timestamp: '2026-11-10T09:00:00.000Z', entryType: 'relapse' as const }
+    const craving = { ...slip, id: 'c', entryType: 'cravingResisted' as const }
+    const stamped = stampSlipDayStarts([slip, craving])
+    expect(stamped).toEqual([{ ...slip, dayStart: '2026-11-09T23:00:00.000Z' }, craving])
+    at('Asia/Tokyo', '2026-11-26T12:00:00Z')
+    expect(stampSlipDayStarts(stamped)).toEqual(stamped)
+  })
+
+  it('ignores a stored midnight that cannot belong to the slip', () => {
+    const now = at('Europe/Prague', '2026-11-25T12:00:00Z')
+    const slip = '2026-11-10T09:00:00.000Z'
+    const good = computeQuitStats({ quitDate, slipDates: [slip], now })
+    for (const dayStart of ['nonsense', '2026-11-01T00:00:00Z', '2026-11-11T00:00:00Z']) {
+      expect(computeQuitStats({ quitDate, slipDates: [{ at: slip, dayStart }], now })).toEqual(good)
+    }
+  })
+})
+
+describe('a slip saved between two ticks of the screen clock', () => {
+  it('counts at once', () => {
+    const tick = at('Europe/Prague', '2026-11-10T09:00:00Z')
+    const slip = '2026-11-10T09:00:03.000Z'
+    const now = nowIncluding(tick, [slip])
+    const stats = computeQuitStats({
+      quitDate: '2026-11-01T08:00:00Z',
+      slipDates: [slip],
+      now,
+    })
+    expect(stats).toMatchObject({ slipDays: 1, currentRunMs: 0 })
+    expect(slipNote(new Date(slip), now)).toBe('You slipped today. It happens.')
+  })
+
+  it('leaves the clock alone for older events and for another clock', () => {
+    const tick = new Date('2026-11-10T09:00:00Z')
+    expect(nowIncluding(tick, [null, '2026-11-09T09:00:00Z', '2026-11-12T09:00:00Z'])).toBe(tick)
   })
 })

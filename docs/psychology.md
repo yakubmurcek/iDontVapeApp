@@ -19,7 +19,8 @@ and the per-paper notes in `ai-brain/knowledge/reference/research/quit-identity/
 
 - A slip is an event, not who they are: "A slip, not a switch. You're still someone who doesn't vape."
 - Name what they already did ("12 vape-free days. You know how to do this."): across repeated lapses, a drop in confidence predicted the next lapse; guilt's effect was mixed (Kirchner, Shiffman & Wileyto 2012, EMA, n=203 smokers).
-- End with a next step, an if-then plan for the trigger that set it off. Totals never wipe.
+- End with a next step, an if-then plan for the trigger that set it off. Totals never go down, money saved included: they rest for up to a day, then grow again (owner's call, 2026-12-27).
+- The slip is still said, softly: "You slipped today. It happens." on Today and Progress, that day and the next.
 - Kind, non-shaming tone: supported, cheap, not a cure on its own (Biber & Ellis 2017 review).
 
 ## Techniques with the best evidence an app can deliver
