@@ -117,6 +117,67 @@ describe('milestone pushes', () => {
   })
 })
 
+describe('the first week with a craving time', () => {
+  /** Opens the app every morning and closes each day at 19:54, before the reminder. */
+  function received(start: Date, days: number, closes: boolean) {
+    const got: { at: Date; type: string }[] = []
+    let pending: { fireAt: Date; type: string }[] = []
+    const open = (now: Date, closedToday: boolean) => {
+      for (const n of pending) if (n.fireAt <= now) got.push({ at: n.fireAt, type: n.type })
+      pending = planNotifications({
+        now,
+        runStart: start,
+        onboardedAt: start.toISOString(),
+        programStartedAt: start.toISOString(),
+        reminderTime: '20:00',
+        riskWindow: { start: 18, end: 22, label: 'Evening' },
+        until: null,
+        closedToday,
+        sentAt: got,
+      })
+    }
+    open(start, false)
+    for (let d = start.getDate() + 1; d <= start.getDate() + days; d++) {
+      open(dec(d, 8), false)
+      open(dec(d, 9, 30), false)
+      if (closes) open(dec(d, 19, 54), true)
+    }
+    return got
+  }
+
+  it.each([
+    [dec(6, 22, 30), true],
+    [dec(6, 22, 30), false],
+    [dec(6, 15), true],
+    [dec(6, 15), false],
+  ])('still brings "One week" and that day\'s heads-up (start %s, closes %s)', (start, closes) => {
+    const got = received(start, 12, closes)
+    const week = got.filter((n) => n.type === 'anniversary')
+    expect(week).toHaveLength(1)
+    const sameDay = got.filter((n) => localDateKey(n.at) === localDateKey(week[0].at))
+    expect(sameDay.map((n) => n.type).sort()).toEqual(['anniversary', 'riskWindow'])
+  })
+
+  it('does not send two pushes in the same minute a week after a slip', () => {
+    const slip = dec(6, 2, 15)
+    const plan = planNotifications({
+      now: slip,
+      runStart: slip,
+      onboardedAt: dec(1).toISOString(),
+      programStartedAt: dec(1).toISOString(),
+      reminderTime: '20:00',
+      riskWindow: null,
+      until: null,
+      closedToday: false,
+    })
+    const week = plan.filter((n) => localDateKey(n.fireAt) === '2026-12-13')
+    expect(week.map((n) => [n.type, n.fireAt.getHours()])).toEqual([
+      ['anniversary', 9],
+      ['reactivation', 10],
+    ])
+  })
+})
+
 describe('Today after midnight', () => {
   const startedAt = dec(1).toISOString()
   const evening = {
@@ -133,6 +194,12 @@ describe('Today after midnight', () => {
     expect(at(dec(6, 4, 0))).toMatchObject({ kind: 'commit', day: 6 })
   })
 
+  it('shows the plan picked after midnight', () => {
+    const picked = { ...evening, id: 'b', day: localDateKey(dec(6)), tactic: 'A walk' as const }
+    const card = todayCardState({ logs: [picked, evening], now: dec(6, 0, 32), startedAt })
+    expect(card).toMatchObject({ kind: 'step', day: 5, plan: 'A walk' })
+  })
+
   it('without a commitment the evening before, asks about the new day', () => {
     expect(todayCardState({ logs: [], now: dec(6, 0, 10), startedAt })).toMatchObject({
       kind: 'commit',
@@ -143,7 +210,7 @@ describe('Today after midnight', () => {
 
 describe('share picture headline', () => {
   it('never says zero and gets the plural right', () => {
-    expect(shareHeadline(10 * 60_000)).toEqual({ kicker: 'I quit vaping', big: 'today' })
+    expect(shareHeadline(10 * 60_000)).toEqual({ kicker: 'My vape-free run', big: 'starts now' })
     expect(shareHeadline(MS_PER_HOUR).big).toBe('1 hour')
     expect(shareHeadline(5.9 * MS_PER_HOUR).big).toBe('5 hours')
     expect(shareHeadline(MS_PER_DAY).big).toBe('1 day')

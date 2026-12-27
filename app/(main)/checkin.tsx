@@ -209,7 +209,7 @@ export default function CheckIn() {
           <AskCloud />
           <Text style={styles.askTitle}>Want a nudge to close the day?</Text>
           <Text style={styles.askText}>
-            One reminder around {formatTime(reminderTime)} each evening, a heads-up before your
+            One reminder around {formatTime(reminderTime)} each evening, a heads-up around your
             usual craving time, and a note when you reach a new stage. Never more than two a day.
             Change it any time in Settings.
           </Text>

@@ -47,7 +47,7 @@ function isThousandsGrouped(parts: string[]): boolean {
 
 /** The share picture's two lines: days, hours on day one, never "0 days". */
 export function shareHeadline(runMs: number): { kicker: string; big: string } {
-  if (!(runMs >= MS_PER_HOUR)) return { kicker: 'I quit vaping', big: 'today' }
+  if (!(runMs >= MS_PER_HOUR)) return { kicker: 'My vape-free run', big: 'starts now' }
   const inDays = runMs >= MS_PER_DAY
   const n = Math.floor(runMs / (inDays ? MS_PER_DAY : MS_PER_HOUR))
   return {

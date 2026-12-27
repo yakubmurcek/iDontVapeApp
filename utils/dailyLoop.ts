@@ -98,7 +98,8 @@ export function todayCardState(input: {
       kind: 'step',
       day: closingDay,
       step: closingDay === null ? undefined : stepForDay(closingDay),
-      plan: lateCommit.tactic,
+      // A plan picked after midnight (a slip, then "Commit to tomorrow") is newer.
+      plan: commitForDay(logs, localDateKey(now))?.tactic ?? lateCommit.tactic,
     }
   }
   const step = day === null ? undefined : stepForDay(day)

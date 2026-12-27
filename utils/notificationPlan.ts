@@ -16,7 +16,9 @@
  *   close) and a moment slot (everything else). Each slot keeps its highest
  *   priority push (see `PRIORITY`); in the first `ALWAYS_RISK_FIRST_DAYS`
  *   programme days the craving heads-up leads the moment slot, because those
- *   are the days most people relapse (Garvey 1992: 62% by day 14). A slot
+ *   are the days most people relapse (Garvey 1992: 62% by day 14). With the
+ *   heads-up there, "One week" takes that day's evening slot from the close,
+ *   or nobody with a craving time would ever get it. A slot
  *   left empty can go to the other slot's runner-up.
  * - `until`: nothing fires at or after it. Set to the end of the 72 hour free
  *   window for anyone without an active subscription, so no reminder ever
@@ -104,6 +106,8 @@ export const PRIORITY: Record<NotificationType, number> = {
 }
 /** The heads-up's priority on programme days 1 to ALWAYS_RISK_FIRST_DAYS: ahead of the whole moment slot. */
 const EARLY_RISK_PRIORITY = -1
+/** An anniversary in the evening slot (first days only): after the free-window notice, before the rest. */
+const EARLY_ANNIVERSARY_PRIORITY = 0.5
 const EVENING_SLOT: ReadonlySet<NotificationType> = new Set([
   'freeWindowEnding',
   'inactivity',
@@ -468,15 +472,38 @@ function candidates(input: PlanInput): PlannedNotification[] {
     }
   }
 
+  // After a slip "Your days still count" and "One week" land on the same
+  // minute a week later: the milestone first, the other an hour after it.
+  const still = out.find((n) => n.type === 'reactivation')
+  const clash = out.some(
+    (n) =>
+      (n.type === 'anniversary' || n.type === 'stage') &&
+      still &&
+      Math.abs(n.fireAt.getTime() - still.fireAt.getTime()) < 60_000,
+  )
+  if (still && clash) still.fireAt = new Date(still.fireAt.getTime() + MS_PER_HOUR)
+
   return out
 }
 
 /** Slot priority of `n`; the heads-up leads in the first programme days. */
-function rank(n: PlannedNotification, startedAt: string | null): number {
-  if (n.type === 'riskWindow' && dayNumber(startedAt, n.fireAt) <= ALWAYS_RISK_FIRST_DAYS) {
-    return EARLY_RISK_PRIORITY
+function rank(n: PlannedNotification, input: PlanInput): number {
+  if (riskLeads(input, n.fireAt)) {
+    if (n.type === 'riskWindow') return EARLY_RISK_PRIORITY
+    if (n.type === 'anniversary') return EARLY_ANNIVERSARY_PRIORITY
   }
   return PRIORITY[n.type]
+}
+
+/** True on the first programme days of someone with a craving time: the heads-up owns the moment slot. */
+function riskLeads(input: PlanInput, at: Date): boolean {
+  return (
+    input.riskWindow !== null && dayNumber(input.programStartedAt, at) <= ALWAYS_RISK_FIRST_DAYS
+  )
+}
+
+function inEveningSlot(input: PlanInput, type: NotificationType, at: Date): boolean {
+  return EVENING_SLOT.has(type) || (type === 'anniversary' && riskLeads(input, at))
 }
 
 /**
@@ -509,21 +536,24 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
     const day = sentPerDay.get(key) ?? { total: 0, evening: false, moment: false }
     day.total++
     if (type !== undefined && type in PRIORITY) {
-      if (EVENING_SLOT.has(type as NotificationType)) day.evening = true
+      if (inEveningSlot(input, type as NotificationType, at)) day.evening = true
       else day.moment = true
     }
     sentPerDay.set(key, day)
   }
   const kept: PlannedNotification[] = []
   const byRank = (a: PlannedNotification, b: PlannedNotification) =>
-    rank(a, input.programStartedAt) - rank(b, input.programStartedAt) ||
-    a.fireAt.getTime() - b.fireAt.getTime()
+    rank(a, input) - rank(b, input) || a.fireAt.getTime() - b.fireAt.getTime()
   for (const [key, day] of byDay) {
     day.sort(byRank)
     const sent = sentPerDay.get(key) ?? { total: 0, evening: false, moment: false }
     // A slot already used by a push sent today is not filled again first.
-    const evening = sent.evening ? undefined : day.find((n) => EVENING_SLOT.has(n.type))
-    const moment = sent.moment ? undefined : day.find((n) => !EVENING_SLOT.has(n.type))
+    const evening = sent.evening
+      ? undefined
+      : day.find((n) => inEveningSlot(input, n.type, n.fireAt))
+    const moment = sent.moment
+      ? undefined
+      : day.find((n) => !inEveningSlot(input, n.type, n.fireAt))
     // Slot winners first (evening, then moment), then runners-up in rank order.
     const winners = [evening, moment].filter((n): n is PlannedNotification => !!n)
     const order = [...winners, ...day.filter((n) => !winners.includes(n))]
