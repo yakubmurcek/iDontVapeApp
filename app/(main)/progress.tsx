@@ -172,10 +172,12 @@ export default function Progress() {
             <Tile
               {...days(quit.currentRunMs)}
               label="current run"
+              color={colors.text}
             />
             <Tile
               {...days(quit.longestRunMs)}
               label="longest run"
+              color={colors.text}
             />
             <Tile
               {...days(quit.totalVapeFreeMs)}
@@ -483,7 +485,8 @@ function Tile({
   label: string
   /** The full wording for VoiceOver. */
   spoken?: string
-  color?: string
+  /** Required: left out, `{ color: undefined }` wipes the style's own colour and iOS draws black on the night sky. */
+  color: string
   expanded?: boolean
   /** Shows how the number is counted. */
   onPress?: () => void
