@@ -263,6 +263,17 @@ export function starField(counts: StarCounts): StarSpec[] {
   return stars
 }
 
+/**
+ * The small label on top of the Today card. Someone who stopped before they
+ * installed the app gets no "Day 1" under their own "30 days".
+ */
+export function todayCardLabel(state: TodayCardState, headStart: boolean): string {
+  const day = state.day && !headStart ? `Day ${state.day}` : null
+  if (state.kind === 'closed') return `${day ?? 'Today'} · closed`
+  if (state.kind === 'step' && state.step) return day ? `${day} · today's step` : "Today's step"
+  return day ?? 'Today'
+}
+
 // ---------------------------------------------------------------------------
 // Cloud stage art
 // ---------------------------------------------------------------------------

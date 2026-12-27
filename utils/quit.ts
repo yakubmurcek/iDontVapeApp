@@ -63,6 +63,21 @@ function parseSlip(slip: string | Slip): { ms: number; dayStart: number } | null
   return { ms, dayStart: usable ? stored : localDayStart(new Date(ms)).getTime() }
 }
 
+/**
+ * True when their stop date is another day than the one they set the app up on
+ * (stopped long before, or moved the date later in Settings): programme day
+ * numbers ("Day 6", "One week in") would contradict their own count.
+ */
+export function programDayMisleads(
+  quitDate: string | null | undefined,
+  programStartedAt: string | null,
+): boolean {
+  const quit = toMs(quitDate)
+  const started = toMs(programStartedAt)
+  if (quit === null || started === null) return false
+  return localDateKey(new Date(quit)) !== localDateKey(new Date(started))
+}
+
 export interface QuitStats {
   /** Time since the current run started (last slip or quit date). */
   currentRunMs: number

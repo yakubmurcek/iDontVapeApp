@@ -44,7 +44,13 @@ import { TIMELINE } from '@/constants/timeline'
 import type { VapingLog } from '@/store/logsStore'
 import type { RiskWindow } from '@/store/onboardingStore'
 import { logDayKey } from '@/utils/checkins'
-import { MS_PER_DAY, MS_PER_HOUR, freeWindowEndsAt, localDateKey } from '@/utils/quit'
+import {
+  MS_PER_DAY,
+  MS_PER_HOUR,
+  freeWindowEndsAt,
+  programDayMisleads,
+  localDateKey,
+} from '@/utils/quit'
 
 export type NotificationType =
   | 'stage'
@@ -140,6 +146,10 @@ export interface PlanInput {
   onboardedAt: string | null
   /** Start of the day count and the daily themes: the latest onboarding. */
   programStartedAt: string | null
+  /** When they stopped vaping, as they told the app; can be long before the setup. Unknown = the setup day. */
+  quitDate?: string | null
+  /** False when they gave no weekly spend: day 14 has no savings to show. Unknown = true. */
+  hasSpend?: boolean
   /** "HH:MM", local, for the evening close. */
   reminderTime: string
   riskWindow: RiskWindow | null
@@ -239,9 +249,16 @@ function checkInMinute(hour: number, minute: number, day: number): number {
 export const PUSH_TITLE_MAX = 26
 export const PUSH_BODY_MAX = 43
 
-const CHECK_IN_TEMPLATES: readonly ((day: number) => { title: string; body: string })[] = [
+/** `day` is the programme day; null when it would clash with their time without a vape. */
+const CHECK_IN_TEMPLATES: readonly ((day: number | null) => {
+  title: string
+  body: string
+})[] = [
   () => ({ title: 'Close the day', body: 'Vape-free today? Add your star.' }),
-  (day) => ({ title: `Day ${day} is almost done`, body: 'One tap to check in.' }),
+  (day) => ({
+    title: `${day ? `Day ${day}` : 'Today'} is almost done`,
+    body: 'One tap to check in.',
+  }),
   () => ({ title: 'How did today go?', body: 'Check in, whatever happened today.' }),
   () => ({ title: 'Your star for today', body: 'Check in to add it.' }),
   () => ({ title: 'Before you wind down', body: 'Check in and see your progress.' }),
@@ -288,6 +305,39 @@ export const DAY_THEMES: Readonly<Record<number, DayTheme>> = {
   12: { title: 'Vapes around you', body: 'Ask friends not to offer you one.', screen: 'index' },
   // 8 kept a visible number.
   14: { title: 'Two weeks in', body: "See how much money you've saved.", screen: 'progress' },
+}
+
+/**
+ * The same days for someone who stopped before they installed the app: no
+ * "first day" or "one week in" to a person who is a month in. Same advice,
+ * no count of their time without a vape. Days not listed fit everyone.
+ * (Jakub, 2026-12-27: "tailor them so they make sense".)
+ */
+export const HEAD_START_THEMES: Readonly<Record<number, DayTheme>> = {
+  1: { title: 'Be ready for cravings', body: 'Pick one thing to do when one hits.', screen: 'sos' },
+  2: { title: 'Any old vapes left?', body: DAY_THEMES[2].body, screen: 'index' },
+  7: { title: 'Your first week here', body: "Look how far you've come.", screen: 'index' },
+  8: {
+    title: 'Some days are harder',
+    body: "That's normal. One craving at a time.",
+    screen: 'index',
+  },
+  14: {
+    title: 'Look what you saved',
+    body: "Money you didn't spend on vaping.",
+    screen: 'progress',
+  },
+}
+
+/** The day whose theme is about the money saved. */
+const SAVINGS_DAY = 14
+
+/** The theme of a programme day and its analytics name; undefined on days without one. */
+function themeFor(dayNo: number, headStart: boolean, hasSpend: boolean) {
+  if (dayNo === SAVINGS_DAY && !hasSpend) return undefined
+  const own = headStart ? HEAD_START_THEMES[dayNo] : undefined
+  const theme = own ?? DAY_THEMES[dayNo]
+  return theme && { ...theme, template: own ? `day.${dayNo}.headStart` : `day.${dayNo}` }
 }
 
 /** A question, so it stays true when the window has already begun (Morning). */
@@ -362,6 +412,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
 
   // Daily: close the day, and the risk-window heads-up, for the horizon.
   const { hour, minute } = parseTimeString(input.reminderTime)
+  const headStart = programDayMisleads(input.quitDate, input.programStartedAt)
   const calm = (input.calmStreak ?? 0) >= CALM_STREAK_DAYS
   for (let offset = 0; offset < HORIZON_DAYS; offset++) {
     const dayAt = atLocal(now, offset, 12, 0)
@@ -369,7 +420,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
     const dayNo = dayNumber(input.programStartedAt, dayAt)
     if (!(offset === 0 && input.closedToday)) {
       const t = day % CHECK_IN_TEMPLATES.length
-      const { title, body } = CHECK_IN_TEMPLATES[t](dayNo)
+      const { title, body } = CHECK_IN_TEMPLATES[t](headStart ? null : dayNo)
       out.push({
         type: 'checkInReminder',
         fireAt: atLocal(now, offset, hour, checkInMinute(hour, minute, day)),
@@ -387,7 +438,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
       if (early) {
         total = RISK_WINDOW_NUDGE_FLOOR_HOUR * 60 + pickForDay(CHECK_IN_OFFSETS_MIN, day, 3)
       }
-      const theme = DAY_THEMES[dayNo]
+      const theme = themeFor(dayNo, headStart, input.hasSpend !== false)
       out.push({
         type: 'riskWindow',
         fireAt: atLocal(now, offset, 0, total),
@@ -397,7 +448,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
           type: 'riskWindow',
           screen: theme ? theme.screen : 'sos',
           windowLabel: riskWindow.label,
-          template: theme ? `day.${dayNo}` : 'risk.0',
+          template: theme ? theme.template : 'risk.0',
         },
       })
     }
@@ -430,11 +481,12 @@ function candidates(input: PlanInput): PlannedNotification[] {
   // evening could otherwise leave room for the same push twice).
   const started = validDate(input.programStartedAt)
   if (started && !riskWindow) {
+    const theme = headStart ? HEAD_START_THEMES[2] : DAY_THEMES[2]
     out.push({
       type: 'dayTwo',
       fireAt: atLocal(started, 1, DAY_TWO_HOUR, DAY_TWO_MINUTE),
-      title: DAY_THEMES[2].title,
-      body: DAY_THEMES[2].body,
+      title: theme.title,
+      body: theme.body,
       data: { type: 'dayTwo', screen: 'index' },
     })
   }

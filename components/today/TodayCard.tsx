@@ -25,7 +25,7 @@ import { stepForDay, type DailyStep } from '@/constants/steps'
 import { useLogsStore, type VapingLog, TACTIC_ACTION } from '@/store/logsStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { checkInsThisWeek } from '@/utils/checkins'
-import type { TodayCardState } from '@/utils/dailyLoop'
+import { todayCardLabel, type TodayCardState } from '@/utils/dailyLoop'
 import { localDateKey } from '@/utils/quit'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
@@ -39,6 +39,8 @@ interface TodayCardProps {
   state: TodayCardState
   logs: VapingLog[]
   now: Date
+  /** They stopped before installing: no programme day number. */
+  headStart: boolean
   /** The paywall gate is locked: every control is off. */
   disabled: boolean
   style?: StyleProp<ViewStyle>
@@ -46,12 +48,20 @@ interface TodayCardProps {
   onCommit?: () => void
 }
 
-export function TodayCard({ state, logs, now, disabled, style, onCommit }: TodayCardProps) {
+export function TodayCard({
+  state,
+  logs,
+  now,
+  headStart,
+  disabled,
+  style,
+  onCommit,
+}: TodayCardProps) {
   const colors = useColors()
   const styles = useStyles(makeStyles)
   const router = useRouter()
   const saveCommit = useLogsStore((s) => s.saveCommit)
-  const dayLabel = state.day ? `Day ${state.day}` : 'Today'
+  const label = todayCardLabel(state, headStart)
   // The closed state looks ahead to tomorrow's step; the next timeline stage
   // already sits on the stage card below, so it is not repeated here.
   const tomorrow = state.day ? stepForDay(state.day + 1) : undefined
@@ -79,7 +89,7 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
       >
         {state.kind === 'commit' ? (
           <>
-            <Text style={styles.label}>{dayLabel}</Text>
+            <Text style={styles.label}>{label}</Text>
             <Text
               style={styles.title}
               accessibilityRole="header"
@@ -135,9 +145,7 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
                   strokeWidth={3.2}
                 />
               </Gem>
-              <Text style={styles.label}>
-                {state.step ? `${dayLabel} · today's step` : dayLabel}
-              </Text>
+              <Text style={styles.label}>{label}</Text>
             </View>
             {state.step ? (
               <StepBody step={state.step} />
@@ -205,7 +213,7 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
                   strokeWidth={3.2}
                 />
               </Gem>
-              <Text style={styles.label}>{dayLabel} · closed</Text>
+              <Text style={styles.label}>{label}</Text>
             </View>
             <Text style={styles.title}>Day closed. See you tomorrow.</Text>
             {tomorrowLine ? <Text style={styles.text}>{tomorrowLine}</Text> : null}
@@ -229,6 +237,8 @@ export function TodayCard({ state, logs, now, disabled, style, onCommit }: Today
 function StepBody({ step }: { step: DailyStep }) {
   const colors = useColors()
   const styles = useStyles(makeStyles)
+  // Read aloud as it is shown: a full title can say "your first day" to someone weeks in.
+  const source = `Source: ${step.sourceName.split(/[(:]/)[0].trim()}`
   return (
     <>
       <Text
@@ -244,7 +254,7 @@ function StepBody({ step }: { step: DailyStep }) {
           void WebBrowser.openBrowserAsync(step.sourceUrl).catch(() => {})
         }}
         accessibilityRole="link"
-        accessibilityLabel={`Source: ${step.sourceName}`}
+        accessibilityLabel={source}
         hitSlop={6}
         style={styles.source}
       >
@@ -256,7 +266,7 @@ function StepBody({ step }: { step: DailyStep }) {
           style={styles.sourceText}
           numberOfLines={1}
         >
-          {`Source: ${step.sourceName.split(/[(:]/)[0].trim()}`}
+          {source}
         </Text>
       </Pressable>
     </>
