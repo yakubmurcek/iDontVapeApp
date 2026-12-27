@@ -35,6 +35,7 @@ import {
   tacticChip,
   useLogsStore,
 } from '@/store/logsStore'
+import { totalRestLine } from '@/utils/format'
 import { planPrompt } from '@/utils/plans'
 import { useSosStore } from '@/store/sosStore'
 import { useUserStore } from '@/store/userStore'
@@ -73,14 +74,14 @@ export default function Slip() {
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => void (closeTimer.current && clearTimeout(closeTimer.current)), [])
 
-  // What the totals will be once this slip is saved: the part of today before
-  // the slip stops counting, so show the after numbers, not the current ones.
+  // The totals once this slip is saved: they stay, then rest for a while.
   const after = computeQuitStats({
     quitDate,
     slipDates: [...quit.slipDates, quit.now.toISOString()],
     now: quit.now,
   })
   const totalDays = Math.floor(after.totalVapeFreeMs / MS_PER_DAY)
+  const rest = totalRestLine(after.totalRestsForMs)
   const savedAfter = moneySaved(quit.weeklySpend, after.totalVapeFreeMs)
   const options = [
     ...CRAVING_TRIGGERS.filter((t) => userTriggers.includes(t.id)),
@@ -255,6 +256,7 @@ export default function Slip() {
           <Text style={styles.boxSub}>back to day 1</Text>
         </View>
       </View>
+      {rest ? <Text style={styles.hint}>{rest}</Text> : null}
 
       <Text style={styles.q}>What set it off?</Text>
       <OrbStrip label="What set it off?">

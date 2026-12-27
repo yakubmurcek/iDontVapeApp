@@ -11,8 +11,10 @@ import {
   freeHoursLeft,
   isInFreeWindow,
   moneySaved,
+  slipNote,
   splitDuration,
 } from '../utils/quit'
+import { totalRestLine } from '../utils/format'
 
 const quit = new Date(2026, 10, 1, 10, 0, 0) // 1 Nov 2026 10:00 local
 const at = (days: number, hours = 0) =>
@@ -27,7 +29,7 @@ describe('computeQuitStats', () => {
     expect(s.slipDays).toBe(0)
   })
 
-  it('restarts only the current run on a slip; total loses that day up to the slip', () => {
+  it('restarts only the current run on a slip; that day up to the slip never counts', () => {
     const slip = at(5).toISOString() // 6 Nov 10:00, so 10 h of that day are lost
     const s = computeQuitStats({ quitDate: quit.toISOString(), slipDates: [slip], now: at(7) })
     expect(s.currentRunMs).toBe(2 * MS_PER_DAY)
@@ -50,8 +52,10 @@ describe('computeQuitStats', () => {
       now: new Date(h(121)),
     })
     expect(one.totalVapeFreeMs).toBe(120 * MS_PER_HOUR)
-    // Second slip at 09:00 on day 6: loses midnight to 09:00 only.
-    expect(one.totalVapeFreeMs - two.totalVapeFreeMs).toBe(9 * MS_PER_HOUR)
+    // Second slip at 09:00 on day 6, an hour ago: midnight to 09:00 does not
+    // count, so the total rests at its value at the slip for 8 more hours.
+    expect(two.totalVapeFreeMs).toBe(119 * MS_PER_HOUR)
+    expect(two.totalRestsForMs).toBe(8 * MS_PER_HOUR)
     expect(two.totalVapeFreeMs).toBeGreaterThanOrEqual(two.currentRunMs)
   })
 
@@ -92,6 +96,37 @@ describe('computeQuitStats', () => {
     expect(s.longestRunMs).toBe(6 * MS_PER_DAY)
   })
 
+  it('never goes down: not at a slip, not after several, and money neither', () => {
+    const slips = [at(0, 3), at(4, 12), at(5, 9), at(5, 13), at(9, 13.9)]
+    let last = -1
+    for (let m = 0; m <= 14 * 24 * 60; m += 7) {
+      const now = new Date(quit.getTime() + m * 60_000)
+      const s = computeQuitStats({
+        quitDate: quit.toISOString(),
+        slipDates: slips.filter((d) => d <= now).map((d) => d.toISOString()),
+        now,
+      })
+      expect(s.totalVapeFreeMs).toBeGreaterThanOrEqual(last)
+      expect(s.totalVapeFreeMs).toBeGreaterThanOrEqual(s.longestRunMs)
+      expect(s.totalVapeFreeMs).toBeLessThanOrEqual(m * 60_000)
+      last = s.totalVapeFreeMs
+    }
+  })
+
+  it('is the same the moment before and after a slip, then rests, then grows', () => {
+    const slip = at(5) // 10:00, so 10 h of that day do not count
+    const stats = (now: Date, slipDates: string[]) =>
+      computeQuitStats({ quitDate: quit.toISOString(), slipDates, now })
+    const before = stats(slip, [])
+    const after = stats(slip, [slip.toISOString()])
+    expect(after.totalVapeFreeMs).toBe(before.totalVapeFreeMs)
+    expect(after.totalRestsForMs).toBe(10 * MS_PER_HOUR)
+    expect(stats(at(5, 9), [slip.toISOString()]).totalVapeFreeMs).toBe(before.totalVapeFreeMs)
+    const later = stats(at(5, 11), [slip.toISOString()])
+    expect(later.totalVapeFreeMs).toBe(before.totalVapeFreeMs + MS_PER_HOUR)
+    expect(later.totalRestsForMs).toBe(0)
+  })
+
   it('never goes negative and handles a missing or future quit date', () => {
     expect(computeQuitStats({ quitDate: null, slipDates: [] }).totalVapeFreeMs).toBe(0)
     expect(
@@ -104,6 +139,22 @@ describe('computeQuitStats', () => {
     })
     // The hour before the slip is lost; the 4 h since it count.
     expect(s.totalVapeFreeMs).toBe(4 * MS_PER_HOUR)
+  })
+})
+
+describe('the soft word after a slip', () => {
+  it('says it that day and the next, then stops', () => {
+    const slip = new Date(2026, 10, 6, 23, 30)
+    expect(slipNote(slip, new Date(2026, 10, 6, 23, 45))).toBe('You slipped today. It happens.')
+    expect(slipNote(slip, new Date(2026, 10, 7, 22, 0))).toBe('You slipped yesterday. It happens.')
+    expect(slipNote(slip, new Date(2026, 10, 8, 0, 1))).toBeNull()
+    expect(slipNote(null, slip)).toBeNull()
+  })
+
+  it('says when the total grows again, only while it rests', () => {
+    expect(totalRestLine(0)).toBeNull()
+    expect(totalRestLine(20 * 60_000)).toMatch(/within the hour/)
+    expect(totalRestLine(9.2 * MS_PER_HOUR)).toMatch(/about 10 hours/)
   })
 })
 
