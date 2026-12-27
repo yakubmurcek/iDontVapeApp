@@ -98,6 +98,7 @@ export function applyDevSeed(seed: DevSeed): void {
       hasCompletedOnboarding: true,
       quitDate: iso,
       onboardedAt: iso,
+      programStartedAt: iso,
       weeklySpend: 35,
       currency: 'USD',
       motivation: 'For my little sister. And my lungs on the stairs.',

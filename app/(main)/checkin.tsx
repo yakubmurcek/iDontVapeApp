@@ -105,9 +105,9 @@ export default function CheckIn() {
   const styles = useStyles(makeStyles)
   const router = useRouter()
   const saveCheckIn = useLogsStore((s) => s.saveCheckIn)
-  const onboardedAt = useUserStore((s) => s.onboardedAt)
+  const startedAt = useUserStore((s) => s.programStartedAt)
   // Fixed when the sheet opens, so midnight cannot change which day is being closed.
-  const [day] = useState(() => checkInDay(new Date(), onboardedAt))
+  const [day] = useState(() => checkInDay(new Date(), startedAt))
   const existing = useLogsStore((s) => checkInForDay(s.logs, day))
   const [cravings, setCravings] = useState<CravingBucket | null>(existing?.cravings ?? null)
   const [mood, setMood] = useState<Mood | null>(existing?.mood ?? null)
@@ -145,7 +145,7 @@ export default function CheckIn() {
     // Only that a check-in happened: the answers stay on the device (privacy policy, section 1).
     track(ANALYTICS_EVENTS.checkInLogged, { edited: Boolean(existing) })
     if (!existing) {
-      track(ANALYTICS_EVENTS.dayClosed, { day: dayIndexSince(onboardedAt, day) })
+      track(ANALYTICS_EVENTS.dayClosed, { day: dayIndexSince(startedAt, day) })
     }
     // Tonight's "close the day" reminder is no longer needed.
     void syncNotifications()
@@ -209,7 +209,7 @@ export default function CheckIn() {
           <AskCloud />
           <Text style={styles.askTitle}>Want a nudge to close the day?</Text>
           <Text style={styles.askText}>
-            One reminder around {formatTime(reminderTime)} each evening, a heads-up before your
+            One reminder around {formatTime(reminderTime)} each evening, a heads-up around your
             usual craving time, and a note when you reach a new stage. Never more than two a day.
             Change it any time in Settings.
           </Text>
