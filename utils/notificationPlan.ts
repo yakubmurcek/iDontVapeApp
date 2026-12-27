@@ -44,7 +44,7 @@ import { TIMELINE } from '@/constants/timeline'
 import type { VapingLog } from '@/store/logsStore'
 import type { RiskWindow } from '@/store/onboardingStore'
 import { logDayKey } from '@/utils/checkins'
-import { MS_PER_DAY, MS_PER_HOUR, freeWindowEndsAt, localDateKey } from '@/utils/quit'
+import { MS_PER_DAY, MS_PER_HOUR, freeWindowEndsAt, hasHeadStart, localDateKey } from '@/utils/quit'
 
 export type NotificationType =
   | 'stage'
@@ -328,13 +328,6 @@ function themeFor(dayNo: number, headStart: boolean) {
   return theme && { ...theme, template: own ? `day.${dayNo}.headStart` : `day.${dayNo}` }
 }
 
-/** True when they stopped on an earlier day than the one they set the app up on. */
-function hasHeadStart(input: PlanInput): boolean {
-  const quit = validDate(input.quitDate ?? null)
-  const started = validDate(input.programStartedAt)
-  return !!quit && !!started && localDayIndex(quit) < localDayIndex(started)
-}
-
 /** A question, so it stays true when the window has already begun (Morning). */
 export function riskTitle(label: string): string {
   return `${label} cravings ahead?`
@@ -407,7 +400,7 @@ function candidates(input: PlanInput): PlannedNotification[] {
 
   // Daily: close the day, and the risk-window heads-up, for the horizon.
   const { hour, minute } = parseTimeString(input.reminderTime)
-  const headStart = hasHeadStart(input)
+  const headStart = hasHeadStart(input.quitDate, input.programStartedAt)
   const calm = (input.calmStreak ?? 0) >= CALM_STREAK_DAYS
   for (let offset = 0; offset < HORIZON_DAYS; offset++) {
     const dayAt = atLocal(now, offset, 12, 0)

@@ -39,6 +39,7 @@ import {
   MS_PER_HOUR,
   formatMoney,
   freeHoursLeft,
+  hasHeadStart,
   slipNote,
   splitDuration,
 } from '@/utils/quit'
@@ -77,6 +78,7 @@ export default function Today() {
   const logs = useLogsStore((s) => s.logs)
   const onboardedAt = useUserStore((s) => s.onboardedAt)
   const startedAt = useUserStore((s) => s.programStartedAt)
+  const quitDate = useUserStore((s) => s.quitDate)
   const isLocked = usePaywallGateStore((s) => s.isLocked)
   const unlockedBy = usePaywallGateStore((s) => s.unlockedBy)
   /** The wall covers Today completely; the blurred lock does not. */
@@ -344,6 +346,7 @@ export default function Today() {
                 state={card}
                 logs={logs}
                 now={quit.now}
+                headStart={hasHeadStart(quitDate, startedAt)}
                 disabled={isLocked}
                 style={styles.todayCard}
                 onCommit={() => setCheerKey((k) => k + 1)}

@@ -10,12 +10,13 @@ import {
   dayIndexSince,
   starCounts,
   starField,
+  todayCardLabel,
   todayCardState,
   checkInDay,
   commitToTomorrowKey,
   tomorrowKey,
 } from '../utils/dailyLoop'
-import { MS_PER_DAY, computeQuitStats, localDateKey } from '../utils/quit'
+import { MS_PER_DAY, computeQuitStats, hasHeadStart, localDateKey } from '../utils/quit'
 
 let n = 0
 function log(
@@ -156,6 +157,36 @@ describe('stars', () => {
     expect(near(13, 7)).toEqual(['d11', 'd12', 'c6'])
     expect(near(500, 500)).toEqual(['d18', 'd19', 'c19'])
     expect(starField({ closedDays: 13, cravingsBeaten: 7 })).toHaveLength(20)
+  })
+})
+
+describe('the label on the Today card', () => {
+  const step = STEPS[0]
+  it('counts programme days for someone who stopped when they installed', () => {
+    expect(todayCardLabel({ kind: 'commit', day: 1, step }, false)).toBe('Day 1')
+    expect(todayCardLabel({ kind: 'step', day: 1, step, plan: undefined }, false)).toBe(
+      "Day 1 · today's step",
+    )
+    expect(todayCardLabel({ kind: 'closed', day: 1 }, false)).toBe('Day 1 · closed')
+  })
+
+  it('says today, without a number, for someone who stopped earlier', () => {
+    expect(todayCardLabel({ kind: 'commit', day: 1, step }, true)).toBe('Today')
+    expect(todayCardLabel({ kind: 'step', day: 1, step, plan: undefined }, true)).toBe(
+      "Today's step",
+    )
+    expect(todayCardLabel({ kind: 'step', day: 9, step: undefined, plan: undefined }, true)).toBe(
+      'Today',
+    )
+    expect(todayCardLabel({ kind: 'closed', day: 1 }, true)).toBe('Today · closed')
+  })
+
+  it('knows a head start by the local day, not the hours', () => {
+    const setup = new Date(2026, 11, 2, 0, 30).toISOString()
+    expect(hasHeadStart(new Date(2026, 11, 1, 23, 50).toISOString(), setup)).toBe(true)
+    expect(hasHeadStart(new Date(2026, 11, 2, 0, 5).toISOString(), setup)).toBe(false)
+    expect(hasHeadStart(null, setup)).toBe(false)
+    expect(hasHeadStart('nonsense', setup)).toBe(false)
   })
 })
 
