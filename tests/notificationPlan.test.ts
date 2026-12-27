@@ -17,6 +17,7 @@ import {
   pushDeadline,
   riskWindowBody,
   DAY_THEMES,
+  HEAD_START_THEMES,
   PUSH_TITLE_MAX,
   PUSH_BODY_MAX,
 } from '../utils/notificationPlan'
@@ -34,6 +35,7 @@ function input(overrides: Partial<PlanInput> = {}): PlanInput {
     runStart: onboarded,
     onboardedAt: onboarded.toISOString(),
     programStartedAt: onboarded.toISOString(),
+    quitDate: onboarded.toISOString(),
     reminderTime: '20:00',
     riskWindow: evening,
     until: null,
@@ -455,6 +457,52 @@ describe('approved 14-day wording', () => {
   it('sends day 2’s theme in the morning to users with no craving time', () => {
     const [dayTwo] = ofType(planNotifications(input({ riskWindow: null })), 'dayTwo')
     expect(dayTwo.title).toBe(DAY_THEMES[2].title)
+  })
+})
+
+describe('someone who stopped before installing the app', () => {
+  const twoWeeks = (stoppedDaysAgo: number, riskWindow: RiskWindow | null = evening) => {
+    const quit = new Date(2026, 11, 1 - stoppedDaysAgo, 9)
+    return Array.from({ length: 14 }, (_, d) => new Date(2026, 11, 1 + d, 7)).flatMap((now) =>
+      planNotifications(
+        input({ now, runStart: quit, quitDate: quit.toISOString(), riskWindow }),
+      ).filter((n) => localDateKey(n.fireAt) === localDateKey(now)),
+    )
+  }
+  const text = (plan: ReturnType<typeof twoWeeks>) =>
+    plan.map((n) => `${n.title} ${n.body}`).join('\n')
+
+  it.each([1, 30])('gets no beginner day count (%i days ahead)', (ahead) => {
+    for (const w of [evening, null]) {
+      // Stage pushes count from the real stop date, so their day is right.
+      const plan = twoWeeks(ahead, w).filter((n) => n.type !== 'stage')
+      expect(text(plan)).not.toMatch(/your first day|one week in|week two|two weeks in|\bday \d/i)
+    }
+  })
+
+  it('still gets a push for every theme, in the tailored words', () => {
+    const titles = twoWeeks(30).map((n) => n.title)
+    for (const day of Object.keys(DAY_THEMES).map(Number)) {
+      expect(titles).toContain((HEAD_START_THEMES[day] ?? DAY_THEMES[day]).title)
+    }
+    expect(ofType(twoWeeks(30, null), 'dayTwo')[0].title).toBe(HEAD_START_THEMES[2].title)
+  })
+
+  it('changes nothing for someone who stops on the day they install', () => {
+    const plan = twoWeeks(0)
+    expect(text(plan)).toMatch(/Your first day/)
+    expect(text(plan)).toMatch(/Two weeks in/)
+    for (const day of Object.keys(HEAD_START_THEMES).map(Number)) {
+      expect(plan.map((n) => n.title)).not.toContain(HEAD_START_THEMES[day].title)
+    }
+  })
+
+  it('keeps the tailored pushes as short as the approved ones', () => {
+    for (const t of Object.values(HEAD_START_THEMES)) {
+      expect(t.title.length).toBeLessThanOrEqual(PUSH_TITLE_MAX)
+      expect(t.body.length).toBeLessThanOrEqual(PUSH_BODY_MAX)
+      expect(`${t.title} ${t.body}`.split(/\s+/).length).toBeLessThanOrEqual(12)
+    }
   })
 })
 
