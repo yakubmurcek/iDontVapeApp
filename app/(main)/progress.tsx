@@ -186,7 +186,7 @@ export default function Progress() {
       >
         <ShareCard
           ref={shareRef}
-          days={Math.floor(quit.currentRunMs / MS_PER_DAY)}
+          runMs={quit.currentRunMs}
           money={quit.weeklySpend > 0 ? formatMoney(quit.saved, quit.currency, locale) : null}
           cravingsBeaten={beaten}
         />
@@ -213,10 +213,10 @@ export default function Progress() {
                 {trend ? (
                   <Text style={styles.trend}>
                     {trend === 'down'
-                      ? 'Fewer cravings than a week ago.'
+                      ? 'Fewer cravings than before.'
                       : trend === 'up'
                         ? 'More cravings lately. Worth a look at what changed.'
-                        : 'About the same as a week ago.'}
+                        : 'About the same as before.'}
                   </Text>
                 ) : null}
               </>

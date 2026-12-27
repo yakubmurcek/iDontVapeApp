@@ -147,7 +147,7 @@ export function SheetScreen({
         ) : null}
         {footer ? (
           <View style={styles.footer}>
-            {scroll || fadeAboveFooter ? (
+            {(scroll || fadeAboveFooter) && !keyboardUp ? (
               <LinearGradient
                 pointerEvents="none"
                 colors={[`${foot}00`, foot]}

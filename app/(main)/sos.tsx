@@ -222,7 +222,7 @@ export default function Sos() {
           </Animated.Text>
           {tactic ? (
             <Text style={styles.madeHint}>
-              Saved &quot;{tactic}&quot;. Next time, it will be at the top.
+              Saved &quot;{tactic}&quot;. Next time, it will be near the top.
             </Text>
           ) : null}
         </View>
