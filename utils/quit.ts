@@ -4,10 +4,11 @@
  * in one sentence and unit-tested without a renderer.
  *
  * - The current run starts at the last slip (or the quit date).
- * - Total vape-free time is everything since the quit date except, for each
- *   slip, the part of that day before the slip (from midnight, or from the
- *   previous slip or the quit if later). A slip costs at most one day, the
- *   time after it counts again at once, and earlier progress is never wiped.
+ * - Total vape-free time never goes down (owner's call, 2026-12-27). The part
+ *   of a slip's day before the slip (from midnight, or from the previous slip
+ *   or the quit if later) does not count, but it is not taken back: the total
+ *   rests at its highest value until the time after the slip has made up for
+ *   it, at most one day per day with a slip, then grows again.
  * - Money saved is the user's own weekly spend, spread over vape-free days.
  */
 
@@ -43,8 +44,10 @@ export interface QuitStats {
   currentRunMs: number
   /** Longest stretch between quit date, slips and now. */
   longestRunMs: number
-  /** Time since the quit date minus, per slip, that day's time before the slip. */
+  /** Vape-free time in total. Rests after a slip, never goes down. */
   totalVapeFreeMs: number
+  /** How long the total still rests after a slip; 0 while it grows. */
+  totalRestsForMs: number
   /** Distinct local days with at least one slip, on or after the quit date. */
   slipDays: number
 }
@@ -57,7 +60,7 @@ export function computeQuitStats(input: {
   const now = (input.now ?? new Date()).getTime()
   const quitMs = toMs(input.quitDate)
   if (quitMs === null || quitMs > now) {
-    return { currentRunMs: 0, longestRunMs: 0, totalVapeFreeMs: 0, slipDays: 0 }
+    return { currentRunMs: 0, longestRunMs: 0, totalVapeFreeMs: 0, totalRestsForMs: 0, slipDays: 0 }
   }
 
   const slips = input.slipDates
@@ -74,38 +77,38 @@ export function computeQuitStats(input: {
   const currentRunMs = now - boundaries[boundaries.length - 2]
   const slipDays = new Set(slips.map((ms) => localDateKey(new Date(ms)))).size
   let lostMs = 0
+  let peakMs = 0
   for (let i = 1; i < boundaries.length - 1; i++) {
     const slip = boundaries[i]
+    // The total only falls behind at a slip, so its highest values are here.
+    peakMs = Math.max(peakMs, slip - quitMs - lostMs)
     const d = new Date(slip)
     const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
     // Capped: the day the clocks go back has 25 hours.
     lostMs += Math.min(MS_PER_DAY, slip - Math.max(midnight, boundaries[i - 1]))
   }
-  const totalVapeFreeMs = Math.max(0, now - quitMs - lostMs)
+  const countedMs = now - quitMs - lostMs
+  const totalVapeFreeMs = Math.max(peakMs, countedMs)
 
-  return { currentRunMs, longestRunMs, totalVapeFreeMs, slipDays }
+  return {
+    currentRunMs,
+    longestRunMs,
+    totalVapeFreeMs,
+    totalRestsForMs: totalVapeFreeMs - countedMs,
+    slipDays,
+  }
 }
 
 /**
- * The highest total vape-free time ever reached: now, or just before any
- * slip. A slip takes back up to a day of the total (that day's time before
- * it), so anything that must never go backwards after a slip (the cloud's
- * stage art) keys on this instead of the live total.
+ * A soft word that a slip happened, today and the day after; then null. The
+ * number no longer shows it (the total only rests), so the app says it.
  */
-export function peakTotalVapeFreeMs(input: {
-  quitDate: string | null
-  slipDates: string[]
-  now?: Date
-}): number {
-  const now = input.now ?? new Date()
-  let peak = computeQuitStats({ ...input, now }).totalVapeFreeMs
-  for (const iso of input.slipDates) {
-    const ms = toMs(iso)
-    if (ms === null || ms > now.getTime()) continue
-    const before = computeQuitStats({ ...input, now: new Date(ms - 1) }).totalVapeFreeMs
-    peak = Math.max(peak, before)
-  }
-  return peak
+export function slipNote(slipDate: Date | null, now: Date): string | null {
+  if (!slipDate) return null
+  const key = localDateKey(slipDate)
+  if (key === localDateKey(now)) return 'You slipped today. It happens.'
+  if (key === localDateKey(shiftCalendarDays(now, -1))) return 'You slipped yesterday. It happens.'
+  return null
 }
 
 /** Money not spent on vaping over the given vape-free time. */

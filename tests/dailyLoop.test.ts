@@ -15,7 +15,7 @@ import {
   commitToTomorrowKey,
   tomorrowKey,
 } from '../utils/dailyLoop'
-import { MS_PER_DAY, computeQuitStats, localDateKey, peakTotalVapeFreeMs } from '../utils/quit'
+import { MS_PER_DAY, computeQuitStats, localDateKey } from '../utils/quit'
 
 let n = 0
 function log(
@@ -172,11 +172,9 @@ describe('cloud stage art', () => {
     const slip = new Date(2026, 11, 4, 20, 0)
     const after = new Date(2026, 11, 4, 20, 5)
     const input = { quitDate: quit.toISOString(), slipDates: [slip.toISOString()], now: after }
-    const live = computeQuitStats(input).totalVapeFreeMs / MS_PER_DAY
-    const peak = peakTotalVapeFreeMs(input) / MS_PER_DAY
-    expect(live).toBeLessThan(CLOUD_STAGE_DAYS[1])
-    expect(peak).toBeGreaterThanOrEqual(CLOUD_STAGE_DAYS[1])
-    expect(cloudStageIndex(peak)).toBe(1)
+    const total = computeQuitStats(input).totalVapeFreeMs / MS_PER_DAY
+    expect(total).toBeGreaterThanOrEqual(CLOUD_STAGE_DAYS[1])
+    expect(cloudStageIndex(total)).toBe(1)
   })
 })
 

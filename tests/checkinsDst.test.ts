@@ -47,6 +47,9 @@ describe('slip cost across daylight saving', () => {
       slipDates: [slip.toISOString()],
       now,
     })
-    expect(now.getTime() - quit.getTime() - s.totalVapeFreeMs).toBe(MS_PER_DAY)
+    // Counted time = the total minus what it still rests.
+    const counted = s.totalVapeFreeMs - s.totalRestsForMs
+    expect(now.getTime() - quit.getTime() - counted).toBe(MS_PER_DAY)
+    expect(s.totalVapeFreeMs).toBe(slip.getTime() - quit.getTime())
   })
 })

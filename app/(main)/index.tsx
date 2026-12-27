@@ -39,7 +39,7 @@ import {
   MS_PER_HOUR,
   formatMoney,
   freeHoursLeft,
-  peakTotalVapeFreeMs,
+  slipNote,
   splitDuration,
 } from '@/utils/quit'
 import { SkyLight } from '@/components/today/SkyLight'
@@ -77,7 +77,6 @@ export default function Today() {
   const logs = useLogsStore((s) => s.logs)
   const onboardedAt = useUserStore((s) => s.onboardedAt)
   const startedAt = useUserStore((s) => s.programStartedAt)
-  const quitDate = useUserStore((s) => s.quitDate)
   const isLocked = usePaywallGateStore((s) => s.isLocked)
   const unlockedBy = usePaywallGateStore((s) => s.unlockedBy)
   /** The wall covers Today completely; the blurred lock does not. */
@@ -99,6 +98,7 @@ export default function Today() {
   const totalFirst = quit.slipDays > 0
   const leadMs = totalFirst ? quit.totalVapeFreeMs : quit.currentRunMs
   const lead = formatSpan(leadMs)
+  const note = slipNote(totalFirst ? quit.runStart : null, quit.now)
   const leadDays = splitDuration(leadMs).days
   const shownDays = useCountUp(leadDays, 1000)
   const shownLead =
@@ -114,11 +114,8 @@ export default function Today() {
 
   const card = todayCardState({ logs, now: quit.now, startedAt })
 
-  // The cloud's stage follows the highest total ever reached: a slip never
-  // makes it regress.
-  const stageIndex = cloudStageIndex(
-    peakTotalVapeFreeMs({ quitDate, slipDates: quit.slipDates, now: quit.now }) / MS_PER_DAY,
-  )
+  // The cloud's stage follows the total, which never goes down after a slip.
+  const stageIndex = cloudStageIndex(quit.totalVapeFreeMs / MS_PER_DAY)
 
   // Stars: new ones fly in when Today is on screen (not under a sheet, not
   // behind the paywall blur), so the user sees the star their act earned.
@@ -284,7 +281,7 @@ export default function Today() {
                 accessibilityRole="header"
                 accessibilityLabel={
                   totalFirst
-                    ? `${lead} vape-free in total. Current run: ${formatSpan(quit.currentRunMs)}`
+                    ? `${lead} vape-free in total. Current run: ${formatSpan(quit.currentRunMs)}${note ? `. ${note}` : ''}`
                     : `I haven't vaped in ${lead}`
                 }
               >
@@ -304,6 +301,7 @@ export default function Today() {
                     Current run: {formatSpan(quit.currentRunMs)}
                   </Text>
                 ) : null}
+                {note ? <Text style={styles.slipNote}>{note}</Text> : null}
               </Animated.View>
             </Animated.View>
 
@@ -469,6 +467,7 @@ const makeStyles = (colors: Palette) =>
       maxWidth: 240,
     },
     run: { ...Rounded, color: Night.text, fontSize: 15, fontWeight: '700' },
+    slipNote: { color: Night.text, fontSize: 14, marginTop: 4 },
     bleed: { marginHorizontal: -20, marginTop: -6 },
     // The highest stars stay clear of the "Current run" line.
     bleedUnderRun: { marginTop: 8 },

@@ -269,16 +269,16 @@ export function starField(counts: StarCounts): StarSpec[] {
 
 /**
  * Days of TOTAL vape-free time at which the cloud art moves to its next stage
- * (the five owner renders, day 1 to day 90). Keyed to the highest total ever
- * reached, so a slip never makes the cloud regress (F10). Until the renders
- * arrive every stage uses the interim picture.
+ * (the five owner renders, day 1 to day 90). The total never goes down, so a
+ * slip never makes the cloud regress (F10). Until the renders arrive every
+ * stage uses the interim picture.
  */
 export const CLOUD_STAGE_DAYS = [0, 3, 7, 30, 90] as const
 
-export function cloudStageIndex(peakTotalDays: number): number {
+export function cloudStageIndex(totalDays: number): number {
   let index = 0
   CLOUD_STAGE_DAYS.forEach((d, i) => {
-    if (peakTotalDays >= d) index = i
+    if (totalDays >= d) index = i
   })
   return index
 }

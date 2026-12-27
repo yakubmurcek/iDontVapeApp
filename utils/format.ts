@@ -56,6 +56,14 @@ export function shareHeadline(runMs: number): { kicker: string; big: string } {
   }
 }
 
+/** When the total starts moving again after a slip; null while it grows. */
+export function totalRestLine(restMs: number): string | null {
+  if (!(restMs > 0)) return null
+  const hours = Math.ceil(restMs / MS_PER_HOUR)
+  if (hours <= 1) return 'The total takes a short rest and grows again within the hour.'
+  return `The total takes a short rest and grows again in about ${hours} hours.`
+}
+
 /** 18, 22 -> "6pm–10pm"; wraps midnight fine (22, 5 -> "10pm–5am"). */
 export function formatHourRange(start: number, end: number): string {
   const fmt = (h: number) => {
