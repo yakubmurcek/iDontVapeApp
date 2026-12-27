@@ -92,7 +92,8 @@ export default function Slip() {
     if (closed.current) return
     closed.current = true
     if (closeTimer.current) clearTimeout(closeTimer.current)
-    router.replace('/(main)')
+    // Back down to the Today already under the sheets; replace() stacked a second one.
+    router.dismissTo('/(main)')
   }
 
   const save = () => {

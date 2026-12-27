@@ -1,5 +1,6 @@
 /** Small display helpers shared by several screens. Pure. */
 import { parseTimeString } from '@/utils/notificationPlan'
+import { MS_PER_DAY, MS_PER_HOUR } from '@/utils/quit'
 
 /**
  * A typed amount in any common notation. "12,50" and "12.50" are twelve and a
@@ -42,6 +43,17 @@ function isThousandsGrouped(parts: string[]): boolean {
   if (!/^[1-9]\d{0,2}$/.test(head) || !/^\d{3}$/.test(groups[groups.length - 1])) return false
   const middle = groups.slice(0, -1)
   return middle.every((g) => /^\d{3}$/.test(g)) || middle.every((g) => /^\d{2}$/.test(g))
+}
+
+/** The share picture's two lines: days, hours on day one, never "0 days". */
+export function shareHeadline(runMs: number): { kicker: string; big: string } {
+  if (!(runMs >= MS_PER_HOUR)) return { kicker: 'My vape-free run', big: 'starts now' }
+  const inDays = runMs >= MS_PER_DAY
+  const n = Math.floor(runMs / (inDays ? MS_PER_DAY : MS_PER_HOUR))
+  return {
+    kicker: "I haven't vaped in",
+    big: `${n} ${inDays ? 'day' : 'hour'}${n === 1 ? '' : 's'}`,
+  }
 }
 
 /** 18, 22 -> "6pm–10pm"; wraps midnight fine (22, 5 -> "10pm–5am"). */

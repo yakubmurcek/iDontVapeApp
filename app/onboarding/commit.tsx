@@ -238,7 +238,7 @@ export default function Commit() {
         {riskWindow && nudgeMin !== null ? (
           <Row
             icon={BellRing}
-            when={`Around ${formatClock(Math.floor(nudgeMin / 60), nudgeMin % 60)}, before your ${riskWindow.label.toLowerCase()}`}
+            when={`Around ${formatClock(Math.floor(nudgeMin / 60), nudgeMin % 60)}, ${nudgeMin < riskWindow.start * 60 ? 'before' : 'early in'} your ${riskWindow.label.toLowerCase()}`}
             what="A heads-up with one thing to try."
           />
         ) : null}

@@ -26,6 +26,7 @@ export default function LastVape() {
   const router = useRouter()
   const days = useOnboardingStore((s) => s.lastVapeDaysAgo)
   const setDays = useOnboardingStore((s) => s.setLastVapeDaysAgo)
+  const confirm = useOnboardingStore((s) => s.confirmLastVape)
   const [picking, setPicking] = useState(false)
   const pickedDay = useOnboardingStore((s) => s.lastVapeOn)
   const setPickedDay = useOnboardingStore((s) => s.setLastVapeOn)
@@ -36,7 +37,10 @@ export default function LastVape() {
       step="last-vape"
       title="When did you last vape?"
       subtitle="Your vape-free clock starts from here. Already a few days in? Pick that, those days count."
-      onContinue={() => router.push('/onboarding/spend')}
+      onContinue={() => {
+        confirm()
+        router.push('/onboarding/spend')
+      }}
       cloudRef={cloud}
     >
       <View style={styles.grid}>

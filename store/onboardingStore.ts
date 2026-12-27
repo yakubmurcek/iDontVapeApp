@@ -45,6 +45,11 @@ interface OnboardingDraft {
    * date, not a count, so finishing onboarding tomorrow keeps the same day.
    */
   lastVapeOn: string | null
+  /**
+   * When they last left that step with "Continue" (ISO): what "Yesterday" is
+   * counted from, so finishing after midnight cannot move it a day.
+   */
+  lastVapeAnsweredAt: string | null
   /** Per week, in `currency`. null = not answered yet. */
   weeklySpend: number | null
   currency: string | null
@@ -58,6 +63,7 @@ interface OnboardingDraft {
 interface OnboardingState extends OnboardingDraft {
   setLastVapeDaysAgo: (days: number) => void
   setLastVapeOn: (day: Date) => void
+  confirmLastVape: () => void
   setWeeklySpend: (amount: number | null) => void
   setCurrency: (currency: string) => void
   setMotivation: (motivation: string) => void
@@ -70,6 +76,7 @@ interface OnboardingState extends OnboardingDraft {
 const EMPTY_DRAFT: OnboardingDraft = {
   lastVapeDaysAgo: 0,
   lastVapeOn: null,
+  lastVapeAnsweredAt: null,
   weeklySpend: null,
   currency: null,
   motivation: '',
@@ -85,6 +92,7 @@ export const useOnboardingStore = create<OnboardingState>()(
       setLastVapeDaysAgo: (days) =>
         set({ lastVapeDaysAgo: Math.max(0, Math.min(3650, Math.round(days))), lastVapeOn: null }),
       setLastVapeOn: (day) => set({ lastVapeOn: day.toISOString() }),
+      confirmLastVape: () => set({ lastVapeAnsweredAt: new Date().toISOString() }),
       setWeeklySpend: (amount) =>
         set({ weeklySpend: amount === null ? null : Math.max(0, Math.min(100000, amount)) }),
       setCurrency: (currency) => set({ currency }),
@@ -105,6 +113,7 @@ export const useOnboardingStore = create<OnboardingState>()(
       partialize: (s) => ({
         lastVapeDaysAgo: s.lastVapeDaysAgo,
         lastVapeOn: s.lastVapeOn,
+        lastVapeAnsweredAt: s.lastVapeAnsweredAt,
         weeklySpend: s.weeklySpend,
         currency: s.currency,
         motivation: s.motivation,
