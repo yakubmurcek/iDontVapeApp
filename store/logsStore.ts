@@ -4,7 +4,7 @@
 
 import * as ExpoCrypto from 'expo-crypto'
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
-import { localDateKey } from '@/utils/quit'
+import { localDateKey, localDayStart } from '@/utils/quit'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
@@ -120,6 +120,20 @@ export function stampCheckInDays(logs: VapingLog[], now: Date): VapingLog[] {
   })
 }
 
+/**
+ * Slips saved before their day's midnight was stored get it now, in the zone
+ * the phone is in: possibly an hour count off after a flight, but fixed from
+ * then on, so the totals never move with the next one.
+ */
+export function stampSlipDayStarts(logs: VapingLog[]): VapingLog[] {
+  return logs.map((log) => {
+    if (log.entryType !== 'relapse' || log.dayStart) return log
+    const at = new Date(log.timestamp)
+    if (!Number.isFinite(at.getTime())) return log
+    return { ...log, dayStart: localDayStart(at).toISOString() }
+  })
+}
+
 const KNOWN_ENTRY_TYPES: ReadonlySet<string> = new Set(LOG_ENTRY_TYPES)
 
 /**
@@ -212,6 +226,8 @@ export interface VapingLog {
   tactic?: Tactic
   /** Local day (YYYY-MM-DD). commit: the day it is for. checkIn: the day it closed. */
   day?: string
+  /** relapse only: local midnight (ISO) of the day it happened, where it happened. */
+  dayStart?: string
 }
 
 export interface AddLogOptions {
@@ -259,10 +275,12 @@ export const useLogsStore = create<LogsState>()(
       logs: [],
 
       addLog: (type, options = {}) => {
+        const now = new Date()
         const log: VapingLog = {
           id: generateId(),
-          timestamp: new Date().toISOString(),
+          timestamp: now.toISOString(),
           entryType: type,
+          dayStart: type === 'relapse' ? localDayStart(now).toISOString() : undefined,
           note: options.note,
           cravingIntensity: options.cravingIntensity,
           trigger: options.trigger,
@@ -348,14 +366,17 @@ export const useLogsStore = create<LogsState>()(
       // v0 -> v1: drop rows of the retired entry type so the narrowed
       // LogEntryType union stays honest on installs that predate the removal.
       // v1 -> v2: check-ins get the local day they closed.
-      version: 2,
+      // v2 -> v3: slips get the midnight their day began at.
+      version: 3,
       migrate: (persisted) => {
         if (!persisted || typeof persisted !== 'object') return persisted as LogsState
         const state = persisted as LogsState
         if (!Array.isArray(state.logs)) return state
         return {
           ...state,
-          logs: stampCheckInDays(purgeLegacyCravingLostLogs(state.logs), new Date()),
+          logs: stampSlipDayStarts(
+            stampCheckInDays(purgeLegacyCravingLostLogs(state.logs), new Date()),
+          ),
         }
       },
       // Every load, after any migration: only rows this build can show.

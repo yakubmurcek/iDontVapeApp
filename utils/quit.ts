@@ -33,10 +33,34 @@ export function shiftCalendarDays(date: Date, n: number): Date {
   return shifted
 }
 
+/** Local midnight of the day `date` falls on. */
+export function localDayStart(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate())
+}
+
 function toMs(iso: string | null | undefined): number | null {
   if (!iso) return null
   const ms = new Date(iso).getTime()
   return Number.isFinite(ms) ? ms : null
+}
+
+/**
+ * A slip and the midnight its day began at where the user was. Stored with the
+ * slip, so a flight does not price past slips again. A bare timestamp (or one
+ * without a usable dayStart) takes the phone's current time zone.
+ */
+export interface Slip {
+  at: string
+  dayStart?: string
+}
+
+function parseSlip(slip: string | Slip): { ms: number; dayStart: number } | null {
+  const ms = toMs(typeof slip === 'string' ? slip : slip.at)
+  if (ms === null) return null
+  const stored = typeof slip === 'string' ? null : toMs(slip.dayStart)
+  // The day the clocks go back has 25 hours.
+  const usable = stored !== null && stored <= ms && ms - stored <= 25 * MS_PER_HOUR
+  return { ms, dayStart: usable ? stored : localDayStart(new Date(ms)).getTime() }
 }
 
 export interface QuitStats {
@@ -54,7 +78,7 @@ export interface QuitStats {
 
 export function computeQuitStats(input: {
   quitDate: string | null
-  slipDates: string[]
+  slipDates: (string | Slip)[]
   now?: Date
 }): QuitStats {
   const now = (input.now ?? new Date()).getTime()
@@ -64,28 +88,27 @@ export function computeQuitStats(input: {
   }
 
   const slips = input.slipDates
-    .map(toMs)
-    .filter((ms): ms is number => ms !== null && ms >= quitMs && ms <= now)
-    .sort((a, b) => a - b)
+    .map(parseSlip)
+    .filter((s): s is NonNullable<typeof s> => s !== null && s.ms >= quitMs && s.ms <= now)
+    .sort((a, b) => a.ms - b.ms)
 
-  const boundaries = [quitMs, ...slips, now]
+  const boundaries = [quitMs, ...slips.map((s) => s.ms), now]
   let longestRunMs = 0
   for (let i = 1; i < boundaries.length; i++) {
     longestRunMs = Math.max(longestRunMs, boundaries[i] - boundaries[i - 1])
   }
 
   const currentRunMs = now - boundaries[boundaries.length - 2]
-  const slipDays = new Set(slips.map((ms) => localDateKey(new Date(ms)))).size
+  const slipDays = new Set(slips.map((s) => s.dayStart)).size
   let lostMs = 0
   let peakMs = 0
-  for (let i = 1; i < boundaries.length - 1; i++) {
-    const slip = boundaries[i]
+  let previous = quitMs
+  for (const { ms: slip, dayStart } of slips) {
     // The total only falls behind at a slip, so its highest values are here.
     peakMs = Math.max(peakMs, slip - quitMs - lostMs)
-    const d = new Date(slip)
-    const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
     // Capped: the day the clocks go back has 25 hours.
-    lostMs += Math.min(MS_PER_DAY, slip - Math.max(midnight, boundaries[i - 1]))
+    lostMs += Math.min(MS_PER_DAY, slip - Math.max(dayStart, previous))
+    previous = slip
   }
   const countedMs = now - quitMs - lostMs
   const totalVapeFreeMs = Math.max(peakMs, countedMs)
@@ -97,6 +120,23 @@ export function computeQuitStats(input: {
     totalRestsForMs: totalVapeFreeMs - countedMs,
     slipDays,
   }
+}
+
+/** A screen's clock ticks every half minute; anything later is another clock. */
+const JUST_LOGGED_MS = 5 * 60_000
+
+/**
+ * The screen's clock, moved up to an event saved since its last tick, so a new
+ * slip counts at once instead of looking like it lies in the future.
+ */
+export function nowIncluding(ticked: Date, events: (string | null | undefined)[]): Date {
+  const tick = ticked.getTime()
+  let latest = tick
+  for (const iso of events) {
+    const ms = toMs(iso)
+    if (ms !== null && ms > latest && ms - tick <= JUST_LOGGED_MS) latest = ms
+  }
+  return latest === tick ? ticked : new Date(latest)
 }
 
 /**

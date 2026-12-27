@@ -466,8 +466,14 @@ const makeStyles = (colors: Palette) =>
       // Clear of the sun or moon beside it.
       maxWidth: 240,
     },
-    run: { ...Rounded, color: Night.text, fontSize: 15, fontWeight: '700' },
-    slipNote: { color: Night.text, fontSize: 14, marginTop: 4 },
+    run: {
+      ...Rounded,
+      color: Night.text,
+      fontSize: 15,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
+    slipNote: { color: Night.text, fontSize: 14, marginTop: 4, textAlign: 'center' },
     bleed: { marginHorizontal: -20, marginTop: -6 },
     // The highest stars stay clear of the "Current run" line.
     bleedUnderRun: { marginTop: 8 },

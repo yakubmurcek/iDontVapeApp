@@ -77,7 +77,7 @@ export default function Slip() {
   // The totals once this slip is saved: they stay, then rest for a while.
   const after = computeQuitStats({
     quitDate,
-    slipDates: [...quit.slipDates, quit.now.toISOString()],
+    slipDates: [...quit.slipDates, { at: quit.now.toISOString() }],
     now: quit.now,
   })
   const totalDays = Math.floor(after.totalVapeFreeMs / MS_PER_DAY)

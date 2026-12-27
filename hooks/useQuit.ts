@@ -4,7 +4,7 @@
  */
 import { useLogsStore } from '@/store/logsStore'
 import { useUserStore } from '@/store/userStore'
-import { computeQuitStats, moneySaved, type QuitStats } from '@/utils/quit'
+import { computeQuitStats, moneySaved, nowIncluding, type QuitStats, type Slip } from '@/utils/quit'
 import { useEffect, useMemo, useState } from 'react'
 
 export function useNow(intervalMs = 30_000): Date {
@@ -20,14 +20,14 @@ export interface QuitSnapshot extends QuitStats {
   now: Date
   runStart: Date | null
   saved: number
-  /** Slip timestamps (ISO), oldest first. */
-  slipDates: string[]
+  /** Slips, oldest first. */
+  slipDates: Slip[]
   weeklySpend: number
   currency: string
 }
 
 export function useQuit(intervalMs?: number): QuitSnapshot {
-  const now = useNow(intervalMs)
+  const ticked = useNow(intervalMs)
   const quitDate = useUserStore((s) => s.quitDate)
   const weeklySpend = useUserStore((s) => s.weeklySpend)
   const currency = useUserStore((s) => s.currency)
@@ -37,9 +37,14 @@ export function useQuit(intervalMs?: number): QuitSnapshot {
     () =>
       logs
         .filter((l) => l.entryType === 'relapse')
-        .map((l) => l.timestamp)
+        .map((l) => ({ at: l.timestamp, dayStart: l.dayStart }))
         .reverse(),
     [logs],
+  )
+
+  const now = useMemo(
+    () => nowIncluding(ticked, [quitDate, slipDates.at(-1)?.at]),
+    [ticked, quitDate, slipDates],
   )
 
   return useMemo(() => {
