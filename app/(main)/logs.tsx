@@ -126,7 +126,7 @@ export default function Logs() {
         <Button
           title="I slipped"
           variant="warm"
-          onPress={() => router.push('/(main)/slip')}
+          onPress={() => router.navigate('/(main)/slip')}
         />
       }
     >

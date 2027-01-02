@@ -26,6 +26,7 @@ import { Radius, Rounded, TABULAR } from '@/constants/Colors'
 import type { Palette } from '@/constants/Palettes'
 import { useColors, useStyles } from '@/hooks/useColors'
 import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
+import { useCloseOnce } from '@/hooks/useCloseOnce'
 import { useQuit } from '@/hooks/useQuit'
 import {
   CRAVING_TRIGGERS,
@@ -56,6 +57,7 @@ export default function Slip() {
   const colors = useColors()
   const styles = useStyles(makeStyles)
   const router = useRouter()
+  const leave = useCloseOnce()
   const quit = useQuit()
   const recordSlip = useUserStore((s) => s.recordSlip)
   const userTriggers = useUserStore((s) => s.triggers)
@@ -217,7 +219,7 @@ export default function Slip() {
           <Button
             title="I didn't vape"
             variant="ghost"
-            onPress={() => router.back()}
+            onPress={leave}
           />
         </>
       }

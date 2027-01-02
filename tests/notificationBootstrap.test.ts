@@ -4,8 +4,10 @@ const clearLegacyScheduleOnce = vi.fn()
 const getPermissionGranted = vi.fn()
 const scheduleAll = vi.fn()
 const forgetPendingPlan = vi.fn()
+const cancelAllNotifications = vi.fn()
 
 vi.mock('@/utils/notifications', () => ({
+  cancelAllNotifications,
   clearLegacyScheduleOnce,
   forgetPendingPlan,
   getPermissionGranted,
@@ -37,11 +39,12 @@ describe('initializeNotificationBootstrap', () => {
     expect(scheduleAll).not.toHaveBeenCalled()
   })
 
-  it('never prompts: without permission it schedules nothing', async () => {
+  it('never prompts: without permission it schedules nothing and clears the old plan', async () => {
     getPermissionGranted.mockResolvedValue(false)
     const { initializeNotificationBootstrap } = await import('../utils/notificationBootstrap')
     await initializeNotificationBootstrap({ ...base, notificationsEnabled: true })
     expect(scheduleAll).not.toHaveBeenCalled()
+    expect(cancelAllNotifications).toHaveBeenCalledTimes(1)
   })
 
   it('schedules everything when enabled and permitted', async () => {

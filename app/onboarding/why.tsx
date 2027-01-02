@@ -24,7 +24,7 @@ export default function Why() {
   const router = useRouter()
   const motivation = useOnboardingStore((s) => s.motivation)
   const setMotivation = useOnboardingStore((s) => s.setMotivation)
-  const next = () => router.push('/onboarding/triggers')
+  const next = () => router.navigate('/onboarding/triggers')
   const cloud = useRef<CloudBuddyHandle>(null)
   // A soft nod when a reason appears (typed or picked), not on every letter.
   const hasReason = motivation.trim().length > 0
@@ -41,7 +41,11 @@ export default function Why() {
       subtitle="In your own words. When a craving hits, you'll see this."
       continueDisabled={motivation.trim().length === 0}
       onContinue={next}
-      onSkip={next}
+      onSkip={() => {
+        // Like the other questions: skipped means no answer is kept.
+        setMotivation('')
+        next()
+      }}
       cloudRef={cloud}
     >
       <TextInput

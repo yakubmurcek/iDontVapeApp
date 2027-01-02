@@ -39,7 +39,7 @@ export default function LastVape() {
       subtitle="Your vape-free clock starts from here. Already a few days in? Pick that, those days count."
       onContinue={() => {
         confirm()
-        router.push('/onboarding/spend')
+        router.navigate('/onboarding/spend')
       }}
       cloudRef={cloud}
     >

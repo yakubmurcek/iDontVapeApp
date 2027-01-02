@@ -77,7 +77,7 @@ export function TodayCard({
 
   const closeDay = () => {
     if (disabled) return
-    router.push('/(main)/checkin')
+    router.navigate('/(main)/checkin')
   }
 
   return (

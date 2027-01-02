@@ -52,7 +52,7 @@ export default function When() {
       step="when"
       title="When do cravings usually hit?"
       subtitle="If you turn on reminders, you'll get a heads-up around that time."
-      onContinue={() => router.push('/onboarding/commit')}
+      onContinue={() => router.navigate('/onboarding/commit')}
       cloudRef={cloud}
     >
       <View style={styles.list}>

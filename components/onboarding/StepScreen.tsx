@@ -17,7 +17,7 @@ import type { Palette } from '@/constants/Palettes'
 import { useColors, useStyles } from '@/hooks/useColors'
 import { ONBOARDING_STEPS, type OnboardingStep } from '@/store/onboardingStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
-import { useRouter } from 'expo-router'
+import { useCloseOnce } from '@/hooks/useCloseOnce'
 import { ChevronLeft } from 'lucide-react-native'
 import React, { useEffect } from 'react'
 import {
@@ -86,7 +86,7 @@ export function StepScreen({
 }: StepScreenProps) {
   const colors = useColors()
   const styles = useStyles(makeStyles)
-  const router = useRouter()
+  const back = useCloseOnce('/onboarding')
   // Earlier steps stay mounted under this one: their clouds rest.
   // Large accessibility text: the cloud goes above the question, so the
   // question keeps the full width (as on the Extra help screen).
@@ -115,7 +115,7 @@ export function StepScreen({
             <View style={styles.back} />
           ) : (
             <Pressable
-              onPress={() => router.back()}
+              onPress={back}
               hitSlop={12}
               accessibilityRole="button"
               accessibilityLabel="Back"

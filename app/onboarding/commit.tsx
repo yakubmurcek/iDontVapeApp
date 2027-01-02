@@ -45,7 +45,7 @@ import { requestPermissions } from '@/utils/notifications'
 import { syncNotifications } from '@/utils/notificationSync'
 import { onboardingPlanTriggers, onboardingPlans, planSentence } from '@/utils/plans'
 import { lastVapeAt } from '@/utils/calendar'
-import { localDateKey } from '@/utils/quit'
+import { freeHoursLeft, localDateKey } from '@/utils/quit'
 import * as Haptics from 'expo-haptics'
 import { useNavigation, useRouter } from 'expo-router'
 import { BellRing, Gift, Moon, type LucideIcon } from 'lucide-react-native'
@@ -66,6 +66,10 @@ export default function Commit() {
   const [phase, setPhase] = useState<'commit' | 'remind'>('commit')
   const [committed, setCommitted] = useState(false)
   const [busy, setBusy] = useState(false)
+  const finishing = useRef(false)
+  // Set up before on this iPhone with the free days (nearly) gone: no such note will come.
+  const firstOnboardedAt = useSettingsStore((s) => s.firstOnboardedAt)
+  const noteToCome = !firstOnboardedAt || freeHoursLeft(firstOnboardedAt) > 24
   const triggers = useOnboardingStore((s) => s.triggers)
   const plans = useOnboardingStore((s) => s.plans)
   const still = useReducedMotion()
@@ -111,7 +115,9 @@ export default function Commit() {
 
   /** Save the profile and the commitment, then go to Today. */
   const finish = async (wantsReminders: boolean) => {
-    if (busy) return
+    // A ref: a second run would save the emptied answers over the real ones.
+    if (finishing.current) return
+    finishing.current = true
     setBusy(true)
     // Ask before saving: finishing onboarding redirects away from this stack.
     let granted = false
@@ -242,11 +248,13 @@ export default function Commit() {
             what="A heads-up with one thing to try."
           />
         ) : null}
-        <Row
-          icon={Gift}
-          when="Once, before your free days end"
-          what="So nothing about the price comes as a surprise."
-        />
+        {noteToCome ? (
+          <Row
+            icon={Gift}
+            when="Once, before your free days end"
+            what="So nothing about the price comes as a surprise."
+          />
+        ) : null}
       </Animated.View>
       <Text style={styles.cap}>Never more than two a day.</Text>
     </StepScreen>

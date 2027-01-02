@@ -2,6 +2,16 @@
 import { parseTimeString } from '@/utils/notificationPlan'
 import { MS_PER_DAY, MS_PER_HOUR } from '@/utils/quit'
 
+/** An Arabic, Persian or Hindi number pad types its own digits and separators. */
+function westernDigits(text: string): string {
+  return text
+    .replace(/[\u0660-\u0669\u06F0-\u06F9\u0966-\u096F]/g, (d) =>
+      String((d.charCodeAt(0) - (d >= '\u0966' ? 6 : 0)) & 15),
+    )
+    .replace(/\u066B/g, '.')
+    .replace(/\u066C/g, ',')
+}
+
 /**
  * A typed amount in any common notation. "12,50" and "12.50" are twelve and a
  * half; "1,000", "1 000" and "1.000" are a thousand; "1,234.50" and
@@ -10,7 +20,9 @@ import { MS_PER_DAY, MS_PER_HOUR } from '@/utils/quit'
  * usable.
  */
 export function parseAmount(text: string): number | null {
-  let s = text.replace(/[^0-9.,]/g, '').replace(/[.,]+$/, '')
+  let s = westernDigits(text)
+    .replace(/[^0-9.,]/g, '')
+    .replace(/[.,]+$/, '')
   if (!/[0-9]/.test(s)) return null
   const lastDot = s.lastIndexOf('.')
   const lastComma = s.lastIndexOf(',')

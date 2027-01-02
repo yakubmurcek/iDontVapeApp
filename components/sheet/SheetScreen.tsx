@@ -9,9 +9,9 @@ import { Rounded } from '@/constants/Colors'
 import type { Palette } from '@/constants/Palettes'
 import { useColors, useStyles } from '@/hooks/useColors'
 import { AIR } from '@/constants/Air'
+import { useCloseOnce } from '@/hooks/useCloseOnce'
 import { useDaylight } from '@/hooks/useDaylight'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useRouter } from 'expo-router'
 import { X } from 'lucide-react-native'
 import React, { useEffect, useState } from 'react'
 import {
@@ -55,8 +55,8 @@ export function SheetScreen({
 }: SheetScreenProps) {
   const colors = useColors()
   const styles = useStyles(makeStyles)
-  const router = useRouter()
-  const close = onClose ?? (() => (router.canGoBack() ? router.back() : router.replace('/(main)')))
+  const closeOnce = useCloseOnce()
+  const close = onClose ?? closeOnce
   const Body = scroll ? ScrollView : View
   const insets = useSafeAreaInsets()
   const foot = AIR[useDaylight()].foot.sheet

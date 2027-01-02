@@ -142,7 +142,7 @@ export default function Welcome() {
         <Button
           title="Start"
           size="lg"
-          onPress={() => router.push('/onboarding/last-vape')}
+          onPress={() => router.navigate('/onboarding/last-vape')}
           accessibilityHint="Five short questions"
         />
         <Text style={styles.fine}>{fine}</Text>

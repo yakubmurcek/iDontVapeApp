@@ -422,7 +422,7 @@ export default function SettingsScreen() {
       >
         <LinkRow
           title="Extra help: free support and medicine"
-          onPress={() => router.push('/(main)/help')}
+          onPress={() => router.navigate('/(main)/help')}
         />
         <LinkRow
           title="Write to Jakub"
@@ -451,7 +451,7 @@ export default function SettingsScreen() {
         {inFreeDays ? (
           <LinkRow
             title="See plans"
-            onPress={() => router.push('/(main)/plans')}
+            onPress={() => router.navigate('/(main)/plans')}
           />
         ) : null}
         <LinkRow

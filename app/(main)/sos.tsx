@@ -30,6 +30,7 @@ import { useStyles } from '@/hooks/useColors'
 import { TACTIC_ART, TRIGGER_ART } from '@/constants/cravingArt'
 import { useScreenReader } from '@/hooks/useScreenReader'
 import { AIR } from '@/constants/Air'
+import { useCloseOnce } from '@/hooks/useCloseOnce'
 import { useDaylight } from '@/hooks/useDaylight'
 import { useNow } from '@/hooks/useQuit'
 import {
@@ -168,7 +169,7 @@ export default function Sos() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
   }, [finished])
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/(main)'))
+  const close = useCloseOnce()
 
   // Once: a second tap can land before the next screen is drawn.
   const answered = useRef(false)
@@ -241,7 +242,7 @@ export default function Sos() {
         <HeaderPill
           title="Free help"
           spoken="More than an app can do: free support and medicine"
-          onPress={() => router.push('/(main)/help')}
+          onPress={() => router.navigate('/(main)/help')}
         />
       }
       contentStyle={styles.body}

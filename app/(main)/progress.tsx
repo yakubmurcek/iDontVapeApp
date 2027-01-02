@@ -275,7 +275,7 @@ export default function Progress() {
           </Card>
 
           <Pressable
-            onPress={() => router.push('/(main)/logs')}
+            onPress={() => router.navigate('/(main)/logs')}
             style={styles.logLink}
             accessibilityRole="button"
           >
@@ -417,7 +417,7 @@ export default function Progress() {
                   <Pressable
                     style={({ pressed }) => [styles.stage, pressed && styles.pressed]}
                     onPress={() =>
-                      router.push({ pathname: '/(main)/stage', params: { id: stage.id } })
+                      router.navigate({ pathname: '/(main)/stage', params: { id: stage.id } })
                     }
                     accessibilityRole="button"
                     accessibilityLabel={`${formatStageTime(stage.hours)}: ${stage.title}${reached ? ', reached' : ''}`}
