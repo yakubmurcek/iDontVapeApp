@@ -203,7 +203,7 @@ export default function Today() {
   useEffect(() => {
     const route = process.env.EXPO_PUBLIC_DEV_OPEN_ROUTE
     if (!__DEV__ || !route) return
-    const timer = setTimeout(() => router.push(route as never), 1200)
+    const timer = setTimeout(() => router.navigate(route as never), 1200)
     return () => clearTimeout(timer)
   }, [router])
 
@@ -255,7 +255,7 @@ export default function Today() {
               <View style={styles.topActions}>
                 <IconButton
                   label="Progress"
-                  onPress={() => router.push('/(main)/progress')}
+                  onPress={() => router.navigate('/(main)/progress')}
                 >
                   <BarChart3
                     size={22}
@@ -264,7 +264,7 @@ export default function Today() {
                 </IconButton>
                 <IconButton
                   label="Settings"
-                  onPress={() => router.push('/(main)/settings')}
+                  onPress={() => router.navigate('/(main)/settings')}
                 >
                   <Settings
                     size={22}
@@ -372,7 +372,7 @@ export default function Today() {
             </Animated.View>
 
             <Pressable
-              onPress={() => router.push('/(main)/slip')}
+              onPress={() => router.navigate('/(main)/slip')}
               style={styles.slip}
               accessibilityRole="button"
               accessibilityHint="Log a slip. Your earlier vape-free days still count."
@@ -382,7 +382,7 @@ export default function Today() {
           </Animated.ScrollView>
           <CravingDock
             active={!underWall}
-            onPress={() => router.push('/(main)/sos')}
+            onPress={() => router.navigate('/(main)/sos')}
             bottomInset={insets.bottom}
             onHeight={setDockHeight}
           />

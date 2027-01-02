@@ -112,7 +112,7 @@ function PrivacyLink() {
   return (
     <Text
       style={styles.link}
-      onPress={() => router.push('/(main)/privacy')}
+      onPress={() => router.navigate('/(main)/privacy')}
       accessibilityRole="link"
       suppressHighlighting
     >

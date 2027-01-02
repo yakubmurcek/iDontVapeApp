@@ -55,7 +55,7 @@ export function StageCard({ stage, reached, style, compact = false, next }: Stag
 
   return (
     <PressableScale
-      onPress={() => router.push({ pathname: '/(main)/stage', params: { id: stage.id } })}
+      onPress={() => router.navigate({ pathname: '/(main)/stage', params: { id: stage.id } })}
       haptic="selection"
       scaleTo={0.97}
       glow={28}

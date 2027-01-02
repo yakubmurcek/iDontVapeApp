@@ -102,6 +102,19 @@ export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTICS_EV
 type AnalyticsValue = string | number | boolean | null | undefined | string[] | number[]
 export type AnalyticsProperties = Record<string, AnalyticsValue>
 
+/** Privacy + segmentation defaults applied to every event. */
+const DEFAULTS: AnalyticsProperties = {
+  // Disable server-side IP→geo enrichment: we don't collect location.
+  $geoip_disable: true,
+  app_environment: __DEV__ ? 'development' : 'production',
+}
+
+/** PostHog's reset also drops the defaults, so they go straight back on. */
+function resetClient(c: PostHog): void {
+  c.reset()
+  void c.register(DEFAULTS as Record<string, never>)
+}
+
 let client: PostHog | null = null
 let initAttempted = false
 let consentGranted = false
@@ -126,16 +139,12 @@ function getClient(): PostHog | null {
       host: HOST,
       // Explicit instrumentation only — no autocapture / screen autotracking.
       captureAppLifecycleEvents: false,
+      // For the SDK's own requests too; its default is to look the place up.
+      disableGeoip: true,
     })
-    // Privacy + segmentation defaults applied to every event.
-    const defaults: AnalyticsProperties = {
-      // Disable server-side IP→geo enrichment: we don't collect location.
-      $geoip_disable: true,
-      app_environment: __DEV__ ? 'development' : 'production',
-    }
     // Fire-and-forget: super-properties persist async and failures are
     // non-fatal (caught below / logged).
-    void client.register(defaults as Record<string, never>)
+    void client.register(DEFAULTS as Record<string, never>)
   } catch (err) {
     if (__DEV__) console.warn('[analytics] init failed:', err)
     client = null
@@ -154,7 +163,7 @@ export function setAnalyticsConsent(granted: boolean): void {
   if (!granted) {
     // Clear identity while the client still exists, then close the gate.
     try {
-      client?.reset()
+      if (client) resetClient(client)
     } catch (err) {
       if (__DEV__) console.warn('[analytics] reset on opt-out failed:', err)
     }
@@ -217,7 +226,7 @@ export function reset(): void {
   const c = client
   if (!c) return
   try {
-    c.reset()
+    resetClient(c)
   } catch (err) {
     if (__DEV__) console.warn('[analytics] reset failed:', err)
   }

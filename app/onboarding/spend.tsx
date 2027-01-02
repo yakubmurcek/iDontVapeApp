@@ -45,7 +45,7 @@ export default function Spend() {
     [currency],
   )
 
-  const next = () => router.push('/onboarding/why')
+  const next = () => router.navigate('/onboarding/why')
 
   return (
     <StepScreen

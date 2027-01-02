@@ -36,7 +36,7 @@ import {
   yearlySavingPercent,
   type Plan,
 } from '@/utils/purchases'
-import { formatMoney } from '@/utils/quit'
+import { formatMoney, yearlySpend } from '@/utils/quit'
 import * as Haptics from 'expo-haptics'
 import * as WebBrowser from 'expo-web-browser'
 import React, { useEffect, useRef, useState } from 'react'
@@ -209,7 +209,7 @@ export function Paywall({
     quit.weeklySpend > 0 && quit.saved >= 1
       ? {
           sofar: quit.saved,
-          year: Math.round((quit.weeklySpend * 52) / 100) * 100,
+          year: yearlySpend(quit.weeklySpend),
         }
       : null
 

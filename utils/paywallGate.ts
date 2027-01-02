@@ -118,10 +118,11 @@ export function shouldRedirectToGate(pathname: string, isLocked: boolean): boole
 /**
  * Whether to reopen the route a locked user was bounced off once they unlock.
  * Not the plans: the free days ended while they were open, the wall took over,
- * and whoever unlocks has just bought there.
+ * and whoever unlocks has just bought there. Not a stage either: the path has
+ * lost which stage it was.
  */
 export function shouldReplayRoute(pathname: string): boolean {
-  return pathname !== '/plans'
+  return pathname !== '/plans' && pathname !== '/stage'
 }
 
 /**

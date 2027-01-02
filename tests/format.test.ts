@@ -5,6 +5,9 @@ describe('parseAmount', () => {
   it('takes comma or dot decimals and ignores junk', () => {
     expect(parseAmount('12,50')).toBe(12.5)
     expect(parseAmount('450')).toBe(450)
+    expect(parseAmount('٤٥٫٥')).toBe(45.5)
+    expect(parseAmount('۱۲')).toBe(12)
+    expect(parseAmount('९०')).toBe(90)
     expect(parseAmount('$ 20')).toBe(20)
     expect(parseAmount('')).toBeNull()
     expect(parseAmount('.')).toBeNull()

@@ -8,6 +8,7 @@ import {
   dayNumber,
   earliestIso,
   formatMoney,
+  yearlySpend,
   freeHoursLeft,
   isInFreeWindow,
   moneySaved,
@@ -188,6 +189,12 @@ describe('splitDuration and dayNumber', () => {
   })
 })
 
+describe('yearlySpend', () => {
+  it('stays close to 52 weeks, small amounts too', () => {
+    expect([0, 0.5, 1, 5, 49, 300].map(yearlySpend)).toEqual([0, 26, 52, 260, 2500, 16000])
+  })
+})
+
 describe('formatMoney', () => {
   it('formats in the given currency', () => {
     expect(formatMoney(12.5, 'USD', 'en-US')).toBe('$12.50')
@@ -196,6 +203,9 @@ describe('formatMoney', () => {
 
   it('falls back when the currency code is invalid', () => {
     expect(formatMoney(5, 'NOT_A_CODE', 'en-US')).toBe('5.00 NOT_A_CODE')
+  })
+  it('shows no cents in a currency that has none', () => {
+    expect(formatMoney(50, 'JPY', 'en-US')).toBe('¥50')
   })
 })
 

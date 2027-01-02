@@ -14,8 +14,9 @@
  *
  * Note: super-property registration is best-effort — it no-ops until analytics
  * consent + key are in place (see utils/analytics). The change event is the
- * authoritative signal; `plan` re-registers on the next transition.
+ * authoritative signal; `plan` re-registers when consent or the status changes.
  */
+import { useSettingsStore } from '@/store/settingsStore'
 import { useSubscriptionStore } from '@/store/subscriptionStore'
 import { ANALYTICS_EVENTS, register, track } from '@/utils/analytics'
 import { useEffect, useRef } from 'react'
@@ -26,6 +27,7 @@ function planFor(status: 'ACTIVE' | 'INACTIVE'): 'premium' | 'free' {
 
 export function SubscriptionTracker() {
   const status = useSubscriptionStore((s) => s.status)
+  const consent = useSettingsStore((s) => s.analyticsConsent)
   // Last resolved status we acted on, so we only fire on genuine transitions.
   const prevStatusRef = useRef<'ACTIVE' | 'INACTIVE' | null>(null)
 
@@ -44,7 +46,8 @@ export function SubscriptionTracker() {
       })
     }
     prevStatusRef.current = status
-  }, [status])
+    // A new yes starts with none of the earlier context (utils/analytics `reset`).
+  }, [status, consent])
 
   return null
 }

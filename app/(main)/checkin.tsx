@@ -150,6 +150,8 @@ export default function CheckIn() {
     // Tonight's "close the day" reminder is no longer needed.
     void syncNotifications()
     if (!useSettingsStore.getState().notificationsAsked) {
+      // Counted when shown: closing the sheet is an answer too.
+      useSettingsStore.getState().markNotificationsAsked()
       setAskReminder(true)
       return
     }
@@ -168,14 +170,13 @@ export default function CheckIn() {
     try {
       const granted = await requestPermissions()
       const settings = useSettingsStore.getState()
-      settings.markNotificationsAsked()
       if (granted) {
         // The root layout reschedules everything when this flips on.
         settings.setNotificationsEnabled(true)
         track(ANALYTICS_EVENTS.notificationsEnabled, { source: 'first_check_in' })
       }
-    } catch {
-      useSettingsStore.getState().markNotificationsAsked()
+    } catch (err) {
+      if (__DEV__) console.warn('[checkin] permission request threw:', err)
     } finally {
       setEnabling(false)
       done()
@@ -197,10 +198,7 @@ export default function CheckIn() {
             <Button
               title="Not now"
               variant="ghost"
-              onPress={() => {
-                useSettingsStore.getState().markNotificationsAsked()
-                done()
-              }}
+              onPress={done}
             />
           </>
         }

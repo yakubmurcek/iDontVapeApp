@@ -233,6 +233,12 @@ export async function markNotificationHandled(
   }
 }
 
+/** When a push was delivered. iOS gives seconds, Android milliseconds. */
+export function notificationDate(raw: number): Date | null {
+  const date = new Date(raw < 1e11 ? raw * 1000 : raw)
+  return Number.isFinite(date.getTime()) ? date : null
+}
+
 /**
  * The response that cold-launched the app, once. `getLastNotificationResponseAsync`
  * also returns stale responses on a normal launch, hence the de-dupe.
@@ -245,7 +251,8 @@ export async function consumeColdStartNotificationResponse(): Promise<Notificati
 
   const storedRaw = await AsyncStorage.getItem(LAST_HANDLED_NOTIFICATION_KEY)
   const lastHandled = storedRaw ? Number(storedRaw) : 0
-  if (deliveredAt <= lastHandled) return null
+  // The same one, not an older one: pushes can be tapped in any order.
+  if (deliveredAt === lastHandled) return null
 
   await AsyncStorage.setItem(LAST_HANDLED_NOTIFICATION_KEY, String(deliveredAt))
   return response

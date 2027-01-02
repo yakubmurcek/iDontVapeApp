@@ -31,7 +31,7 @@ export default function Triggers() {
   const plans = useOnboardingStore((s) => s.plans)
   const setTriggers = useOnboardingStore((s) => s.setTriggers)
   const setPlan = useOnboardingStore((s) => s.setPlan)
-  const next = () => router.push('/onboarding/when')
+  const next = () => router.navigate('/onboarding/when')
   const cloud = useRef<CloudBuddyHandle>(null)
 
   const toggle = (id: CravingTrigger) => {

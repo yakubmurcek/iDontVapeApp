@@ -113,10 +113,17 @@ let connected: Promise<boolean> | null = null
 /** One shared connection; a failed one is retried on the next call. */
 function connect(): Promise<boolean> {
   if (!connected) {
-    connected = initConnection().catch((err: unknown) => {
-      connected = null
-      throw err
-    })
+    connected = initConnection().then(
+      (ok) => {
+        // False, not an error, e.g. while Screen Time blocks purchases.
+        if (!ok) connected = null
+        return ok
+      },
+      (err: unknown) => {
+        connected = null
+        throw err
+      },
+    )
   }
   return connected
 }

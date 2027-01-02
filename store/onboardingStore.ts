@@ -1,6 +1,7 @@
 import type { CravingTrigger, Tactic } from '@/store/logsStore'
 import { type Plans, withPlan } from '@/utils/plans'
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
+import { MAX_WEEKLY_SPEND } from '@/utils/quit'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
@@ -94,7 +95,9 @@ export const useOnboardingStore = create<OnboardingState>()(
       setLastVapeOn: (day) => set({ lastVapeOn: day.toISOString() }),
       confirmLastVape: () => set({ lastVapeAnsweredAt: new Date().toISOString() }),
       setWeeklySpend: (amount) =>
-        set({ weeklySpend: amount === null ? null : Math.max(0, Math.min(100000, amount)) }),
+        set({
+          weeklySpend: amount === null ? null : Math.max(0, Math.min(MAX_WEEKLY_SPEND, amount)),
+        }),
       setCurrency: (currency) => set({ currency }),
       setMotivation: (motivation) =>
         set({ motivation: motivation.slice(0, ONBOARDING_MOTIVATION_MAX_LENGTH) }),

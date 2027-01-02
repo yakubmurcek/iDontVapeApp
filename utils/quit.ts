@@ -15,6 +15,9 @@
 export const MS_PER_HOUR = 1000 * 60 * 60
 export const MS_PER_DAY = MS_PER_HOUR * 24
 
+/** The most a week on vapes can be set to. */
+export const MAX_WEEKLY_SPEND = 100000
+
 /** Local calendar day as YYYY-MM-DD. */
 export function localDateKey(date: Date): string {
   const year = date.getFullYear()
@@ -187,13 +190,26 @@ export function dayNumber(ms: number): number {
   return splitDuration(ms).days + 1
 }
 
+/** Currencies without a smaller unit: there is no half a yen. */
+const NO_CENTS: ReadonlySet<string> = new Set(
+  'BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX VND VUV XAF XOF XPF'.split(' '),
+)
+
+/** What a year costs at this weekly spend, rounded to two significant figures. */
+export function yearlySpend(weeklySpend: number): number {
+  const year = weeklySpend * 52
+  if (!(year >= 1)) return 0
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(year)) - 1)
+  return Math.round(year / step) * step
+}
+
 /**
  * Format an amount in the user's currency. Falls back to a plain number with
  * the code when Intl cannot format that currency.
  */
 export function formatMoney(amount: number, currency: string, locale?: string): string {
   const value = Number.isFinite(amount) ? amount : 0
-  const maximumFractionDigits = value >= 100 ? 0 : 2
+  const maximumFractionDigits = value >= 100 || NO_CENTS.has(currency) ? 0 : 2
   try {
     return new Intl.NumberFormat(locale, {
       style: 'currency',

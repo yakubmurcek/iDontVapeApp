@@ -1,4 +1,5 @@
 import {
+  cancelAllNotifications,
   clearLegacyScheduleOnce,
   forgetPendingPlan,
   getPermissionGranted,
@@ -25,6 +26,9 @@ export async function initializeNotificationBootstrap(
     if (!(await getPermissionGranted())) {
       // iOS will not show what is scheduled; keep it out of `notification_sent`.
       await forgetPendingPlan(true)
+      // And off the phone: allowed again later, an old plan would come through,
+      // with days a slip has since ended.
+      await cancelAllNotifications()
       return
     }
     await scheduleAll(settings)
