@@ -47,10 +47,10 @@ Only with consent and a build that has `EXPO_PUBLIC_POSTHOG_API_KEY`. No autocap
 
 **On every event**
 
-- Set by the app: `$geoip_disable`, `app_environment` (`utils/analytics.ts:131`); `onboarding_completed`,
+- Set by the app: `$geoip_disable`, `app_environment` (`utils/analytics.ts:106`); `onboarding_completed`,
   `notifications_enabled`, `has_motivation`, `has_quit_fund_goal`, `has_spend`, `trigger_count`,
-  `days_clean_bucket` (0, 1-3, 4-7, 8-30, 31-90, 90+) (`utils/analyticsBootstrap.ts:37`);
-  `plan` (`components/SubscriptionTracker.tsx:37`).
+  `days_clean_bucket` (0, 1-3, 4-7, 8-30, 31-90, 90+) (`utils/analyticsBootstrap.ts:42`);
+  `plan` (`components/SubscriptionTracker.tsx:39`).
 - Added by the SDK: a random `distinct_id`, `$session_id`, time, library name and version, screen size, device
   type, app name, version and build, bundle ID, **`$locale`, `$timezone`** (e.g. "Europe/Prague"),
   `$is_identified` (false), `$process_person_profile`, active feature flags. No phone model or iOS version
@@ -65,19 +65,19 @@ only deleting the app changes it. An opt-out itself triggers one more flag reque
 
 | Event                         | Properties                                                                                   | Sent from                                                                                       |
 | ----------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **`relapse_logged`**          | `has_trigger`, `has_journal`                                                                 | `store/userStore.ts:136`                                                                        |
-| **`craving_resisted`**        | `seconds`, `used_tactic`, `has_trigger`                                                      | `app/(main)/sos.tsx:178`                                                                        |
+| **`relapse_logged`**          | `has_trigger`, `has_journal`                                                                 | `store/userStore.ts:139`                                                                        |
+| **`craving_resisted`**        | `seconds`, `used_tactic`, `has_trigger`                                                      | `app/(main)/sos.tsx:182`                                                                        |
 | **`sos_opened`**              | `resumed`                                                                                    | `app/(main)/sos.tsx:163`                                                                        |
-| **`check_in_logged`**         | `edited`                                                                                     | `app/(main)/checkin.tsx:145`                                                                    |
-| **`day_closed`**              | `day` (programme day)                                                                        | `app/(main)/checkin.tsx:147`                                                                    |
-| **`commit_made`**             | `source` (`slip` means one was just logged), `day`, `has_plan`                               | `app/onboarding/commit.tsx:139`, `app/(main)/slip.tsx:113`, `components/today/TodayCard.tsx:64` |
+| **`check_in_logged`**         | `edited`                                                                                     | `app/(main)/checkin.tsx:146`                                                                    |
+| **`day_closed`**              | `day` (programme day)                                                                        | `app/(main)/checkin.tsx:148`                                                                    |
+| **`commit_made`**             | `source` (`slip` means one was just logged), `day`, `has_plan`                               | `app/onboarding/commit.tsx:139`, `app/(main)/slip.tsx:119`, `components/today/TodayCard.tsx:74` |
 | **`share_progress_tapped`**   | `days` (exact vape-free days)                                                                | `app/(main)/progress.tsx:88`                                                                    |
-| **`onboarding_completed`**    | `trigger_count`, `has_motivation`, `has_spend`, `backdated`, `has_risk_window`, `plan_count` | `store/userStore.ts:117`                                                                        |
-| `app_installed`               | none                                                                                         | `utils/analyticsBootstrap.ts:65`                                                                |
-| `app_opened`                  | `source`                                                                                     | `app/_layout.tsx:53`, `:67`                                                                     |
-| `app_backgrounded`            | `session_seconds`                                                                            | `app/_layout.tsx:76`                                                                            |
-| `screen_viewed`               | `screen` (path, so also `/slip` and `/sos`)                                                  | `app/_layout.tsx:87`                                                                            |
-| `analytics_opted_in`          | none                                                                                         | `utils/analyticsBootstrap.ts:115`                                                               |
+| **`onboarding_completed`**    | `trigger_count`, `has_motivation`, `has_spend`, `backdated`, `has_risk_window`, `plan_count` | `store/userStore.ts:120`                                                                        |
+| `app_installed`               | none                                                                                         | `utils/analyticsBootstrap.ts:77`                                                                |
+| `app_opened`                  | `source`                                                                                     | `app/_layout.tsx:54`, `:69`                                                                     |
+| `app_backgrounded`            | `session_seconds`                                                                            | `app/_layout.tsx:71`                                                                            |
+| `screen_viewed`               | `screen` (path, so also `/slip` and `/sos`)                                                  | `app/_layout.tsx:91`                                                                            |
+| `analytics_opted_in`          | none                                                                                         | `utils/analyticsBootstrap.ts:129`                                                               |
 | `onboarding_started`          | none                                                                                         | `app/onboarding/index.tsx:8`                                                                    |
 | `onboarding_step_viewed`      | `step`, `index`                                                                              | `components/onboarding/StepScreen.tsx:99`                                                       |
 | `onboarding_step_completed`   | `step`, `index`                                                                              | `components/onboarding/StepScreen.tsx:178`                                                      |
@@ -85,22 +85,22 @@ only deleting the app changes it. An opt-out itself triggers one more flag reque
 | `help_opened`                 | `region` (US, UK, other)                                                                     | `app/(main)/help.tsx:32`                                                                        |
 | `help_action_tapped`          | `item`                                                                                       | `app/(main)/help.tsx:36`                                                                        |
 | `help_source_opened`          | `item`                                                                                       | `components/today/StageCard.tsx:115`                                                            |
-| `citation_opened`             | `stage_id` or `step_id`                                                                      | `components/today/StageCard.tsx:116`, `components/today/TodayCard.tsx:243`                      |
+| `citation_opened`             | `stage_id` or `step_id`                                                                      | `components/today/StageCard.tsx:116`, `components/today/TodayCard.tsx:253`                      |
 | `support_email_tapped`        | `source`                                                                                     | `utils/support.ts:19`                                                                           |
 | `logs_viewed`                 | `count` (entries in the log)                                                                 | `app/(main)/logs.tsx:98`                                                                        |
 | `quit_fund_goal_set`          | none                                                                                         | `app/(main)/progress.tsx:111`                                                                   |
-| `notifications_enabled`       | `source`                                                                                     | `app/onboarding/commit.tsx:148`, `app/(main)/checkin.tsx:174`, `app/(main)/settings.tsx:130`    |
-| `notifications_disabled`      | `source`                                                                                     | `app/(main)/settings.tsx:108`                                                                   |
+| `notifications_enabled`       | `source`                                                                                     | `app/onboarding/commit.tsx:148`, `app/(main)/checkin.tsx:176`, `app/(main)/settings.tsx:143`    |
+| `notifications_disabled`      | `source`                                                                                     | `app/(main)/settings.tsx:118`                                                                   |
 | `notification_sent`           | `type`, `template`, `fire_hour`, `fire_minute`, `fire_weekday`, `fired_at`                   | `utils/notifications.ts:173`                                                                    |
-| `notification_opened`         | `type`, `screen`, `template`, `fire_hour`, `fire_weekday`                                    | `app/_layout.tsx:147`                                                                           |
+| `notification_opened`         | `type`, `screen`, `template`, `fire_hour`, `fire_weekday`                                    | `app/_layout.tsx:148`                                                                           |
 | `paywall_triggered`           | `placement`, `trigger`, `paywall_name`                                                       | `hooks/usePaywallGate.ts:91`, `app/(main)/plans.tsx:34`                                         |
 | `paywall_shown`               | `placement`, `trigger`, `paywall_name`                                                       | `hooks/usePaywallGate.ts:92`, `app/(main)/plans.tsx:35`                                         |
-| `paywall_dismissed`           | `placement`, `trigger`, `paywall_name`                                                       | `components/paywall/Paywall.tsx:188`                                                            |
+| `paywall_dismissed`           | `placement`, `trigger`, `paywall_name`                                                       | `components/paywall/Paywall.tsx:189`                                                            |
 | `paywall_converted`           | `placement`, `trigger`, `paywall_name`, `product_id`                                         | `store/subscriptionStore.ts:252`                                                                |
 | `purchase_abandoned`          | `placement`, `trigger`, `paywall_name`, `product_id`                                         | `store/subscriptionStore.ts:265`                                                                |
 | `purchase_failed`             | `placement`, `trigger`, `paywall_name`, `error` (a code)                                     | `store/subscriptionStore.ts:270`                                                                |
 | `purchase_restored`           | `source`                                                                                     | `hooks/useRestorePurchases.ts:21`                                                               |
-| `subscription_status_changed` | `plan`, `previous_plan`                                                                      | `components/SubscriptionTracker.tsx:41`                                                         |
+| `subscription_status_changed` | `plan`, `previous_plan`                                                                      | `components/SubscriptionTracker.tsx:43`                                                         |
 | `app_data_reset`              | none                                                                                         | `utils/appReset.ts:29`                                                                          |
 
 Bold rows are the ones that say something about the quit itself.

@@ -12,7 +12,7 @@ import type { RiskWindow } from '@/store/onboardingStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { asyncStorageAdapter } from '@/utils/asyncStorageAdapter'
-import { shiftCalendarDays } from '@/utils/quit'
+import { MAX_WEEKLY_SPEND, shiftCalendarDays } from '@/utils/quit'
 import { type MoneyGoal, type UserProfileV1, migrateUserProfileV0 } from '@/utils/userMigration'
 import { type Plans, sanitizePlans, withPlan } from '@/utils/plans'
 import type { Tactic } from '@/store/logsStore'
@@ -154,7 +154,9 @@ export const useUserStore = create<UserState>()(
 
       updateProfile: (patch) => {
         const next = { ...patch }
-        if (next.weeklySpend !== undefined) next.weeklySpend = Math.max(0, next.weeklySpend)
+        if (next.weeklySpend !== undefined) {
+          next.weeklySpend = Math.min(MAX_WEEKLY_SPEND, Math.max(0, next.weeklySpend))
+        }
         if (next.motivation !== undefined) next.motivation = next.motivation.trim()
         set(next)
       },

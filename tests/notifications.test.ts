@@ -11,6 +11,7 @@ vi.mock('expo-notifications', () => ({
   cancelAllScheduledNotificationsAsync: vi.fn().mockResolvedValue(undefined),
   cancelScheduledNotificationAsync: vi.fn().mockResolvedValue(undefined),
   scheduleNotificationAsync: vi.fn().mockResolvedValue('id'),
+  getLastNotificationResponseAsync: vi.fn().mockResolvedValue(null),
 }))
 
 const storage = new Map<string, string>()
@@ -221,6 +222,31 @@ describe('clearLegacyScheduleOnce', () => {
     await clearLegacyScheduleOnce()
     await clearLegacyScheduleOnce()
     expect(Notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a tapped notification', () => {
+  const last = (date: number) =>
+    vi
+      .mocked(Notifications.getLastNotificationResponseAsync)
+      .mockResolvedValue({ notification: { date } } as never)
+
+  it('opens once, and an older one still opens after a newer one', async () => {
+    const { consumeColdStartNotificationResponse } = await import('../utils/notifications')
+    storage.clear()
+    last(1_800_000_500)
+    expect(await consumeColdStartNotificationResponse()).not.toBeNull()
+    expect(await consumeColdStartNotificationResponse()).toBeNull()
+    last(1_800_000_000)
+    expect(await consumeColdStartNotificationResponse()).not.toBeNull()
+  })
+
+  it('reads the delivery time in seconds (iOS) and milliseconds (Android)', async () => {
+    const { notificationDate } = await import('../utils/notifications')
+    const at = new Date(2027, 0, 2, 20, 0)
+    expect(notificationDate(at.getTime() / 1000)).toEqual(at)
+    expect(notificationDate(at.getTime())).toEqual(at)
+    expect(notificationDate(NaN)).toBeNull()
   })
 })
 

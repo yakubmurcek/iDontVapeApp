@@ -9,9 +9,9 @@ import { SubscriptionTracker } from '@/components/SubscriptionTracker'
 import { Colors } from '@/constants/Colors'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useSubscriptionStore } from '@/store/subscriptionStore'
-import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { initAnalytics } from '@/utils/analyticsBootstrap'
+import { createSessionTracker } from '@/utils/appSession'
 import { navigationIntegration } from '@/utils/crashReporting'
 import { applyDevSeed, devSeedFromEnv } from '@/utils/devSeed'
 import { syncFreeWindowAnchor } from '@/utils/freeWindowAnchor'
@@ -20,7 +20,9 @@ import { syncNotifications } from '@/utils/notificationSync'
 import {
   consumeColdStartNotificationResponse,
   markNotificationHandled,
+  notificationDate,
 } from '@/utils/notifications'
+import { allDataLoaded, onDataLoaded } from '@/utils/storageRecovery'
 import * as Notifications from 'expo-notifications'
 import { Href, Stack, useRouter, usePathname, useNavigationContainerRef } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -43,7 +45,6 @@ function RootLayout() {
     navigationIntegration.registerNavigationContainer(navigationRef)
   }, [navigationRef])
   const responseListener = useRef<Notifications.EventSubscription | null>(null)
-  const sessionStartRef = useRef(Date.now())
 
   // Resolve analytics consent + context first, then record the app-open once
   // consent has resolved (so the first event isn't dropped during the
@@ -61,21 +62,24 @@ function RootLayout() {
 
   // Foreground/background lifecycle → session length + return visits.
   useEffect(() => {
+    const session = createSessionTracker(Date.now())
     const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
-      if (state === 'active') {
-        sessionStartRef.current = Date.now()
+      const change = session(state, Date.now())
+      if (change?.type === 'opened') {
         track(ANALYTICS_EVENTS.appOpened, { source: 'foreground' })
+      } else if (change?.type === 'backgrounded') {
+        track(ANALYTICS_EVENTS.appBackgrounded, { session_seconds: change.seconds })
+      }
+      if (state === 'active') {
         // Catch a subscription that ran out (or was bought elsewhere) while
         // the app was in the background.
         void useSubscriptionStore.getState().refresh()
         // Rebuild the plan on every foreground, not just cold start: the
         // daily pushes are a rolling week from the last open, and the "we
         // miss you" pushes count from now (utils/notificationPlan.ts).
-        if (useSettingsStore.getState().notificationsEnabled) void syncNotifications()
-      } else if (state === 'background') {
-        track(ANALYTICS_EVENTS.appBackgrounded, {
-          session_seconds: Math.round((Date.now() - sessionStartRef.current) / 1000),
-        })
+        if (allDataLoaded() && useSettingsStore.getState().notificationsEnabled) {
+          void syncNotifications()
+        }
       }
     })
     return () => sub.remove()
@@ -88,14 +92,13 @@ function RootLayout() {
   }, [pathname])
 
   useEffect(() => {
-    // Cold-start bootstrap waits for BOTH stores to load from storage: before
-    // that they hold defaults (notifications off, no quit date) and nothing
-    // would be scheduled.
+    // Cold-start bootstrap waits for profile, logs and settings to load: before
+    // that they hold defaults, and the plan would be empty or, without the
+    // logs, count a run that a slip already ended.
     let bootstrapRan = false
     const runInitialBootstrap = () => {
       if (bootstrapRan) return
-      if (!useUserStore.persist.hasHydrated()) return
-      if (!useSettingsStore.persist.hasHydrated()) return
+      if (!allDataLoaded()) return
       bootstrapRan = true
       const seed = devSeedFromEnv(__DEV__, process.env.EXPO_PUBLIC_DEV_SEED)
       if (seed) {
@@ -111,8 +114,7 @@ function RootLayout() {
       }
     }
     runInitialBootstrap()
-    const unsubUserHydration = useUserStore.persist.onFinishHydration(runInitialBootstrap)
-    const unsubSettingsHydration = useSettingsStore.persist.onFinishHydration(runInitialBootstrap)
+    const unsubDataLoaded = onDataLoaded(runInitialBootstrap)
 
     // User-driven settings changes only (the hydration transition looks like
     // a toggle to subscribers, hence the bootstrapRan guard).
@@ -142,17 +144,18 @@ function RootLayout() {
       const data = response.notification.request.content.data as
         | { type?: string; screen?: string; template?: string }
         | undefined
-      const deliveredAt = new Date(response.notification.date)
-      const delivered = Number.isFinite(deliveredAt.getTime())
+      const deliveredAt = notificationDate(response.notification.date)
       track(ANALYTICS_EVENTS.notificationOpened, {
         type: data?.type ?? 'unknown',
         screen: data?.screen ?? null,
         template: data?.template ?? null,
-        fire_hour: delivered ? deliveredAt.getHours() : null,
-        fire_weekday: delivered ? deliveredAt.getDay() : null,
+        fire_hour: deliveredAt?.getHours() ?? null,
+        fire_weekday: deliveredAt?.getDay() ?? null,
       })
       const route = routeForNotification(data)
-      if (route) router.push(route as Href)
+      // push() would stack a second Today, or the same sheet over itself.
+      if (route === '/(main)') router.dismissTo(route as Href)
+      else if (route) router.navigate(route as Href)
     }
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
@@ -168,8 +171,7 @@ function RootLayout() {
 
     return () => {
       responseListener.current?.remove()
-      unsubUserHydration()
-      unsubSettingsHydration()
+      unsubDataLoaded()
       unsubscribe()
       unsubSubscription()
     }

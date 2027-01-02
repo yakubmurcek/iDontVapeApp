@@ -25,7 +25,7 @@ import { useUserStore } from '@/store/userStore'
 import { ANALYTICS_EVENTS, track } from '@/utils/analytics'
 import { calendarDaysBetween, withTimeOf } from '@/utils/calendar'
 import { formatHourRange, formatTime, parseAmount } from '@/utils/format'
-import { requestPermissions } from '@/utils/notifications'
+import { getPermissionGranted, requestPermissions } from '@/utils/notifications'
 import { deviceLocale } from '@/utils/locale'
 import { syncNotifications } from '@/utils/notificationSync'
 import { formatMoney, localDateKey } from '@/utils/quit'
@@ -33,10 +33,11 @@ import { writeToJakub } from '@/utils/support'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import { Minus, Plus } from 'lucide-react-native'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   ActionSheetIOS,
   Alert,
+  AppState,
   Linking,
   Pressable,
   StyleSheet,
@@ -62,10 +63,19 @@ export default function SettingsScreen() {
   const styles = useStyles(makeStyles)
   const router = useRouter()
   const user = useUserStore()
-  const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled)
+  const wantsNotifications = useSettingsStore((s) => s.notificationsEnabled)
   const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled)
   const reminderTime = useSettingsStore((s) => s.dailyReminderTime)
   const setReminderTime = useSettingsStore((s) => s.setDailyReminderTime)
+  // iOS can have them off while the app's own switch is on: show what is true.
+  const [allowed, setAllowed] = useState(true)
+  useEffect(() => {
+    const check = () => void getPermissionGranted().then(setAllowed)
+    check()
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && check())
+    return () => sub.remove()
+  }, [])
+  const notificationsEnabled = wantsNotifications && allowed
   const { restore, restoring } = useRestorePurchases()
   const inFreeDays = usePaywallGateStore((s) => s.unlockedBy === 'freeWindow')
 
@@ -126,7 +136,10 @@ export default function SettingsScreen() {
       )
       return
     }
+    setAllowed(true)
     setNotificationsEnabled(true)
+    // The switch may have been on already, which plans nothing by itself.
+    void syncNotifications()
     track(ANALYTICS_EVENTS.notificationsEnabled, { source: 'settings' })
   }
 
@@ -238,8 +251,12 @@ export default function SettingsScreen() {
                     // Saved as typed: a decimal pad has no return key, and closing
                     // the sheet does not reliably end editing first.
                     setSpendText(text)
-                    user.updateProfile({ weeklySpend: parseAmount(text) ?? 0 })
+                    const spend = parseAmount(text) ?? 0
+                    user.updateProfile({ weeklySpend: spend })
+                    // Some pushes name the money saved, so only with a spend set.
+                    if (spend > 0 !== user.weeklySpend > 0) void syncNotifications()
                   }}
+                  maxLength={9}
                   keyboardType="decimal-pad"
                   returnKeyType="done"
                   placeholder="0"

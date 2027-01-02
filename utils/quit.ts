@@ -15,6 +15,9 @@
 export const MS_PER_HOUR = 1000 * 60 * 60
 export const MS_PER_DAY = MS_PER_HOUR * 24
 
+/** The most a week on vapes can be set to. */
+export const MAX_WEEKLY_SPEND = 100000
+
 /** Local calendar day as YYYY-MM-DD. */
 export function localDateKey(date: Date): string {
   const year = date.getFullYear()

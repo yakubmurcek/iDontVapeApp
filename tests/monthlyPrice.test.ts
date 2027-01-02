@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { PRODUCT_IDS, perMonthPrice, toPlans } from '../utils/purchases'
+import { PRODUCT_IDS, perMonthPrice, toPlans, yearlySavingPercent } from '../utils/purchases'
 
 const perMonth = (displayPrice: string, price: number | null, currency: string) =>
   perMonthPrice(toPlans([{ id: PRODUCT_IDS.yearly, displayPrice, price, currency }])[0], 'en-US')
@@ -23,6 +23,14 @@ describe('the yearly price per month on the wall', () => {
     ] as const) {
       expect(perMonth(shown, price, currency)).toBe(monthly)
     }
+  })
+
+  it('does not lose a cent or a percent to rounding', () => {
+    expect(perMonth('$83.88', 83.88, 'USD')).toBe('$6.99')
+    expect(perMonth('$71.88', 71.88, 'USD')).toBe('$5.99')
+    const plan = (id: string, price: number) => ({ id, displayPrice: '', price, currency: 'USD' })
+    const plans = toPlans([plan(PRODUCT_IDS.yearly, 21.6), plan(PRODUCT_IDS.monthly, 5)])
+    expect(yearlySavingPercent(plans)).toBe(64)
   })
 
   it("still shows a price when the store's digits can't be read", () => {

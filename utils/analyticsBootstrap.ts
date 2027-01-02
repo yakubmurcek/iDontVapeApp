@@ -25,16 +25,21 @@ import { type AnalyticsConsent, bucketDaysClean } from '@/utils/consent'
 import { initSentry, setCrashReportingConsent } from '@/utils/crashReporting'
 import { emitInstallOnce } from '@/utils/installEvent'
 import { MS_PER_DAY, computeQuitStats } from '@/utils/quit'
+import { allDataLoaded, onDataLoaded } from '@/utils/storageRecovery'
 
-/** Register slowly-changing context as super-properties. Safe to call often. */
+/** What was registered last, so typing in Settings does not write it each time. */
+let lastContext = ''
+
+/**
+ * Register slowly-changing context as super-properties. Safe to call often.
+ * Waits for consent and for the saved data: before that it would say "not
+ * onboarded, no spend" about everyone.
+ */
 export function syncAnalyticsContext(): void {
   const user = useUserStore.getState()
   const settings = useSettingsStore.getState()
-  // Builds before 2026-11-30 registered `top_trigger`; triggers stay on the
-  // device (privacy policy, section 1), so drop it from this install.
-  unregister('top_trigger')
-
-  register({
+  if (settings.analyticsConsent !== 'granted' || !allDataLoaded()) return
+  const context = {
     onboarding_completed: user.hasCompletedOnboarding,
     notifications_enabled: settings.notificationsEnabled,
     has_motivation: user.motivation.length > 0,
@@ -47,7 +52,14 @@ export function syncAnalyticsContext(): void {
           MS_PER_DAY,
       ),
     ),
-  })
+  }
+  const key = JSON.stringify(context)
+  if (key === lastContext) return
+  lastContext = key
+  // Builds before 2026-11-30 registered `top_trigger`; triggers stay on the
+  // device (privacy policy, section 1), so drop it from this install.
+  unregister('top_trigger')
+  register(context)
 }
 
 /**
@@ -74,6 +86,8 @@ function apply(consent: AnalyticsConsent): void {
   // crash handler is never installed for a consent-denying user; afterwards
   // setCrashReportingConsent keeps flipping the beforeSend gate for JS events.
   setAnalyticsConsent(granted)
+  // A no clears the registered context, so a later yes registers it again.
+  if (!granted) lastContext = ''
   if (granted) initSentry()
   setCrashReportingConsent(granted)
 }
@@ -117,7 +131,15 @@ export function initAnalytics(onReady?: () => void): () => void {
     }
   })
 
+  // The context follows the data: once it has loaded, and as it changes.
+  const unsubContext = [
+    onDataLoaded(syncAnalyticsContext),
+    useUserStore.subscribe(syncAnalyticsContext),
+    useSettingsStore.subscribe(syncAnalyticsContext),
+  ]
+
   return () => {
+    unsubContext.forEach((stop) => stop())
     unsubHydrate?.()
     unsubChanges()
   }

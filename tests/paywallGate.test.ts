@@ -109,6 +109,10 @@ describe('shouldReplayRoute', () => {
     expect(shouldRedirectToGate('/plans', true)).toBe(true)
     expect(shouldReplayRoute('/plans')).toBe(false)
   })
+
+  it('never reopens a stage sheet, whose path no longer says which stage', () => {
+    expect(shouldReplayRoute('/stage')).toBe(false)
+  })
 })
 
 describe('usePaywallGateStore', () => {

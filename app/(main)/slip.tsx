@@ -97,7 +97,11 @@ export default function Slip() {
     router.dismissTo('/(main)')
   }
 
+  // Once: a second tap can land before the next screen is drawn.
+  const logged = useRef(false)
   const save = () => {
+    if (logged.current) return
+    logged.current = true
     recordSlip({ trigger: trigger ?? undefined, note })
     useSosStore.getState().end()
     void syncNotifications()

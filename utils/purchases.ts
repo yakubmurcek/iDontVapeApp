@@ -81,7 +81,8 @@ export function toPlans(products: readonly StoreProductLike[]): Plan[] {
  */
 export function perMonthPrice(plan: Plan, locale?: string): string | null {
   if (plan.period !== 'year' || plan.price === null || !plan.currency) return null
-  const value = Math.floor((plan.price / 12) * 100) / 100
+  // In whole cents: fractions like 83.88 / 12 land a hair below the real price.
+  const value = Math.floor(Math.round(plan.price * 100) / 12) / 100
   // Written the way Apple wrote the billed price ("1 290,00 Kč" gives
   // "107,50 Kč"), so the two lines match whatever the phone's language is.
   const shaped = formatLike(plan.displayPrice, value)
@@ -126,8 +127,11 @@ export function formatLike(sample: string, value: number, maxDecimals?: number):
 export function yearlySavingPercent(plans: readonly Plan[]): number | null {
   const year = plans.find((p) => p.period === 'year')?.price
   const month = plans.find((p) => p.period === 'month')?.price
-  if (year == null || month == null || month <= 0) return null
-  const saving = Math.floor((1 - year / (month * 12)) * 100)
+  if (year == null || month == null) return null
+  const yearCents = Math.round(year * 100)
+  const monthsCents = Math.round(month * 100) * 12
+  if (monthsCents <= 0) return null
+  const saving = Math.floor(((monthsCents - yearCents) * 100) / monthsCents)
   return saving > 0 ? saving : null
 }
 

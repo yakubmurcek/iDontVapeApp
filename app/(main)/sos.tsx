@@ -170,7 +170,11 @@ export default function Sos() {
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(main)'))
 
+  // Once: a second tap can land before the next screen is drawn.
+  const answered = useRef(false)
   const handleMadeIt = () => {
+    if (answered.current) return
+    answered.current = true
     endSos()
     addLog('cravingResisted', { tactic: tactic ?? undefined, trigger: trigger ?? undefined })
     // A craving ends a calm streak: bring the daily heads-up back now.
